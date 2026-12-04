@@ -1,0 +1,1237 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import {
+  BACKGROUND_BY_ID,
+  CAT_BY_TYPE,
+  CAT_CATALOG,
+  DEV_QUIZ_BANK,
+  FARM_BACKGROUNDS,
+  SHOP_ITEMS,
+  computeCatTier,
+  rollWeightedCat,
+} from "../shared/cats.js";
+import { OwnedCatView } from "../shared/catSvg.js";
+
+export interface UserProfile {
+  username: string;
+  avatarUrl: string;
+  bio: string;
+  contributions: number;
+  weeklyContributions: number;
+  claimedMilestones: number;
+  points: number;
+  equippedBackground: string;
+  ownedBackgrounds: string[];
+  cats: OwnedCatView[];
+  solvedQuizIds: string[];
+  prismRewardClaimed: boolean;
+  joinedGuildId: string | null;
+  guildCatId: string | null;
+  lastSyncedAt: string;
+}
+
+export interface AuctionProduct {
+  id: string;
+  sellerUsername: string;
+  cat: OwnedCatView;
+  price: number;
+  paymentState: "ON_SALE" | "SOLD_OUT";
+  createdAt: string;
+  receipt: {
+    buyerUsername: string;
+    soldAt: string;
+  } | null;
+}
+
+export interface GuildMember {
+  username: string;
+  contributions: number;
+  catId: string;
+  catType: string;
+  catLevel: number;
+}
+
+export interface CatGuild {
+  id: string;
+  title: string;
+  body: string;
+  guildIcon: string;
+  farmType: string;
+  leaderUsername: string;
+  autoJoin: boolean;
+  members: GuildMember[];
+  createdAt: string;
+}
+
+export interface RankWinner {
+  rank: number;
+  rankType: "User" | "Guild";
+  name: string;
+  prize: number;
+  catType: string;
+}
+
+export interface DatabaseSchema {
+  users: Record<string, UserProfile>;
+  auctions: AuctionProduct[];
+  guilds: CatGuild[];
+  lastWeekWinners: RankWinner[];
+}
+
+function uid(prefix: string): string {
+  return `${prefix}_${crypto.randomBytes(5).toString("hex")}`;
+}
+
+function makeCat(
+  type: string,
+  level = 1,
+  visible = true,
+  acquiredAt = new Date().toISOString()
+): OwnedCatView {
+  const species = CAT_BY_TYPE[type] ?? CAT_CATALOG[0];
+  return {
+    id: uid("cat"),
+    type: species.type,
+    level,
+    exp: 0,
+    visible,
+    dropRate: species.dropRate,
+    grade: species.grade,
+    acquiredAt,
+  };
+}
+
+function createInitialSeed(): DatabaseSchema {
+  const now = new Date().toISOString();
+
+  const seedUsers: UserProfile[] = [
+    {
+      username: "nyan-architect",
+      avatarUrl: "https://avatars.githubusercontent.com/u/583231?v=4",
+      bio: "Building purr-fect distributed systems",
+      contributions: 1420,
+      weeklyContributions: 138,
+      claimedMilestones: 47,
+      points: 8400,
+      equippedBackground: "TWILIGHT_CLOUD",
+      ownedBackgrounds: ["TWILIGHT_CLOUD", "NEON_ROOFTOP", "SAKURA_GARDEN"],
+      cats: [
+        makeCat("CELESTIAL_LION_CAT", 18, true, now),
+        makeCat("NEBULA_SPACE_CAT", 12, true, now),
+        makeCat("RUSSIAN_BLUE_TS", 9, true, now),
+        makeCat("CHEESE_CAT", 7, true, now),
+      ],
+      solvedQuizIds: ["q1", "q2"],
+      prismRewardClaimed: false,
+      joinedGuildId: "guild_twilight",
+      guildCatId: null,
+      lastSyncedAt: now,
+    },
+    {
+      username: "calico-hacker",
+      avatarUrl: "https://avatars.githubusercontent.com/u/9919?v=4",
+      bio: "Rust & WebAssembly cat enthusiast",
+      contributions: 1090,
+      weeklyContributions: 112,
+      claimedMilestones: 36,
+      points: 6150,
+      equippedBackground: "SAKURA_GARDEN",
+      ownedBackgrounds: ["TWILIGHT_CLOUD", "SAKURA_GARDEN"],
+      cats: [
+        makeCat("ROYAL_PERSIAN_KING", 14, true, now),
+        makeCat("BENGAL_RUST", 11, true, now),
+        makeCat("CALICO_CAT", 8, true, now),
+      ],
+      solvedQuizIds: ["q1"],
+      prismRewardClaimed: false,
+      joinedGuildId: "guild_twilight",
+      guildCatId: null,
+      lastSyncedAt: now,
+    },
+    {
+      username: "tuxedo-reviewer",
+      avatarUrl: "https://avatars.githubusercontent.com/u/1024025?v=4",
+      bio: "Zero-warning TypeScript & Midnight Catnip",
+      contributions: 940,
+      weeklyContributions: 96,
+      claimedMilestones: 31,
+      points: 5300,
+      equippedBackground: "PARCHMENT_LIBRARY",
+      ownedBackgrounds: ["TWILIGHT_CLOUD", "PARCHMENT_LIBRARY"],
+      cats: [
+        makeCat("CYBER_NEON_CAT", 15, true, now),
+        makeCat("TUXEDO_CAT", 10, true, now),
+        makeCat("ODD_EYE_WHITE", 7, true, now),
+      ],
+      solvedQuizIds: [],
+      prismRewardClaimed: false,
+      joinedGuildId: "guild_parchment",
+      guildCatId: null,
+      lastSyncedAt: now,
+    },
+    {
+      username: "munchkin-ui",
+      avatarUrl: "https://avatars.githubusercontent.com/u/69631?v=4",
+      bio: "Design tokens & pixel cat animations",
+      contributions: 785,
+      weeklyContributions: 84,
+      claimedMilestones: 26,
+      points: 4200,
+      equippedBackground: "MINT_MEADOW",
+      ownedBackgrounds: ["TWILIGHT_CLOUD", "MINT_MEADOW"],
+      cats: [
+        makeCat("SAKURA_MUNCHKIN", 9, true, now),
+        makeCat("CREAM_LOAF_CAT", 6, true, now),
+      ],
+      solvedQuizIds: [],
+      prismRewardClaimed: false,
+      joinedGuildId: "guild_parchment",
+      guildCatId: null,
+      lastSyncedAt: now,
+    },
+    {
+      username: "siamese-ops",
+      avatarUrl: "https://avatars.githubusercontent.com/u/1342004?v=4",
+      bio: "Observability & 9-lives uptime",
+      contributions: 650,
+      weeklyContributions: 71,
+      claimedMilestones: 21,
+      points: 3900,
+      equippedBackground: "NEON_ROOFTOP",
+      ownedBackgrounds: ["TWILIGHT_CLOUD", "NEON_ROOFTOP"],
+      cats: [
+        makeCat("BLACK_WITCH_CAT", 8, true, now),
+        makeCat("SIAMESE_CAT", 6, true, now),
+      ],
+      solvedQuizIds: [],
+      prismRewardClaimed: false,
+      joinedGuildId: null,
+      guildCatId: null,
+      lastSyncedAt: now,
+    },
+  ];
+
+  seedUsers[0].guildCatId = seedUsers[0].cats[0].id;
+  seedUsers[1].guildCatId = seedUsers[1].cats[0].id;
+  seedUsers[2].guildCatId = seedUsers[2].cats[0].id;
+  seedUsers[3].guildCatId = seedUsers[3].cats[0].id;
+
+  const usersMap: Record<string, UserProfile> = {};
+  for (const u of seedUsers) {
+    usersMap[u.username.toLowerCase()] = u;
+  }
+
+  const guilds: CatGuild[] = [
+    {
+      id: "guild_twilight",
+      title: "트와일라잇 야근냥 연맹",
+      body: "밤하늘 별빛 아래 매일 커밋하고 희귀 고양이를 함께 키우는 메인 길드입니다.",
+      guildIcon: "NEBULA_SPACE_CAT",
+      farmType: "TWILIGHT_CLOUD",
+      leaderUsername: "nyan-architect",
+      autoJoin: true,
+      members: [
+        {
+          username: "nyan-architect",
+          contributions: 138,
+          catId: seedUsers[0].cats[0].id,
+          catType: "CELESTIAL_LION_CAT",
+          catLevel: 18,
+        },
+        {
+          username: "calico-hacker",
+          contributions: 112,
+          catId: seedUsers[1].cats[0].id,
+          catType: "ROYAL_PERSIAN_KING",
+          catLevel: 14,
+        },
+      ],
+      createdAt: now,
+    },
+    {
+      id: "guild_parchment",
+      title: "양피지 식빵 굽는 도서관",
+      body: "문서화와 클린 코드를 사랑하는 온순한 고양이 집사 모임",
+      guildIcon: "CREAM_LOAF_CAT",
+      farmType: "PARCHMENT_LIBRARY",
+      leaderUsername: "tuxedo-reviewer",
+      autoJoin: true,
+      members: [
+        {
+          username: "tuxedo-reviewer",
+          contributions: 96,
+          catId: seedUsers[2].cats[0].id,
+          catType: "CYBER_NEON_CAT",
+          catLevel: 15,
+        },
+        {
+          username: "munchkin-ui",
+          contributions: 84,
+          catId: seedUsers[3].cats[0].id,
+          catType: "SAKURA_MUNCHKIN",
+          catLevel: 9,
+        },
+      ],
+      createdAt: now,
+    },
+  ];
+
+  const auctions: AuctionProduct[] = [
+    {
+      id: "auc_seed_1",
+      sellerUsername: "nyan-architect",
+      cat: makeCat("ODD_EYE_WHITE", 6, false, now),
+      price: 1150,
+      paymentState: "ON_SALE",
+      createdAt: new Date(Date.now() - 3600_000 * 5).toISOString(),
+      receipt: null,
+    },
+    {
+      id: "auc_seed_2",
+      sellerUsername: "calico-hacker",
+      cat: makeCat("RUSSIAN_BLUE_TS", 8, false, now),
+      price: 1350,
+      paymentState: "ON_SALE",
+      createdAt: new Date(Date.now() - 3600_000 * 3).toISOString(),
+      receipt: null,
+    },
+    {
+      id: "auc_seed_3",
+      sellerUsername: "tuxedo-reviewer",
+      cat: makeCat("BLACK_WITCH_CAT", 9, false, now),
+      price: 1480,
+      paymentState: "ON_SALE",
+      createdAt: new Date(Date.now() - 3600_000 * 2).toISOString(),
+      receipt: null,
+    },
+    {
+      id: "auc_seed_4",
+      sellerUsername: "siamese-ops",
+      cat: makeCat("NEBULA_SPACE_CAT", 5, false, now),
+      price: 2400,
+      paymentState: "ON_SALE",
+      createdAt: new Date(Date.now() - 3600_000 * 1).toISOString(),
+      receipt: null,
+    },
+    {
+      id: "auc_hist_1",
+      sellerUsername: "munchkin-ui",
+      cat: makeCat("SAKURA_MUNCHKIN", 7, false, now),
+      price: 980,
+      paymentState: "SOLD_OUT",
+      createdAt: new Date(Date.now() - 3600_000 * 18).toISOString(),
+      receipt: {
+        buyerUsername: "nyan-architect",
+        soldAt: new Date(Date.now() - 3600_000 * 12).toISOString(),
+      },
+    },
+  ];
+
+  const lastWeekWinners: RankWinner[] = [
+    {
+      rank: 1,
+      rankType: "User",
+      name: "nyan-architect",
+      prize: 10000,
+      catType: "CELESTIAL_LION_CAT",
+    },
+    {
+      rank: 1,
+      rankType: "Guild",
+      name: "트와일라잇 야근냥 연맹",
+      prize: 10000,
+      catType: "NEBULA_SPACE_CAT",
+    },
+    {
+      rank: 2,
+      rankType: "User",
+      name: "calico-hacker",
+      prize: 5000,
+      catType: "ROYAL_PERSIAN_KING",
+    },
+  ];
+
+  return {
+    users: usersMap,
+    auctions,
+    guilds,
+    lastWeekWinners,
+  };
+}
+
+export class GitGlowStore {
+  private dbPath: string | null;
+  private data: DatabaseSchema;
+
+  constructor(dbPath: string | null = null) {
+    this.dbPath = dbPath;
+    if (dbPath && fs.existsSync(dbPath)) {
+      try {
+        this.data = JSON.parse(fs.readFileSync(dbPath, "utf-8"));
+      } catch {
+        this.data = createInitialSeed();
+        this.persist();
+      }
+    } else {
+      this.data = createInitialSeed();
+      this.persist();
+    }
+  }
+
+  private persist(): void {
+    if (!this.dbPath) return;
+    const dir = path.dirname(this.dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(this.dbPath, JSON.stringify(this.data, null, 2), "utf-8");
+  }
+
+  private normalizeKey(username: string): string {
+    return username.trim().replace(/^@/, "").toLowerCase();
+  }
+
+  getStatistics() {
+    const users = Object.values(this.data.users);
+    const totalAdoptedCats = users.reduce((sum, u) => sum + u.cats.length, 0);
+    const activeAuctions = this.data.auctions.filter(
+      (a) => a.paymentState === "ON_SALE"
+    ).length;
+    return {
+      userCount: users.length,
+      totalAdoptedCats,
+      activeAuctions,
+      speciesCount: CAT_CATALOG.length,
+    };
+  }
+
+  getUser(username: string): UserProfile | null {
+    return this.data.users[this.normalizeKey(username)] ?? null;
+  }
+
+  getOrEnsureRenderUser(username: string): UserProfile {
+    const existing = this.getUser(username);
+    if (existing) return existing;
+    const clean = username.trim().replace(/^@/, "") || "octocat";
+    const starter = makeCat("CHEESE_CAT", 3, true);
+    const second = makeCat("TUXEDO_CAT", 2, true);
+    const created: UserProfile = {
+      username: clean,
+      avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(clean)}`,
+      bio: "GitGlow 고양이 집사",
+      contributions: 60,
+      weeklyContributions: 18,
+      claimedMilestones: 2,
+      points: 2000,
+      equippedBackground: "TWILIGHT_CLOUD",
+      ownedBackgrounds: ["TWILIGHT_CLOUD"],
+      cats: [starter, second],
+      solvedQuizIds: [],
+      prismRewardClaimed: false,
+      joinedGuildId: null,
+      guildCatId: null,
+      lastSyncedAt: new Date().toISOString(),
+    };
+    this.data.users[this.normalizeKey(clean)] = created;
+    this.persist();
+    return created;
+  }
+
+  async syncGitHubUser(
+    rawUsername: string,
+    options: {
+      simulateCommitsDelta?: number;
+      overrideContributions?: number;
+      skipNetwork?: boolean;
+    } = {}
+  ): Promise<{
+    user: UserProfile;
+    newlyAdoptedCats: OwnedCatView[];
+    earnedPoints: number;
+    source: "github-live" | "simulated" | "local-cached";
+  }> {
+    const cleanUsername = rawUsername.trim().replace(/^@/, "");
+    if (!cleanUsername) {
+      throw new Error("GitHub 아이디를 입력해 주세요.");
+    }
+    const key = this.normalizeKey(cleanUsername);
+    let existing = this.data.users[key];
+    const isNewUser = !existing;
+
+    let fetchedAvatar =
+      existing?.avatarUrl ??
+      `https://avatars.githubusercontent.com/${encodeURIComponent(cleanUsername)}`;
+    let fetchedBio = existing?.bio ?? "깃허브 커밋으로 고양이를 돌보는 집사";
+    let observedContributions = existing?.contributions ?? 0;
+    let observedWeekly = existing?.weeklyContributions ?? 12;
+    let source: "github-live" | "simulated" | "local-cached" = "local-cached";
+
+    if (typeof options.overrideContributions === "number") {
+      observedContributions = Math.max(
+        observedContributions,
+        options.overrideContributions
+      );
+      observedWeekly = Math.max(observedWeekly, Math.min(180, Math.round(observedContributions * 0.12)));
+      source = "simulated";
+    } else if (options.simulateCommitsDelta && options.simulateCommitsDelta > 0) {
+      observedContributions += options.simulateCommitsDelta;
+      observedWeekly += options.simulateCommitsDelta;
+      source = "simulated";
+    } else if (!options.skipNetwork) {
+      try {
+        const ghRes = await fetch(
+          `https://api.github.com/users/${encodeURIComponent(cleanUsername)}`,
+          {
+            headers: {
+              Accept: "application/vnd.github+json",
+              "User-Agent": "git-glow-cat-sanctuary",
+            },
+            signal: AbortSignal.timeout(4500),
+          }
+        );
+        if (ghRes.ok) {
+          const profileJson = (await ghRes.json()) as {
+            login?: string;
+            avatar_url?: string;
+            bio?: string | null;
+            public_repos?: number;
+            followers?: number;
+          };
+          if (profileJson.avatar_url) fetchedAvatar = profileJson.avatar_url;
+          if (profileJson.bio) fetchedBio = profileJson.bio;
+          const fallbackEstimate =
+            (profileJson.public_repos ?? 3) * 24 +
+            (profileJson.followers ?? 2) * 3 +
+            35;
+          observedContributions = Math.max(observedContributions, fallbackEstimate);
+          source = "github-live";
+        }
+
+        const contribRes = await fetch(
+          `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(
+            cleanUsername
+          )}?y=last`,
+          { signal: AbortSignal.timeout(4500) }
+        );
+        if (contribRes.ok) {
+          const contribJson = (await contribRes.json()) as {
+            total?: { lastYear?: number };
+            contributions?: Array<{ date: string; count: number }>;
+          };
+          const lastYear = contribJson.total?.lastYear;
+          if (typeof lastYear === "number" && lastYear >= 0) {
+            observedContributions = Math.max(observedContributions, lastYear);
+            if (Array.isArray(contribJson.contributions)) {
+              const recent7 = contribJson.contributions
+                .slice(-7)
+                .reduce((s, d) => s + (d.count || 0), 0);
+              observedWeekly = Math.max(observedWeekly, recent7);
+            }
+            source = "github-live";
+          }
+        }
+      } catch {
+        // Graceful fallback if offline or rate-limited
+        if (isNewUser && observedContributions === 0) {
+          observedContributions = 60;
+          observedWeekly = 15;
+        }
+      }
+    }
+
+    if (isNewUser && observedContributions < 30) {
+      observedContributions = Math.max(observedContributions, 30);
+    }
+
+    const previousContributions = existing?.contributions ?? 0;
+    const previousMilestones = existing?.claimedMilestones ?? 0;
+
+    if (!existing) {
+      existing = {
+        username: cleanUsername,
+        avatarUrl: fetchedAvatar,
+        bio: fetchedBio,
+        contributions: observedContributions,
+        weeklyContributions: Math.max(10, observedWeekly),
+        claimedMilestones: 0,
+        points: 1800, // Starter welcome points so new users can pull gacha or shop right away!
+        equippedBackground: "TWILIGHT_CLOUD",
+        ownedBackgrounds: ["TWILIGHT_CLOUD"],
+        cats: [],
+        solvedQuizIds: [],
+        prismRewardClaimed: false,
+        joinedGuildId: null,
+        guildCatId: null,
+        lastSyncedAt: new Date().toISOString(),
+      };
+      this.data.users[key] = existing;
+    } else {
+      existing.avatarUrl = fetchedAvatar;
+      existing.bio = fetchedBio;
+      existing.contributions = observedContributions;
+      existing.weeklyContributions = observedWeekly;
+      existing.lastSyncedAt = new Date().toISOString();
+    }
+
+    // 30 commits = 1 automatic cat adoption (cap initial burst at 8 cats so UI stays snappy while crediting all milestones)
+    const targetMilestones = Math.floor(existing.contributions / 30);
+    const unpaidMilestones = Math.max(0, targetMilestones - previousMilestones);
+    const catsToGrant = Math.min(8, unpaidMilestones);
+    const newlyAdoptedCats: OwnedCatView[] = [];
+
+    for (let i = 0; i < catsToGrant; i++) {
+      const species = rollWeightedCat();
+      const visibleCount = existing.cats.filter((c) => c.visible).length;
+      const newCat = makeCat(species.type, 1, visibleCount < 30);
+      existing.cats.push(newCat);
+      newlyAdoptedCats.push(newCat);
+    }
+
+    existing.claimedMilestones = targetMilestones;
+    const deltaCommits = Math.max(0, existing.contributions - previousContributions);
+    const earnedPoints = isNewUser
+      ? 1800 + Math.min(2400, deltaCommits * 10)
+      : deltaCommits * 12;
+    if (!isNewUser) {
+      existing.points += earnedPoints;
+    } else {
+      existing.points = earnedPoints;
+    }
+
+    // Sync weekly contributions into any joined guild
+    if (existing.joinedGuildId) {
+      const guild = this.data.guilds.find((g) => g.id === existing!.joinedGuildId);
+      const member = guild?.members.find(
+        (m) => this.normalizeKey(m.username) === key
+      );
+      if (member) {
+        member.contributions = existing.weeklyContributions;
+      }
+    }
+
+    this.persist();
+    return {
+      user: existing,
+      newlyAdoptedCats,
+      earnedPoints,
+      source,
+    };
+  }
+
+  pullGacha(username: string, count: 1 | 5): {
+    user: UserProfile;
+    gotchaResults: Array<{
+      cat: OwnedCatView;
+      tier: string;
+      nameKo: string;
+      dropRate: string;
+    }>;
+    spentPoints: number;
+  } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    const cost = count === 5 ? 2200 : 500;
+    if (user.points < cost) {
+      throw new Error(`포인트가 부족합니다. (필요: ${cost}P, 보유: ${user.points}P)`);
+    }
+
+    user.points -= cost;
+    const gotchaResults: Array<{
+      cat: OwnedCatView;
+      tier: string;
+      nameKo: string;
+      dropRate: string;
+    }> = [];
+
+    let pulledRare = false;
+    for (let i = 0; i < count; i++) {
+      const forceRare = count === 5 && i === 4 && !pulledRare;
+      const species = rollWeightedCat(Math.random, forceRare);
+      const tier = computeCatTier(species.dropRate, species.grade);
+      if (tier !== "B_MINUS") pulledRare = true;
+
+      const visibleCount = user.cats.filter((c) => c.visible).length;
+      const owned = makeCat(species.type, 1, visibleCount < 30);
+      user.cats.unshift(owned);
+      gotchaResults.push({
+        cat: owned,
+        tier,
+        nameKo: species.nameKo,
+        dropRate: species.dropRate,
+      });
+    }
+
+    this.persist();
+    return { user, gotchaResults, spentPoints: cost };
+  }
+
+  toggleCatVisibility(username: string, catId: string): UserProfile {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    const target = user.cats.find((c) => c.id === catId);
+    if (!target) throw new Error("고양이를 찾을 수 없습니다.");
+
+    if (!target.visible) {
+      const currentVisible = user.cats.filter((c) => c.visible).length;
+      if (currentVisible >= 30) {
+        throw new Error("농장에는 최대 30마리까지만 동시에 배치할 수 있습니다.");
+      }
+      target.visible = true;
+    } else {
+      target.visible = false;
+    }
+
+    this.persist();
+    return user;
+  }
+
+  groomCat(username: string, catId: string): UserProfile {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    const cat = user.cats.find((c) => c.id === catId);
+    if (!cat) throw new Error("고양이를 찾을 수 없습니다.");
+    const cost = 150;
+    if (user.points < cost) {
+      throw new Error(`츄르 간식 포인트(${cost}P)가 부족합니다.`);
+    }
+    user.points -= cost;
+    cat.level += 1;
+    this.syncGuildMemberCat(user, cat);
+    this.persist();
+    return user;
+  }
+
+  mergeCats(
+    username: string,
+    increasePersonaId: string,
+    deletePersonaIds: string[]
+  ): { user: UserProfile; upgradedCat: OwnedCatView; gainedLevels: number } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    const uniqueDeleteIds = [...new Set(deletePersonaIds)].filter(
+      (id) => id !== increasePersonaId
+    );
+    if (uniqueDeleteIds.length === 0) {
+      throw new Error("합성 재료로 사용할 다른 고양이를 1마리 이상 선택해 주세요.");
+    }
+
+    const baseCat = user.cats.find((c) => c.id === increasePersonaId);
+    if (!baseCat) throw new Error("성장시킬 대상 고양이를 찾을 수 없습니다.");
+
+    if (user.guildCatId && uniqueDeleteIds.includes(user.guildCatId)) {
+      throw new Error("길드 대표로 배치된 고양이는 합성 재료로 쓸 수 없습니다.");
+    }
+
+    const materials = uniqueDeleteIds.map((id) => {
+      const found = user.cats.find((c) => c.id === id);
+      if (!found) throw new Error("선택한 재료 고양이 중 존재하지 않는 개체가 있습니다.");
+      return found;
+    });
+
+    const gainedLevels = materials.reduce(
+      (sum, m) => sum + Math.max(1, Math.ceil(m.level * 0.85)),
+      0
+    );
+    baseCat.level += gainedLevels;
+    user.cats = user.cats.filter((c) => !uniqueDeleteIds.includes(c.id));
+
+    this.syncGuildMemberCat(user, baseCat);
+    this.persist();
+    return { user, upgradedCat: baseCat, gainedLevels };
+  }
+
+  evolveCat(username: string, catId: string): {
+    user: UserProfile;
+    evolvedCat: OwnedCatView;
+  } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    const cat = user.cats.find((c) => c.id === catId);
+    if (!cat) throw new Error("고양이를 찾을 수 없습니다.");
+    if (cat.grade === "EVOLUTION") {
+      throw new Error("이미 궁극 진화를 완료한 고양이입니다.");
+    }
+    if (cat.level < 10) {
+      throw new Error(`진화에는 Lv.10 이상이 필요합니다. (현재 Lv.${cat.level})`);
+    }
+    const species = CAT_BY_TYPE[cat.type];
+    const nextType = species?.evolvesTo ?? "CELESTIAL_LION_CAT";
+    const nextSpecies = CAT_BY_TYPE[nextType] ?? CAT_BY_TYPE.CELESTIAL_LION_CAT;
+
+    cat.type = nextSpecies.type;
+    cat.grade = "EVOLUTION";
+    cat.dropRate = nextSpecies.dropRate;
+    cat.level += 2;
+
+    this.syncGuildMemberCat(user, cat);
+    this.persist();
+    return { user, evolvedCat: cat };
+  }
+
+  private syncGuildMemberCat(user: UserProfile, cat: OwnedCatView): void {
+    if (!user.joinedGuildId || user.guildCatId !== cat.id) return;
+    const guild = this.data.guilds.find((g) => g.id === user.joinedGuildId);
+    const member = guild?.members.find(
+      (m) => this.normalizeKey(m.username) === this.normalizeKey(user.username)
+    );
+    if (member) {
+      member.catType = cat.type;
+      member.catLevel = cat.level;
+    }
+  }
+
+  buyBackground(username: string, backgroundId: string): UserProfile {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    const bg = BACKGROUND_BY_ID[backgroundId];
+    if (!bg) throw new Error("존재하지 않는 배경 테마입니다.");
+    if (user.ownedBackgrounds.includes(backgroundId)) {
+      user.equippedBackground = backgroundId;
+      this.persist();
+      return user;
+    }
+    if (user.points < bg.price) {
+      throw new Error(`포인트가 부족합니다. (필요: ${bg.price}P)`);
+    }
+    user.points -= bg.price;
+    user.ownedBackgrounds.push(backgroundId);
+    user.equippedBackground = backgroundId;
+    this.persist();
+    return user;
+  }
+
+  equipBackground(username: string, backgroundId: string): UserProfile {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    if (!user.ownedBackgrounds.includes(backgroundId)) {
+      throw new Error("먼저 상점에서 해당 배경을 구매해 주세요.");
+    }
+    user.equippedBackground = backgroundId;
+    this.persist();
+    return user;
+  }
+
+  buyShopItem(
+    username: string,
+    itemId: string,
+    targetCatId?: string
+  ): { user: UserProfile; bonusCat?: OwnedCatView; message: string } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    const item = SHOP_ITEMS.find((i) => i.id === itemId);
+    if (!item) throw new Error("존재하지 않는 상점 아이템입니다.");
+    if (user.points < item.price) {
+      throw new Error(`포인트가 부족합니다. (필요: ${item.price}P)`);
+    }
+
+    if (itemId === "PRISM_YARN_CAPSULE") {
+      user.points -= item.price;
+      const rareSpecies = rollWeightedCat(Math.random, true);
+      const visibleCount = user.cats.filter((c) => c.visible).length;
+      const bonusCat = makeCat(rareSpecies.type, 3, visibleCount < 30);
+      user.cats.unshift(bonusCat);
+      this.persist();
+      return {
+        user,
+        bonusCat,
+        message: `${rareSpecies.nameKo} (Lv.3) 희귀 고양이가 캡슐에서 뛰어나왔습니다!`,
+      };
+    }
+
+    const cat = user.cats.find((c) => c.id === targetCatId) ?? user.cats[0];
+    if (!cat) throw new Error("아이템을 먹일 고양이가 없습니다.");
+
+    user.points -= item.price;
+    const boost = itemId === "ROYAL_SALMON_FEAST" ? 5 : 2;
+    cat.level += boost;
+    this.syncGuildMemberCat(user, cat);
+    this.persist();
+
+    const sp = CAT_BY_TYPE[cat.type];
+    return {
+      user,
+      message: `${sp?.nameKo ?? cat.type}의 레벨이 +${boost} 상승해 Lv.${cat.level}이 되었습니다!`,
+    };
+  }
+
+  dropCatForPoints(username: string, catId: string): {
+    user: UserProfile;
+    givenPoint: number;
+  } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    if (user.cats.length <= 1) {
+      throw new Error("최소 1마리의 반려묘는 남겨두어야 합니다!");
+    }
+    if (user.guildCatId === catId) {
+      throw new Error("길드 대표 고양이는 분양 보내기 전에 대표 설정을 변경해 주세요.");
+    }
+    const idx = user.cats.findIndex((c) => c.id === catId);
+    if (idx === -1) throw new Error("고양이를 찾을 수 없습니다.");
+    const [removed] = user.cats.splice(idx, 1);
+    const species = CAT_BY_TYPE[removed.type];
+    const givenPoint = (species?.baseSellPoints ?? 180) + removed.level * 45;
+    user.points += givenPoint;
+    this.persist();
+    return { user, givenPoint };
+  }
+
+  getAuctions(query: {
+    state?: "ON_SALE" | "SOLD_OUT" | "ALL";
+    personaType?: string;
+    orderType?: "PRICE" | "CREATED_AT" | "LEVEL" | "SOLD_AT";
+    sortDirection?: "ASC" | "DESC";
+  } = {}): AuctionProduct[] {
+    let list = [...this.data.auctions];
+    const state = query.state ?? "ON_SALE";
+    if (state !== "ALL") {
+      list = list.filter((a) => a.paymentState === state);
+    }
+    if (query.personaType && query.personaType !== "ALL") {
+      list = list.filter((a) => a.cat.type === query.personaType);
+    }
+
+    const dir = query.sortDirection === "ASC" ? 1 : -1;
+    const order = query.orderType ?? "CREATED_AT";
+    list.sort((a, b) => {
+      if (order === "PRICE") return (a.price - b.price) * dir;
+      if (order === "LEVEL") return (a.cat.level - b.cat.level) * dir;
+      if (order === "SOLD_AT") {
+        const ta = a.receipt?.soldAt ?? a.createdAt;
+        const tb = b.receipt?.soldAt ?? b.createdAt;
+        return ta.localeCompare(tb) * dir;
+      }
+      return a.createdAt.localeCompare(b.createdAt) * dir;
+    });
+
+    return list;
+  }
+
+  listCatOnAuction(
+    username: string,
+    catId: string,
+    price: number
+  ): { user: UserProfile; product: AuctionProduct } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    if (!Number.isFinite(price) || price < 100 || price > 100000) {
+      throw new Error("경매 가격은 100P ~ 100,000P 사이로 설정해 주세요.");
+    }
+    if (user.cats.length <= 1) {
+      throw new Error("마지막 남은 1마리 고양이는 경매장에 등록할 수 없습니다.");
+    }
+    if (user.guildCatId === catId) {
+      throw new Error("길드 대표 고양이는 경매장에 올릴 수 없습니다.");
+    }
+    const idx = user.cats.findIndex((c) => c.id === catId);
+    if (idx === -1) throw new Error("고양이를 찾을 수 없습니다.");
+
+    const [cat] = user.cats.splice(idx, 1);
+    cat.visible = false;
+    const product: AuctionProduct = {
+      id: uid("auc"),
+      sellerUsername: user.username,
+      cat,
+      price: Math.round(price),
+      paymentState: "ON_SALE",
+      createdAt: new Date().toISOString(),
+      receipt: null,
+    };
+    this.data.auctions.unshift(product);
+    this.persist();
+    return { user, product };
+  }
+
+  buyAuctionProduct(
+    buyerUsername: string,
+    productId: string
+  ): { user: UserProfile; product: AuctionProduct } {
+    const buyer = this.getUser(buyerUsername);
+    if (!buyer) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    const product = this.data.auctions.find((a) => a.id === productId);
+    if (!product || product.paymentState !== "ON_SALE") {
+      throw new Error("이미 판매 완료되었거나 존재하지 않는 매물입니다.");
+    }
+    if (
+      this.normalizeKey(product.sellerUsername) ===
+      this.normalizeKey(buyer.username)
+    ) {
+      throw new Error("본인이 등록한 매물은 직접 구매할 수 없습니다. 등록 취소를 이용해 주세요.");
+    }
+    if (buyer.points < product.price) {
+      throw new Error(
+        `포인트가 부족합니다. (필요: ${product.price}P, 보유: ${buyer.points}P)`
+      );
+    }
+
+    buyer.points -= product.price;
+    const seller = this.getUser(product.sellerUsername);
+    if (seller) {
+      seller.points += product.price;
+    }
+
+    const visibleCount = buyer.cats.filter((c) => c.visible).length;
+    const transferredCat: OwnedCatView = {
+      ...product.cat,
+      visible: visibleCount < 30,
+    };
+    buyer.cats.unshift(transferredCat);
+
+    product.paymentState = "SOLD_OUT";
+    product.receipt = {
+      buyerUsername: buyer.username,
+      soldAt: new Date().toISOString(),
+    };
+
+    this.persist();
+    return { user: buyer, product };
+  }
+
+  cancelAuctionProduct(
+    username: string,
+    productId: string
+  ): { user: UserProfile } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("유저를 찾을 수 없습니다.");
+    const idx = this.data.auctions.findIndex(
+      (a) =>
+        a.id === productId &&
+        a.paymentState === "ON_SALE" &&
+        this.normalizeKey(a.sellerUsername) === this.normalizeKey(user.username)
+    );
+    if (idx === -1) throw new Error("취소할 수 있는 내 경매 매물을 찾지 못했습니다.");
+    const [removed] = this.data.auctions.splice(idx, 1);
+    const visibleCount = user.cats.filter((c) => c.visible).length;
+    removed.cat.visible = visibleCount < 30;
+    user.cats.unshift(removed.cat);
+    this.persist();
+    return { user };
+  }
+
+  getGuilds() {
+    return this.data.guilds.map((g) => ({
+      ...g,
+      totalContributions: g.members.reduce((s, m) => s + m.contributions, 0),
+    }));
+  }
+
+  getGuildById(guildId: string) {
+    const g = this.data.guilds.find((item) => item.id === guildId);
+    if (!g) return null;
+    return {
+      ...g,
+      totalContributions: g.members.reduce((s, m) => s + m.contributions, 0),
+    };
+  }
+
+  createGuild(params: {
+    username: string;
+    title: string;
+    body: string;
+    guildIcon: string;
+    farmType: string;
+    catId: string;
+  }): { user: UserProfile; guild: CatGuild } {
+    const user = this.getUser(params.username);
+    if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    if (user.joinedGuildId) {
+      throw new Error("이미 소속된 길드가 있습니다. 탈퇴 후 새 길드를 창설할 수 있습니다.");
+    }
+    const title = params.title.trim();
+    if (title.length < 2) {
+      throw new Error("길드 이름을 2글자 이상 입력해 주세요.");
+    }
+    const cat = user.cats.find((c) => c.id === params.catId) ?? user.cats[0];
+    if (!cat) throw new Error("대표로 참여할 고양이가 필요합니다.");
+
+    const createCost = 600;
+    if (user.points < createCost) {
+      throw new Error(`길드 창설 비용(${createCost}P)이 부족합니다.`);
+    }
+    user.points -= createCost;
+
+    const guild: CatGuild = {
+      id: uid("guild"),
+      title,
+      body: params.body.trim() || "함께 커밋하고 고양이를 키우는 길드입니다.",
+      guildIcon: CAT_BY_TYPE[params.guildIcon] ? params.guildIcon : cat.type,
+      farmType: BACKGROUND_BY_ID[params.farmType]
+        ? params.farmType
+        : "TWILIGHT_CLOUD",
+      leaderUsername: user.username,
+      autoJoin: true,
+      members: [
+        {
+          username: user.username,
+          contributions: user.weeklyContributions,
+          catId: cat.id,
+          catType: cat.type,
+          catLevel: cat.level,
+        },
+      ],
+      createdAt: new Date().toISOString(),
+    };
+
+    this.data.guilds.unshift(guild);
+    user.joinedGuildId = guild.id;
+    user.guildCatId = cat.id;
+    this.persist();
+    return { user, guild };
+  }
+
+  joinGuild(
+    username: string,
+    guildId: string,
+    catId: string
+  ): { user: UserProfile; guild: CatGuild } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    if (user.joinedGuildId) {
+      throw new Error("이미 가입된 길드가 있습니다.");
+    }
+    const guild = this.data.guilds.find((g) => g.id === guildId);
+    if (!guild) throw new Error("길드를 찾을 수 없습니다.");
+    const cat = user.cats.find((c) => c.id === catId) ?? user.cats[0];
+    if (!cat) throw new Error("함께 입장할 고양이가 없습니다.");
+
+    guild.members.push({
+      username: user.username,
+      contributions: user.weeklyContributions,
+      catId: cat.id,
+      catType: cat.type,
+      catLevel: cat.level,
+    });
+    user.joinedGuildId = guild.id;
+    user.guildCatId = cat.id;
+    this.persist();
+    return { user, guild };
+  }
+
+  leaveGuild(username: string): UserProfile {
+    const user = this.getUser(username);
+    if (!user || !user.joinedGuildId) {
+      throw new Error("가입된 길드가 없습니다.");
+    }
+    const guildIdx = this.data.guilds.findIndex(
+      (g) => g.id === user.joinedGuildId
+    );
+    if (guildIdx !== -1) {
+      const guild = this.data.guilds[guildIdx];
+      guild.members = guild.members.filter(
+        (m) => this.normalizeKey(m.username) !== this.normalizeKey(user.username)
+      );
+      if (guild.members.length === 0) {
+        this.data.guilds.splice(guildIdx, 1);
+      } else if (
+        this.normalizeKey(guild.leaderUsername) ===
+        this.normalizeKey(user.username)
+      ) {
+        guild.leaderUsername = guild.members[0].username;
+      }
+    }
+    user.joinedGuildId = null;
+    user.guildCatId = null;
+    this.persist();
+    return user;
+  }
+
+  submitQuizAnswer(
+    username: string,
+    quizId: string,
+    answer: "YES" | "NO"
+  ): {
+    correct: boolean;
+    awardedPoints: number;
+    explanation: string;
+    prismCatAwarded: OwnedCatView | null;
+    user: UserProfile;
+  } {
+    const user = this.getUser(username);
+    if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    const q = DEV_QUIZ_BANK.find((item) => item.id === quizId);
+    if (!q) throw new Error("퀴즈 문항을 찾을 수 없습니다.");
+
+    const alreadySolved = user.solvedQuizIds.includes(quizId);
+    const correct = q.expectedAnswer === answer;
+    let awardedPoints = 0;
+    let prismCatAwarded: OwnedCatView | null = null;
+
+    if (correct && !alreadySolved) {
+      awardedPoints = q.prize;
+      user.points += awardedPoints;
+      user.solvedQuizIds.push(quizId);
+
+      if (
+        user.solvedQuizIds.length === DEV_QUIZ_BANK.length &&
+        !user.prismRewardClaimed
+      ) {
+        user.prismRewardClaimed = true;
+        const visibleCount = user.cats.filter((c) => c.visible).length;
+        prismCatAwarded = makeCat("NYAN_PRISM_CAT", 5, visibleCount < 30);
+        user.cats.unshift(prismCatAwarded);
+      }
+      this.persist();
+    }
+
+    return {
+      correct,
+      awardedPoints,
+      explanation: q.explanation,
+      prismCatAwarded,
+      user,
+    };
+  }
+
+  getRankings(type: "WEEKLY_USER_CONTRIBUTIONS" | "WEEKLY_GUILD_CONTRIBUTIONS") {
+    if (type === "WEEKLY_GUILD_CONTRIBUTIONS") {
+      const sortedGuilds = this.getGuilds().sort(
+        (a, b) => b.totalContributions - a.totalContributions
+      );
+      return {
+        type,
+        ranks: sortedGuilds.map((g, idx) => ({
+          rank: idx + 1,
+          id: g.id,
+          name: g.title,
+          catType: g.guildIcon,
+          contributions: g.totalContributions,
+          subtext: `멤버 ${g.members.length}명 · 리더 @${g.leaderUsername}`,
+        })),
+        lastWeekWinners: this.data.lastWeekWinners,
+      };
+    }
+
+    const sortedUsers = Object.values(this.data.users).sort(
+      (a, b) => b.weeklyContributions - a.weeklyContributions
+    );
+    return {
+      type,
+      ranks: sortedUsers.map((u, idx) => {
+        const topCat =
+          [...u.cats].sort((a, b) => b.level - a.level)[0] ??
+          makeCat("CHEESE_CAT", 1);
+        return {
+          rank: idx + 1,
+          id: u.username,
+          name: u.username,
+          catType: topCat.type,
+          catLevel: topCat.level,
+          contributions: u.weeklyContributions,
+          totalContributions: u.contributions,
+          subtext: `총 커밋 ${u.contributions.toLocaleString()}회 · 고양이 ${u.cats.length}마리`,
+        };
+      }),
+      lastWeekWinners: this.data.lastWeekWinners,
+    };
+  }
+
+  getCatalogBundle() {
+    return {
+      cats: CAT_CATALOG,
+      backgrounds: FARM_BACKGROUNDS,
+      shopItems: SHOP_ITEMS,
+      quizzes: DEV_QUIZ_BANK.map(({ expectedAnswer: _ans, ...publicQuiz }) => publicQuiz),
+    };
+  }
+}
