@@ -79,6 +79,10 @@ export interface DatabaseSchema {
   lastWeekWinners: RankWinner[];
 }
 
+/** GitHub login rules: alphanumeric or single hyphens, no leading/trailing hyphen, max 39 chars. */
+export const GITHUB_USERNAME_PATTERN =
+  /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+
 function uid(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(5).toString("hex")}`;
 }
@@ -454,6 +458,9 @@ export class GitGlowStore {
     const cleanUsername = rawUsername.trim().replace(/^@/, "");
     if (!cleanUsername) {
       throw new Error("GitHub 아이디를 입력해 주세요.");
+    }
+    if (!GITHUB_USERNAME_PATTERN.test(cleanUsername)) {
+      throw new Error("올바른 GitHub 아이디 형식이 아닙니다. (영문/숫자/하이픈, 최대 39자)");
     }
     const key = this.normalizeKey(cleanUsername);
     let existing = this.data.users[key];

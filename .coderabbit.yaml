@@ -1,0 +1,19 @@
+language: "ko-KR"
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_instructions:
+    - path: "server/**"
+      instructions: "Express API 입력 검증, 포인트/경매 같은 경제 로직의 정합성과 동시성 문제를 중점적으로 확인해 주세요."
+    - path: "shared/catSvg.ts"
+      instructions: "SVG 문자열 생성 시 사용자 입력의 XML 이스케이프 누락 여부를 확인해 주세요."
+    - path: "src/**"
+      instructions: "React 컴포넌트의 상태 관리와 접근성(a11y)을 확인해 주세요."

@@ -4,6 +4,22 @@ import { GitGlowStore } from "../server/store.js";
 import { createApp } from "../server/app.js";
 import { CAT_CATALOG, computeCatTier } from "../shared/cats.js";
 
+describe("GitHub username validation", () => {
+  it("rejects malformed usernames and accepts valid ones", async () => {
+    const app = createApp(new GitGlowStore(null));
+    for (const bad of ["a/b", "-lead", "trail-", "x".repeat(40), "<script>"]) {
+      const res = await request(app)
+        .post("/api/users/sync")
+        .send({ username: bad, skipNetwork: true });
+      expect(res.status).toBe(400);
+    }
+    const ok = await request(app)
+      .post("/api/users/sync")
+      .send({ username: "ruvvosa", skipNetwork: true });
+    expect(ok.status).toBe(200);
+  });
+});
+
 describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
   it("contains only cat species across all GitAnimals tier brackets", () => {
     expect(CAT_CATALOG.length).toBeGreaterThanOrEqual(16);
