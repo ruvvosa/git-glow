@@ -85,7 +85,7 @@ export function ArcadeRankQuizSection({
         <h2 style={{ fontSize: 32, marginTop: 4 }}>
           <Trophy
             size={26}
-            color="#ff6b4a"
+            color="#C45259"
             style={{ verticalAlign: "middle", marginRight: 8 }}
           />
           이번 주 명예의 집사 & 길드 랭킹
@@ -162,7 +162,7 @@ export function ArcadeRankQuizSection({
                   padding: "10px 18px",
                   borderRadius: 20,
                   background: isMe ? "#fff0ea" : "#ffffff",
-                  border: isMe ? "2px solid #ff6b4a" : "1.5px solid #ffe5d8",
+                  border: isMe ? "2px solid #C45259" : "1.5px solid #F7D8D0",
                 }}
               >
                 <span
@@ -222,7 +222,7 @@ export function ArcadeRankQuizSection({
                 gap: 9,
               }}
             >
-              <BrainCircuit size={24} color="#ff6b4a" style={{ flexShrink: 0 }} />
+              <BrainCircuit size={24} color="#C45259" style={{ flexShrink: 0 }} />
               <span>말랑 냥이 개발 OX 퀴즈</span>
             </h2>
             <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "var(--muted-cocoa)", fontWeight: 600 }}>

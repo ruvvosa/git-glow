@@ -23,10 +23,10 @@ interface Props {
 }
 
 const POP_CARD_COLORS = [
-  { bg: "#FF5D9E", title: "#FFF78A" },
-  { bg: "#0866DF", title: "#FFD1FF" },
-  { bg: "#4D35C8", title: "#6EFF78" },
-  { bg: "#FF7643", title: "#FFF475" },
+  { bg: "#FF878B", title: "#FFFFFF" },
+  { bg: "#FBB489", title: "#3A2326" },
+  { bg: "#C45259", title: "#FFBFC0" },
+  { bg: "#FFBFC0", title: "#3A2326" },
 ];
 
 export function CatterySection({
@@ -460,16 +460,16 @@ export function CatterySection({
                   key={cat.id}
                   style={{
                     background: isMergeTarget
-                      ? "#fff0ea"
+                      ? "#FFF0EE"
                       : isMaterial
-                      ? "#f5ffe6"
-                      : "#fff9f6",
+                      ? "#FFF4EA"
+                      : "#FFF9F7",
                     border: `2.5px solid ${
                       isMergeTarget
-                        ? "#ff6b4a"
+                        ? "#C45259"
                         : isMaterial
-                        ? "#7ac824"
-                        : "#ffe6da"
+                        ? "#FBB489"
+                        : "#F7D8D0"
                     }`,
                     borderRadius: 24,
                     padding: 16,
@@ -527,7 +527,7 @@ export function CatterySection({
                       disabled={busy}
                       onClick={() => handleGroom(cat.id)}
                     >
-                      <Heart size={13} fill="#ff6b4a" /> 츄르 150P
+                      <Heart size={13} fill="#C45259" color="#C45259" /> 츄르 150P
                     </button>
                     <button
                       className="btn-outline"

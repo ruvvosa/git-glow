@@ -166,7 +166,7 @@ function PopCharacterShowcase({
                     onClick={onGoAdopt}
                     style={{
                       background: "#ffffff",
-                      color: "#1f2756",
+                      color: "#3A2326",
                       border: "none",
                       borderRadius: 999,
                       padding: "6px 15px",
@@ -395,7 +395,7 @@ export function App() {
         <section className="cute-hero-grid">
           <div>
             <div className="eyebrow-tag">
-              <Heart size={14} fill="#ff6b4a" /> 커밋 30번마다 말랑한 식빵냥이가 뿅!
+              <Heart size={14} fill="#C45259" color="#C45259" /> 커밋 30번마다 말랑한 식빵냥이가 뿅!
             </div>
             <h1 className="cute-hero-title">
               내 깃허브 커밋으로 굽는
@@ -434,7 +434,7 @@ export function App() {
                 className="btn-outline"
                 onClick={() => selectTabAndScroll("SHOWCASE")}
               >
-                <Sparkles size={15} color="#ff6b4a" /> 냥이 캐릭터 구경하기
+                <Sparkles size={15} color="#C45259" /> 냥이 캐릭터 구경하기
               </button>
             </div>
           </div>
@@ -474,8 +474,8 @@ export function App() {
                   background:
                     activeTab === "CATTERY"
                       ? "rgba(255,255,255,0.28)"
-                      : "linear-gradient(180deg, #74C8FF 0%, #3DA0FF 100%)",
-                  color: "#ffffff",
+                      : "#FBB489",
+                  color: activeTab === "CATTERY" ? "#ffffff" : "#3A2326",
                 }}
               >
                 🐾
@@ -499,8 +499,8 @@ export function App() {
                   background:
                     activeTab === "SHOWCASE"
                       ? "rgba(255,255,255,0.28)"
-                      : "linear-gradient(180deg, #FF8FC6 0%, #FF5D9E 100%)",
-                  color: "#ffffff",
+                      : "#FFBFC0",
+                  color: activeTab === "SHOWCASE" ? "#ffffff" : "#3A2326",
                 }}
               >
                 💖
@@ -524,7 +524,7 @@ export function App() {
                   background:
                     activeTab === "README"
                       ? "rgba(255,255,255,0.28)"
-                      : "linear-gradient(180deg, #FFD859 0%, #FFB020 100%)",
+                      : "#FF878B",
                   color: "#ffffff",
                 }}
               >
@@ -557,7 +557,7 @@ export function App() {
                     activeTab === "GUILD" ||
                     activeTab === "ARCADE"
                       ? "rgba(255,255,255,0.28)"
-                      : "linear-gradient(180deg, #5CE6DC 0%, #26C4B8 100%)",
+                      : "#C45259",
                   color: "#ffffff",
                 }}
               >

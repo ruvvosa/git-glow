@@ -217,7 +217,7 @@ export function ReadmeStudioSection({
           <div className="pf-card linen">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <span style={{ fontWeight: 800, fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Code2 size={16} color="#ff6b4a" /> HTML 임베드 코드 (크기 고정 추천!)
+                <Code2 size={16} color="#C45259" /> HTML 임베드 코드 (크기 고정 추천!)
               </span>
               <button
                 className="btn-coral"
@@ -246,7 +246,7 @@ export function ReadmeStudioSection({
           <div className="pf-card linen">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <span style={{ fontWeight: 800, fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <FileCode size={16} color="#7ac824" /> Markdown 코드 (README.md 바로 붙여넣기)
+                <FileCode size={16} color="#FBB489" /> Markdown 코드 (README.md 바로 붙여넣기)
               </span>
               <button
                 className="btn-lime"

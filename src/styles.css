@@ -1,44 +1,47 @@
 :root {
-  /* Vetcare Warm Claymorphic Palette */
-  --bg-outer-peach: #ffe5d8;
-  --bg-shell-white: #fffdfb;
-  --bg-blush-section: #ffefe7;
-  --bg-cream-soft: #fff7f3;
+  /* Skip-Gradient Peach Fuzz Harmonized Palette */
+  --peach-fuzz: #fbb489;
+  --blossom-pink: #ffbfc0;
+  --coral-rose: #ff878b;
+  --deep-rose: #c45259;
+
+  --bg-outer-peach: #fdece4;
+  --bg-shell-white: #ffffff;
+  --bg-blush-section: #fff3f0;
+  --bg-cream-soft: #fff8f6;
   --bg-card-white: #ffffff;
 
-  --navy-title: #1f2756;
-  --navy-body: #3d4468;
-  --muted-cocoa: #7e839c;
-  --border-peach: #ffe0d1;
+  --navy-title: #3a2326;
+  --navy-body: #5b3e42;
+  --muted-cocoa: #917275;
+  --border-peach: #f7d8d0;
 
-  --coral-top: #ff9a79;
-  --coral-main: #ff6b4a;
-  --coral-deep: #f25230;
-  --lime-top: #afe944;
-  --lime-main: #7ac824;
+  --coral-top: #ff878b;
+  --coral-main: #c45259;
+  --coral-deep: #ad434a;
+  --lime-top: #fbb489;
+  --lime-main: #fbb489;
 
-  /* LODI / BOOMBO Vibrant Pop Showcase Palette */
-  --pop-pink-bg: #ff5d9e;
-  --pop-pink-title: #30e3ff;
-  --pop-blue-bg: #0866df;
-  --pop-blue-title: #f088ff;
-  --pop-purple-bg: #4d35c8;
-  --pop-purple-title: #5eff68;
-  --pop-orange-bg: #ff7643;
-  --pop-orange-title: #fff15c;
+  /* Harmonized Solid Showcase Themes (Using the 4 Peach-Rose Swatches) */
+  --pop-pink-bg: #ff878b;
+  --pop-pink-title: #ffffff;
+  --pop-blue-bg: #fbb489;
+  --pop-blue-title: #3a2326;
+  --pop-purple-bg: #c45259;
+  --pop-purple-title: #ffbfc0;
+  --pop-orange-bg: #ffbfc0;
+  --pop-orange-title: #3a2326;
 
   /* Cute Rounded Typography */
   --font-cute-ko: "Jua", "Nunito", "Noto Sans KR", sans-serif;
   --font-pop-en: "Bagel Fat One", "Fredoka", "Jua", sans-serif;
   --font-body: "Nunito", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* Soft Clay Shadows */
-  --shadow-shell: 0 32px 80px rgba(226, 108, 72, 0.16);
-  --shadow-float: 0 16px 36px rgba(255, 114, 76, 0.11);
-  --shadow-coral: 0 14px 28px rgba(255, 104, 70, 0.34),
-    inset 0 2px 2px rgba(255, 255, 255, 0.45);
-  --shadow-lime: 0 12px 24px rgba(122, 200, 36, 0.32),
-    inset 0 2px 2px rgba(255, 255, 255, 0.45);
+  /* Clean Soft Shadows (No harsh neon glow) */
+  --shadow-shell: 0 24px 64px rgba(196, 82, 89, 0.12);
+  --shadow-float: 0 10px 26px rgba(196, 82, 89, 0.08);
+  --shadow-coral: 0 8px 18px rgba(196, 82, 89, 0.22);
+  --shadow-lime: 0 8px 18px rgba(251, 180, 137, 0.28);
 }
 
 * {
@@ -49,7 +52,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: linear-gradient(180deg, #ffe7db 0%, #ffece2 50%, #ffe3d4 100%);
+  background: var(--bg-outer-peach);
   color: var(--navy-title);
   font-family: var(--font-body);
   font-size: 15.5px;
@@ -111,10 +114,10 @@ textarea {
 }
 
 .cute-logo .coral {
-  color: var(--coral-main);
+  color: var(--deep-rose);
 }
 .cute-logo .lime {
-  color: var(--lime-main);
+  color: var(--coral-rose);
 }
 
 .cute-nav-links {
@@ -147,10 +150,10 @@ textarea {
   color: var(--coral-main);
 }
 
-/* Glossy 3D Candy Buttons */
+/* Solid Candy Buttons (Skip Gradient) */
 .btn-ink,
 .btn-coral {
-  background: linear-gradient(180deg, var(--coral-top) 0%, var(--coral-main) 100%);
+  background: var(--deep-rose);
   color: #ffffff;
   border: none;
   border-radius: 999px;
@@ -163,18 +166,18 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
 }
 
 .btn-ink:hover:not(:disabled),
 .btn-coral:hover:not(:disabled) {
-  transform: translateY(-2px) scale(1.02);
-  filter: brightness(1.03);
+  background: var(--coral-deep);
+  transform: translateY(-2px);
 }
 
 .btn-lime {
-  background: linear-gradient(180deg, var(--lime-top) 0%, var(--lime-main) 100%);
-  color: #ffffff;
+  background: var(--peach-fuzz);
+  color: var(--navy-title);
   border: none;
   border-radius: 999px;
   padding: 11px 22px;
@@ -186,11 +189,12 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
 }
 
 .btn-lime:hover:not(:disabled) {
-  transform: translateY(-2px) scale(1.02);
+  background: #f5a677;
+  transform: translateY(-2px);
 }
 
 .btn-lilac {
@@ -331,15 +335,10 @@ textarea {
 
 .hero-peach-halo {
   position: absolute;
-  width: 340px;
-  height: 340px;
+  width: 310px;
+  height: 310px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 166, 133, 0.38) 0%,
-    rgba(255, 226, 212, 0.22) 52%,
-    rgba(255, 253, 251, 0) 74%
-  );
+  background: #fff1ec;
   pointer-events: none;
 }
 
@@ -417,9 +416,9 @@ textarea {
 }
 
 .vet-feature-card.featured {
-  background: linear-gradient(180deg, #ff9d7c 0%, #ff6644 100%);
+  background: var(--coral-rose);
   color: #ffffff;
-  box-shadow: 0 18px 34px rgba(255, 102, 68, 0.32);
+  box-shadow: 0 14px 28px rgba(255, 135, 139, 0.28);
   transform: translateY(-4px);
 }
 
@@ -508,11 +507,11 @@ textarea {
 }
 
 .pack-card.exclusive {
-  background: linear-gradient(180deg, #ff9d7b 0%, #ff6542 100%);
+  background: var(--coral-rose);
   color: #ffffff;
   border: none;
   transform: scale(1.03);
-  box-shadow: 0 22px 42px rgba(255, 101, 66, 0.34);
+  box-shadow: 0 18px 36px rgba(196, 82, 89, 0.24);
 }
 
 .pack-card.exclusive h3,
@@ -661,24 +660,24 @@ textarea {
 }
 
 .tier-EVO {
-  background: #ff6b4a;
+  background: var(--deep-rose);
   color: #ffffff;
 }
 .tier-EX {
-  background: #ff5d9e;
+  background: var(--coral-rose);
   color: #ffffff;
 }
 .tier-S_PLUS {
-  background: #ffd43b;
-  color: #1f2756;
+  background: var(--peach-fuzz);
+  color: var(--navy-title);
 }
 .tier-A_PLUS {
-  background: #30e3ff;
-  color: #1f2756;
+  background: var(--blossom-pink);
+  color: var(--navy-title);
 }
 .tier-B_MINUS {
-  background: #ffefe7;
-  color: #ff6b4a;
+  background: var(--bg-blush-section);
+  color: var(--deep-rose);
 }
 
 /* Grids & Toast */
@@ -700,11 +699,11 @@ textarea {
   right: 24px;
   z-index: 60;
   max-width: 420px;
-  background: linear-gradient(135deg, #ff8d6b 0%, #ff5d9e 100%);
+  background: var(--deep-rose);
   color: #ffffff;
   padding: 14px 22px;
   border-radius: 999px;
-  box-shadow: 0 16px 34px rgba(255, 93, 158, 0.35);
+  box-shadow: 0 14px 28px rgba(196, 82, 89, 0.28);
   display: flex;
   align-items: center;
   gap: 10px;
