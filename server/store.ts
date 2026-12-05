@@ -514,70 +514,74 @@ export class GitGlowStore {
       try {
         // 1. Prefer official GitHub GraphQL API when OAuth accessToken is available
         if (options.accessToken) {
-          const gqlRes = await fetch("https://api.github.com/graphql", {
-            method: "POST",
-            headers: {
-              Accept: "application/vnd.github+json",
-              Authorization: `Bearer ${options.accessToken}`,
-              "Content-Type": "application/json",
-              "User-Agent": "git-cat-sanctuary",
-            },
-            body: JSON.stringify({
-              query: `query {
-                viewer {
-                  login
-                  avatarUrl
-                  bio
-                  contributionsCollection {
-                    contributionCalendar {
-                      totalContributions
-                      weeks {
-                        contributionDays {
-                          contributionCount
+          try {
+            const gqlRes = await fetch("https://api.github.com/graphql", {
+              method: "POST",
+              headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: `Bearer ${options.accessToken}`,
+                "Content-Type": "application/json",
+                "User-Agent": "git-cat-sanctuary",
+              },
+              body: JSON.stringify({
+                query: `query {
+                  viewer {
+                    login
+                    avatarUrl
+                    bio
+                    contributionsCollection {
+                      contributionCalendar {
+                        totalContributions
+                        weeks {
+                          contributionDays {
+                            contributionCount
+                          }
                         }
                       }
                     }
                   }
-                }
-              }`,
-            }),
-            signal: AbortSignal.timeout(5000),
-          });
-          if (gqlRes.ok) {
-            const gqlJson = (await gqlRes.json()) as {
-              data?: {
-                viewer?: {
-                  avatarUrl?: string;
-                  bio?: string | null;
-                  contributionsCollection?: {
-                    contributionCalendar?: {
-                      totalContributions?: number;
-                      weeks?: Array<{
-                        contributionDays?: Array<{ contributionCount?: number }>;
-                      }>;
+                }`,
+              }),
+              signal: AbortSignal.timeout(5000),
+            });
+            if (gqlRes.ok) {
+              const gqlJson = (await gqlRes.json()) as {
+                data?: {
+                  viewer?: {
+                    avatarUrl?: string;
+                    bio?: string | null;
+                    contributionsCollection?: {
+                      contributionCalendar?: {
+                        totalContributions?: number;
+                        weeks?: Array<{
+                          contributionDays?: Array<{ contributionCount?: number }>;
+                        }>;
+                      };
                     };
                   };
                 };
               };
-            };
-            const viewer = gqlJson.data?.viewer;
-            const calendar = viewer?.contributionsCollection?.contributionCalendar;
-            if (viewer?.avatarUrl) fetchedAvatar = viewer.avatarUrl;
-            if (viewer?.bio) fetchedBio = viewer.bio;
-            if (typeof calendar?.totalContributions === "number") {
-              observedContributions = Math.max(
-                observedContributions,
-                calendar.totalContributions
-              );
-              const flatDays = (calendar.weeks ?? []).flatMap(
-                (w) => w.contributionDays ?? []
-              );
-              const recent7 = flatDays
-                .slice(-7)
-                .reduce((s, d) => s + (d.contributionCount ?? 0), 0);
-              observedWeekly = Math.max(observedWeekly, recent7);
-              source = "github-live";
+              const viewer = gqlJson.data?.viewer;
+              const calendar = viewer?.contributionsCollection?.contributionCalendar;
+              if (viewer?.avatarUrl) fetchedAvatar = viewer.avatarUrl;
+              if (viewer?.bio) fetchedBio = viewer.bio;
+              if (typeof calendar?.totalContributions === "number") {
+                observedContributions = Math.max(
+                  observedContributions,
+                  calendar.totalContributions
+                );
+                const flatDays = (calendar.weeks ?? []).flatMap(
+                  (w) => w.contributionDays ?? []
+                );
+                const recent7 = flatDays
+                  .slice(-7)
+                  .reduce((s, d) => s + (d.contributionCount ?? 0), 0);
+                observedWeekly = Math.max(observedWeekly, recent7);
+                source = "github-live";
+              }
             }
+          } catch {
+            // Fall through to public REST + contributions API if GraphQL times out or fails
           }
         }
 

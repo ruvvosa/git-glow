@@ -244,4 +244,28 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     expect(logoutRes.status).toBe(200);
     expect(logoutRes.body.ok).toBe(true);
   });
+
+  it("ignores simulateCommitsDelta in production unless ALLOW_DEMO_SYNC is enabled", async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const store = new GitGlowStore(null);
+      const app = createApp(store);
+      await store.syncGitHubUser("prod-cat", {
+        overrideContributions: 60,
+        skipNetwork: true,
+      });
+      const before = store.getUser("prod-cat")!.contributions;
+
+      const res = await request(app).post("/api/users/sync").send({
+        username: "prod-cat",
+        simulateCommitsDelta: 300,
+        skipNetwork: true,
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.user.contributions).toBe(before);
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
 });
