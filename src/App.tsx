@@ -391,7 +391,7 @@ export function App() {
           </div>
         </header>
 
-        {/* ================= HERO SECTION (3D CLAY KITTEN) ================= */}
+        {/* ================= HERO SECTION (SINGLE MOCHI LOAF CAT) ================= */}
         <section className="cute-hero-grid">
           <div>
             <div className="eyebrow-tag">
@@ -445,42 +445,10 @@ export function App() {
               style={{
                 position: "relative",
                 zIndex: 2,
-                background: "#fffaf6",
-                border: "2.5px solid #2b2523",
-                borderRadius: 34,
-                padding: "26px 28px 22px",
-                boxShadow: "0 18px 0 #ffd8c4, 0 28px 44px rgba(255, 114, 76, 0.14)",
-                display: "grid",
-                gridTemplateColumns: "repeat(2, 1fr)",
-                gap: "12px 18px",
-                alignItems: "center",
-                justifyItems: "center",
+                filter: "drop-shadow(0 18px 28px rgba(255, 114, 76, 0.18))",
               }}
             >
-              <div style={{ textAlign: "center" }}>
-                <CatAvatar type="ODD_EYE_WHITE" size={126} />
-                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
-                  순백 식빵냥
-                </span>
-              </div>
-              <div style={{ textAlign: "center" }}>
-                <CatAvatar type="CALICO_CAT" size={126} />
-                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
-                  삼색 식빵냥
-                </span>
-              </div>
-              <div style={{ textAlign: "center" }}>
-                <CatAvatar type="CHEESE_CAT" size={126} />
-                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
-                  치즈 태비냥
-                </span>
-              </div>
-              <div style={{ textAlign: "center" }}>
-                <CatAvatar type="BLACK_WITCH_CAT" size={126} />
-                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
-                  깜장 금안냥
-                </span>
-              </div>
+              <CatAvatar type="CALICO_CAT" size={300} />
             </div>
           </div>
         </section>
@@ -751,13 +719,10 @@ export function App() {
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
-              gap: 10,
-              flexWrap: "wrap",
+              filter: "drop-shadow(0 12px 20px rgba(255, 114, 76, 0.16))",
             }}
           >
-            <CatAvatar type="SIAMESE_CAT" size={104} />
-            <CatAvatar type="SAKURA_MUNCHKIN" size={108} />
-            <CatAvatar type="MACKEREL_CAT" size={104} />
+            <CatAvatar type="CHEESE_CAT" size={185} />
           </div>
         </section>
       </div>
