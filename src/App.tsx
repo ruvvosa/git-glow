@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Github,
-  Link2,
   Crown,
 } from "lucide-react";
 import { CatSpecies } from "../shared/cats";
@@ -1100,39 +1099,6 @@ export function App() {
                   길드 타워 · OX 보상
                 </span>
               </button>
-            </div>
-          </div>
-
-          <div className="ga-footer-row">
-            <div className="ga-footer-label">Repositories & SVG</div>
-            <div className="ga-footer-repo-list">
-              <div className="ga-footer-repo-row">
-                <Link2 size={15} />
-                <strong>GitPet</strong>
-                <a
-                  href="https://github.com/ruvvosa/git-glow"
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ color: "#ffffff", textDecoration: "underline" }}
-                >
-                  https://github.com/ruvvosa/git-glow
-                </a>
-              </div>
-              <div className="ga-footer-repo-row">
-                <Link2 size={15} />
-                <span>Farm Mode</span>
-                <code>GET /api/render/farm/:username</code>
-              </div>
-              <div className="ga-footer-repo-row">
-                <Link2 size={15} />
-                <span>Line Mode</span>
-                <code>GET /api/render/line/:username</code>
-              </div>
-              <div className="ga-footer-repo-row">
-                <Link2 size={15} />
-                <span>Guild Mode</span>
-                <code>GET /api/render/guild/:guildId</code>
-              </div>
             </div>
           </div>
         </div>
