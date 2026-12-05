@@ -47,7 +47,7 @@ export function ArcadeRankQuizSection({
   onGuildsUpdated,
   onRequireAuth,
 }: Props) {
-  const [subView, setSubView] = useState<"GUILD" | "RANK" | "QUIZ">("GUILD");
+  const [subView, setSubView] = useState<"QUIZ" | "RANK" | "GUILD">("QUIZ");
   const [rankTab, setRankTab] = useState<"PEOPLE" | "GUILD">("PEOPLE");
   const [quizFeedback, setQuizFeedback] = useState<
     Record<string, { correct: boolean; explanation: string; awarded: number }>
@@ -104,24 +104,24 @@ export function ArcadeRankQuizSection({
         <div className="gp-segmented">
           <button
             type="button"
-            className={`gp-seg-btn ${subView === "GUILD" ? "active" : ""}`}
-            onClick={() => setSubView("GUILD")}
+            className={`gp-seg-btn ${subView === "QUIZ" ? "active" : ""}`}
+            onClick={() => setSubView("QUIZ")}
           >
-            <Shield size={14} /> 고양이 길드 ({guilds.length})
+            <BrainCircuit size={14} /> 개발 OX 퀴즈 ({user?.solvedQuizIds.length ?? 0}/{quizzes.length})
           </button>
           <button
             type="button"
             className={`gp-seg-btn ${subView === "RANK" ? "active" : ""}`}
             onClick={() => setSubView("RANK")}
           >
-            <Trophy size={14} /> 주간 랭킹
+            <Trophy size={14} /> 주간 전체 랭킹
           </button>
           <button
             type="button"
-            className={`gp-seg-btn ${subView === "QUIZ" ? "active" : ""}`}
-            onClick={() => setSubView("QUIZ")}
+            className={`gp-seg-btn ${subView === "GUILD" ? "active" : ""}`}
+            onClick={() => setSubView("GUILD")}
           >
-            <BrainCircuit size={14} /> 개발 OX 퀴즈 ({user?.solvedQuizIds.length ?? 0}/{quizzes.length})
+            <Shield size={14} /> 고양이 길드 ({guilds.length})
           </button>
         </div>
       </div>
