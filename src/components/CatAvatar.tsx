@@ -9,7 +9,7 @@ import { renderCatSpriteInnerMarkup } from "../../shared/catSvg";
 
 export function CatAvatar({
   type,
-  size = 76,
+  size = 84,
   animated = true,
 }: {
   type: string;
@@ -26,8 +26,8 @@ export function CatAvatar({
   return (
     <svg
       width={size}
-      height={size}
-      viewBox="0 0 32 32"
+      height={Math.round(size * 0.84)}
+      viewBox="0 0 100 84"
       fill="none"
       aria-label={species.nameKo}
       style={{ flexShrink: 0, overflow: "visible" }}
