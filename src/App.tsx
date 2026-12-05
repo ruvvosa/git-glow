@@ -188,6 +188,7 @@ export function App() {
             className="ga-logo-btn"
             onClick={() => navigateTo("HOME")}
           >
+            <img src="/logo.png" alt="GitCat" className="ga-logo-icon" />
             Git <span>Cat</span>
           </button>
 
