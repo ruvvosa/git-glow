@@ -446,7 +446,7 @@ export class GitGlowStore {
     const created: UserProfile = {
       username: clean,
       avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(clean)}`,
-      bio: "GitPet 고양이 집사",
+      bio: "GitCat 고양이 집사",
       contributions: 60,
       weeklyContributions: 18,
       claimedMilestones: 2,
@@ -471,6 +471,9 @@ export class GitGlowStore {
       simulateCommitsDelta?: number;
       overrideContributions?: number;
       skipNetwork?: boolean;
+      accessToken?: string;
+      avatarUrl?: string;
+      bio?: string;
     } = {}
   ): Promise<{
     user: UserProfile;
@@ -488,9 +491,10 @@ export class GitGlowStore {
     const isNewUser = !existing;
 
     let fetchedAvatar =
+      options.avatarUrl ??
       existing?.avatarUrl ??
       `https://avatars.githubusercontent.com/${encodeURIComponent(cleanUsername)}`;
-    let fetchedBio = existing?.bio ?? "깃허브 커밋으로 고양이를 돌보는 집사";
+    let fetchedBio = options.bio ?? existing?.bio ?? "GitCat 고양이 집사";
     let observedContributions = existing?.contributions ?? 0;
     let observedWeekly = existing?.weeklyContributions ?? 12;
     let source: "github-live" | "simulated" | "local-cached" = "local-cached";
@@ -508,55 +512,127 @@ export class GitGlowStore {
       source = "simulated";
     } else if (!options.skipNetwork) {
       try {
-        const ghRes = await fetch(
-          `https://api.github.com/users/${encodeURIComponent(cleanUsername)}`,
-          {
+        // 1. Prefer official GitHub GraphQL API when OAuth accessToken is available
+        if (options.accessToken) {
+          const gqlRes = await fetch("https://api.github.com/graphql", {
+            method: "POST",
             headers: {
               Accept: "application/vnd.github+json",
-              "User-Agent": "git-pet-cat-sanctuary",
+              Authorization: `Bearer ${options.accessToken}`,
+              "Content-Type": "application/json",
+              "User-Agent": "git-cat-sanctuary",
             },
-            signal: AbortSignal.timeout(4500),
+            body: JSON.stringify({
+              query: `query {
+                viewer {
+                  login
+                  avatarUrl
+                  bio
+                  contributionsCollection {
+                    contributionCalendar {
+                      totalContributions
+                      weeks {
+                        contributionDays {
+                          contributionCount
+                        }
+                      }
+                    }
+                  }
+                }
+              }`,
+            }),
+            signal: AbortSignal.timeout(5000),
+          });
+          if (gqlRes.ok) {
+            const gqlJson = (await gqlRes.json()) as {
+              data?: {
+                viewer?: {
+                  avatarUrl?: string;
+                  bio?: string | null;
+                  contributionsCollection?: {
+                    contributionCalendar?: {
+                      totalContributions?: number;
+                      weeks?: Array<{
+                        contributionDays?: Array<{ contributionCount?: number }>;
+                      }>;
+                    };
+                  };
+                };
+              };
+            };
+            const viewer = gqlJson.data?.viewer;
+            const calendar = viewer?.contributionsCollection?.contributionCalendar;
+            if (viewer?.avatarUrl) fetchedAvatar = viewer.avatarUrl;
+            if (viewer?.bio) fetchedBio = viewer.bio;
+            if (typeof calendar?.totalContributions === "number") {
+              observedContributions = Math.max(
+                observedContributions,
+                calendar.totalContributions
+              );
+              const flatDays = (calendar.weeks ?? []).flatMap(
+                (w) => w.contributionDays ?? []
+              );
+              const recent7 = flatDays
+                .slice(-7)
+                .reduce((s, d) => s + (d.contributionCount ?? 0), 0);
+              observedWeekly = Math.max(observedWeekly, recent7);
+              source = "github-live";
+            }
           }
-        );
-        if (ghRes.ok) {
-          const profileJson = (await ghRes.json()) as {
-            login?: string;
-            avatar_url?: string;
-            bio?: string | null;
-            public_repos?: number;
-            followers?: number;
-          };
-          if (profileJson.avatar_url) fetchedAvatar = profileJson.avatar_url;
-          if (profileJson.bio) fetchedBio = profileJson.bio;
-          const fallbackEstimate =
-            (profileJson.public_repos ?? 3) * 24 +
-            (profileJson.followers ?? 2) * 3 +
-            35;
-          observedContributions = Math.max(observedContributions, fallbackEstimate);
-          source = "github-live";
         }
 
-        const contribRes = await fetch(
-          `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(
-            cleanUsername
-          )}?y=last`,
-          { signal: AbortSignal.timeout(4500) }
-        );
-        if (contribRes.ok) {
-          const contribJson = (await contribRes.json()) as {
-            total?: { lastYear?: number };
-            contributions?: Array<{ date: string; count: number }>;
-          };
-          const lastYear = contribJson.total?.lastYear;
-          if (typeof lastYear === "number" && lastYear >= 0) {
-            observedContributions = Math.max(observedContributions, lastYear);
-            if (Array.isArray(contribJson.contributions)) {
-              const recent7 = contribJson.contributions
-                .slice(-7)
-                .reduce((s, d) => s + (d.count || 0), 0);
-              observedWeekly = Math.max(observedWeekly, recent7);
+        // 2. Fallback to public REST + contributions API when unauthenticated or GraphQL skipped
+        if (source !== "github-live") {
+          const ghRes = await fetch(
+            `https://api.github.com/users/${encodeURIComponent(cleanUsername)}`,
+            {
+              headers: {
+                Accept: "application/vnd.github+json",
+                "User-Agent": "git-cat-sanctuary",
+              },
+              signal: AbortSignal.timeout(4500),
             }
+          );
+          if (ghRes.ok) {
+            const profileJson = (await ghRes.json()) as {
+              login?: string;
+              avatar_url?: string;
+              bio?: string | null;
+              public_repos?: number;
+              followers?: number;
+            };
+            if (profileJson.avatar_url) fetchedAvatar = profileJson.avatar_url;
+            if (profileJson.bio) fetchedBio = profileJson.bio;
+            const fallbackEstimate =
+              (profileJson.public_repos ?? 3) * 24 +
+              (profileJson.followers ?? 2) * 3 +
+              35;
+            observedContributions = Math.max(observedContributions, fallbackEstimate);
             source = "github-live";
+          }
+
+          const contribRes = await fetch(
+            `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(
+              cleanUsername
+            )}?y=last`,
+            { signal: AbortSignal.timeout(4500) }
+          );
+          if (contribRes.ok) {
+            const contribJson = (await contribRes.json()) as {
+              total?: { lastYear?: number };
+              contributions?: Array<{ date: string; count: number }>;
+            };
+            const lastYear = contribJson.total?.lastYear;
+            if (typeof lastYear === "number" && lastYear >= 0) {
+              observedContributions = Math.max(observedContributions, lastYear);
+              if (Array.isArray(contribJson.contributions)) {
+                const recent7 = contribJson.contributions
+                  .slice(-7)
+                  .reduce((s, d) => s + (d.count || 0), 0);
+                observedWeekly = Math.max(observedWeekly, recent7);
+              }
+              source = "github-live";
+            }
           }
         }
       } catch {

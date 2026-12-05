@@ -15,7 +15,7 @@ async function start() {
   if (isProd && fs.existsSync(path.join(distDir, "index.html"))) {
     const app = createApp(store, distDir);
     app.listen(PORT, () => {
-      console.log(`🐾 GitPet server running at http://localhost:${PORT}`);
+      console.log(`🐾 GitCat server running at http://localhost:${PORT}`);
     });
     return;
   }
@@ -29,11 +29,11 @@ async function start() {
   app.use(vite.middlewares);
 
   app.listen(PORT, () => {
-    console.log(`🐾 GitPet unified dev server running at http://localhost:${PORT}`);
+    console.log(`🐾 GitCat unified dev server running at http://localhost:${PORT}`);
   });
 }
 
 start().catch((err) => {
-  console.error("Failed to start GitPet server:", err);
+  console.error("Failed to start GitCat server:", err);
   process.exit(1);
 });

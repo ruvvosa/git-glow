@@ -1,8 +1,20 @@
 import express from "express";
 import cors from "cors";
+import crypto from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
 import { GitGlowStore } from "./store.js";
+import {
+  OAUTH_STATE_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  createSessionToken,
+  getRequestOrigin,
+  isHttpsRequest,
+  isOAuthConfigured,
+  parseCookies,
+  setCookieHeader,
+  verifySessionToken,
+} from "./auth.js";
 import {
   OwnedCatView,
   renderFarmModeSvg,
@@ -15,10 +27,149 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   app.use(cors());
   app.use(express.json());
 
+  // 0. GitHub OAuth Authentication Routes
+  app.get("/api/auth/github", (req, res) => {
+    const clientId = process.env.GITHUB_CLIENT_ID?.trim();
+    const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) {
+      res.redirect("/?authError=oauth_not_configured");
+      return;
+    }
+
+    const origin = getRequestOrigin(req);
+    const redirectUri = `${origin}/api/auth/github/callback`;
+    const state = crypto.randomBytes(16).toString("hex");
+    setCookieHeader(res, OAUTH_STATE_COOKIE_NAME, state, {
+      maxAge: 600,
+      secure: isHttpsRequest(req),
+    });
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      scope: "read:user",
+      state,
+    });
+    res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
+  });
+
+  app.get("/api/auth/github/callback", async (req, res) => {
+    const clientId = process.env.GITHUB_CLIENT_ID?.trim();
+    const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) {
+      res.redirect("/?authError=oauth_not_configured");
+      return;
+    }
+
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+    const cookies = parseCookies(req);
+    const savedState = cookies[OAUTH_STATE_COOKIE_NAME] || "";
+
+    if (!code || !state || !savedState || state !== savedState) {
+      res.redirect("/?authError=invalid_state");
+      return;
+    }
+
+    try {
+      const origin = getRequestOrigin(req);
+      const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          code,
+          redirect_uri: `${origin}/api/auth/github/callback`,
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+
+      const tokenJson = (await tokenRes.json()) as {
+        access_token?: string;
+        error?: string;
+      };
+      if (!tokenRes.ok || !tokenJson.access_token) {
+        res.redirect("/?authError=token_exchange_failed");
+        return;
+      }
+
+      const accessToken = tokenJson.access_token;
+      const userRes = await fetch("https://api.github.com/user", {
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${accessToken}`,
+          "User-Agent": "git-cat-sanctuary",
+        },
+        signal: AbortSignal.timeout(6000),
+      });
+
+      if (!userRes.ok) {
+        res.redirect("/?authError=github_user_failed");
+        return;
+      }
+
+      const ghUser = (await userRes.json()) as {
+        login?: string;
+        avatar_url?: string;
+        bio?: string | null;
+      };
+      if (!ghUser.login) {
+        res.redirect("/?authError=github_user_failed");
+        return;
+      }
+
+      await store.syncGitHubUser(ghUser.login, {
+        accessToken,
+        avatarUrl: ghUser.avatar_url,
+        bio: ghUser.bio ?? undefined,
+      });
+
+      const sessionToken = createSessionToken({
+        username: ghUser.login,
+        accessToken,
+      });
+      const secure = isHttpsRequest(req);
+      setCookieHeader(res, OAUTH_STATE_COOKIE_NAME, "", { maxAge: 0, secure });
+      setCookieHeader(res, SESSION_COOKIE_NAME, sessionToken, {
+        maxAge: 60 * 60 * 24 * 7,
+        secure,
+      });
+      res.redirect("/?login=ok");
+    } catch {
+      res.redirect("/?authError=oauth_exception");
+    }
+  });
+
+  app.get("/api/auth/me", (req, res) => {
+    const cookies = parseCookies(req);
+    const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    const user = session ? store.getUser(session.username) : null;
+    res.json({
+      authenticated: Boolean(session),
+      oauthConfigured: isOAuthConfigured(),
+      user,
+    });
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    setCookieHeader(res, SESSION_COOKIE_NAME, "", {
+      maxAge: 0,
+      secure: isHttpsRequest(req),
+    });
+    res.json({ ok: true });
+  });
+
   // 1. Metadata, Catalog & Global Statistics
   app.get("/api/bootstrap", (req, res) => {
-    const username = typeof req.query.username === "string" ? req.query.username : "";
-    const user = username ? store.getUser(username) : null;
+    const cookies = parseCookies(req);
+    const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    const queryUsername = typeof req.query.username === "string" ? req.query.username : "";
+    const resolvedUsername = session?.username || queryUsername;
+    const user = resolvedUsername ? store.getUser(resolvedUsername) : null;
     res.json({
       statistics: store.getStatistics(),
       catalog: store.getCatalogBundle(),
@@ -27,6 +178,8 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       guilds: store.getGuilds(),
       auctions: store.getAuctions({ state: "ON_SALE" }),
       user,
+      authenticated: Boolean(session),
+      oauthConfigured: isOAuthConfigured(),
     });
   });
 
@@ -42,13 +195,17 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   // 2. GitHub Sync & 30-Commit Pet Spawner
   app.post("/api/users/sync", async (req, res) => {
     try {
+      const cookies = parseCookies(req);
+      const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
       const { username, simulateCommitsDelta, skipNetwork } = req.body ?? {};
-      const result = await store.syncGitHubUser(String(username ?? ""), {
+      const targetUsername = session?.username || String(username ?? "");
+      const result = await store.syncGitHubUser(targetUsername, {
         simulateCommitsDelta:
           typeof simulateCommitsDelta === "number"
             ? simulateCommitsDelta
             : undefined,
         skipNetwork: Boolean(skipNetwork),
+        accessToken: session?.accessToken,
       });
       res.json({
         ...result,
