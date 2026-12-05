@@ -446,7 +446,7 @@ export class GitGlowStore {
     const created: UserProfile = {
       username: clean,
       avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(clean)}`,
-      bio: "GitGlow 고양이 집사",
+      bio: "GitPet 고양이 집사",
       contributions: 60,
       weeklyContributions: 18,
       claimedMilestones: 2,
@@ -513,7 +513,7 @@ export class GitGlowStore {
           {
             headers: {
               Accept: "application/vnd.github+json",
-              "User-Agent": "git-glow-cat-sanctuary",
+              "User-Agent": "git-pet-cat-sanctuary",
             },
             signal: AbortSignal.timeout(4500),
           }

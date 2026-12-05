@@ -590,7 +590,7 @@ export function renderLineModeSvg(params: {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" role="img" aria-label="${escapeXml(
     params.username
-  )}'s GitGlow Line Cat">
+  )}'s GitPet Line Cat">
   <style>
     @keyframes walk-across {
       0% { transform: translate(${18 + spriteW}px, ${yPos}px) scaleX(-1); }
@@ -610,9 +610,9 @@ export function renderLineModeSvg(params: {
       animation: counter-label ${duration}s steps(1, end) infinite;
     }
   </style>
-  <line x1="14" y1="${height - 10}" x2="${width - 14}" y2="${height - 10}" stroke="#E6CFC2" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8" />
-  <text x="${width - 16}" y="${height - 18}" text-anchor="end" fill="#8C7B72" font-family="Nunito, system-ui, sans-serif" font-size="10.5" font-weight="800">
-    🐾 gitglow · @${escapeXml(params.username)} [${TIER_LABELS[tier]}]
+  <line x1="14" y1="${height - 10}" x2="${width - 14}" y2="${height - 10}" stroke="#EED6CF" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8" />
+  <text x="${width - 16}" y="${height - 18}" text-anchor="end" fill="#967D80" font-family="Nunito, system-ui, sans-serif" font-size="10.5" font-weight="800">
+    🐾 GitPet · @${escapeXml(params.username)} [${TIER_LABELS[tier]}]
   </text>
   <g class="line-walker">
     <g class="label-upright">
@@ -721,22 +721,22 @@ export function renderFarmModeSvg(params: {
     <line x1="24" y1="204" x2="${width - 24}" y2="204" stroke="#2B2523" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="8 8" />
 
     <!-- Doodle Header Pill -->
-    <rect x="20" y="18" width="445" height="56" rx="20" fill="#FFFDFB" stroke="#2B2523" stroke-width="2.2" />
-    <circle cx="48" cy="46" r="14" fill="#FFE8DC" stroke="#2B2523" stroke-width="1.8" />
+    <rect x="20" y="18" width="445" height="56" rx="18" fill="#FFFFFF" stroke="#2B2523" stroke-width="2" />
+    <circle cx="48" cy="46" r="14" fill="#FFF1E8" stroke="#2B2523" stroke-width="1.8" />
     <text x="48" y="51" text-anchor="middle" font-size="14">🐾</text>
-    <text x="72" y="42" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="15.5" font-weight="900">
+    <text x="72" y="42" fill="#2D1F21" font-family="Nunito, system-ui, sans-serif" font-size="15" font-weight="900">
       ${escapeXml(headerTitle)}
     </text>
-    <text x="72" y="59" fill="#FF6B4A" font-family="Nunito, system-ui, sans-serif" font-size="11.5" font-weight="800">
+    <text x="72" y="59" fill="#C45259" font-family="Nunito, system-ui, sans-serif" font-size="11.5" font-weight="800">
       GitHub Commits: ${params.contributions.toLocaleString()} · Loaf Cats: ${
     visibleCats.length
   }/30
     </text>
 
     <!-- Top-Right Cute Tag -->
-    <rect x="${width - 158}" y="20" width="138" height="36" rx="18" fill="#FDD18E" stroke="#2B2523" stroke-width="2.2" />
-    <text x="${width - 89}" y="42.5" text-anchor="middle" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="12.5" font-weight="900">
-      gitglow loaf ♥
+    <rect x="${width - 150}" y="20" width="130" height="36" rx="18" fill="#FFEAE9" stroke="#2B2523" stroke-width="2" />
+    <text x="${width - 85}" y="42.5" text-anchor="middle" fill="#C45259" font-family="Nunito, system-ui, sans-serif" font-size="12.5" font-weight="900">
+      GitPet ♥
     </text>
 
     <!-- Roaming Mochi Loaf Cats -->
