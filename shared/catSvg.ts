@@ -612,7 +612,7 @@ export function renderLineModeSvg(params: {
   </style>
   <line x1="14" y1="${height - 10}" x2="${width - 14}" y2="${height - 10}" stroke="#EED6CF" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8" />
   <text x="${width - 16}" y="${height - 18}" text-anchor="end" fill="#967D80" font-family="Nunito, system-ui, sans-serif" font-size="10.5" font-weight="800">
-    🐾 GitPet · @${escapeXml(params.username)} [${TIER_LABELS[tier]}]
+    GitPet · ${escapeXml(params.username)} [${TIER_LABELS[tier]}]
   </text>
   <g class="line-walker">
     <g class="label-upright">
@@ -692,9 +692,12 @@ export function renderFarmModeSvg(params: {
     })
     .join("\n");
 
-  const headerTitle = params.guildTitle
-    ? `${params.guildTitle} · 길드 식빵냥 라운지`
-    : `@${params.username}'s Cozy Cat Sanctuary`;
+  const headerTitle = params.guildTitle ? params.guildTitle : params.username;
+  const subMetaText = `GitHub Commits: ${params.contributions.toLocaleString()} · Loaf Cats: ${visibleCats.length}/30`;
+  const pillWidth = Math.max(
+    268,
+    Math.min(440, 88 + Math.max(headerTitle.length * 9.5, subMetaText.length * 6.4))
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" role="img" aria-label="${escapeXml(
     headerTitle
@@ -721,16 +724,17 @@ export function renderFarmModeSvg(params: {
     <line x1="24" y1="204" x2="${width - 24}" y2="204" stroke="#2B2523" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="8 8" />
 
     <!-- Doodle Header Pill -->
-    <rect x="20" y="18" width="445" height="56" rx="18" fill="#FFFFFF" stroke="#2B2523" stroke-width="2" />
+    <rect x="20" y="18" width="${Math.round(pillWidth)}" height="56" rx="18" fill="#FFFFFF" stroke="#2B2523" stroke-width="2" />
     <circle cx="48" cy="46" r="14" fill="#FFF1E8" stroke="#2B2523" stroke-width="1.8" />
-    <text x="48" y="51" text-anchor="middle" font-size="14">🐾</text>
-    <text x="72" y="42" fill="#2D1F21" font-family="Nunito, system-ui, sans-serif" font-size="15" font-weight="900">
+    <ellipse cx="48" cy="48.5" rx="4.6" ry="3.6" fill="#C45259" />
+    <circle cx="43.2" cy="43.2" r="1.8" fill="#C45259" />
+    <circle cx="48" cy="41.8" r="1.8" fill="#C45259" />
+    <circle cx="52.8" cy="43.2" r="1.8" fill="#C45259" />
+    <text x="72" y="42" fill="#2D1F21" font-family="Nunito, system-ui, sans-serif" font-size="15.5" font-weight="900">
       ${escapeXml(headerTitle)}
     </text>
     <text x="72" y="59" fill="#C45259" font-family="Nunito, system-ui, sans-serif" font-size="11.5" font-weight="800">
-      GitHub Commits: ${params.contributions.toLocaleString()} · Loaf Cats: ${
-    visibleCats.length
-  }/30
+      ${subMetaText}
     </text>
 
     <!-- Top-Right Cute Tag -->

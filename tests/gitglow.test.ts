@@ -220,7 +220,8 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     expect(farmSvg.status).toBe(200);
     expect(farmSvg.headers["content-type"]).toContain("image/svg+xml");
     const farmSvgText = Buffer.from(farmSvg.body).toString("utf-8");
-    expect(farmSvgText).toContain("Cozy Cat Sanctuary");
+    expect(farmSvgText).toContain("bob-cat");
+    expect(farmSvgText).not.toContain("Cozy Cat Sanctuary");
 
     const guildSvg = await request(app).get(`/api/render/guild/${guildId}`);
     expect(guildSvg.status).toBe(200);
