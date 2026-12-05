@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { GitGlowStore } from "../server/store.js";
@@ -5,18 +8,63 @@ import { createApp } from "../server/app.js";
 import { CAT_CATALOG, computeCatTier } from "../shared/cats.js";
 
 describe("GitHub username validation", () => {
-  it("rejects malformed usernames and accepts valid ones", async () => {
-    const app = createApp(new GitGlowStore(null));
-    for (const bad of ["a/b", "-lead", "trail-", "x".repeat(40), "<script>"]) {
-      const res = await request(app)
+  it("rejects malformed usernames across sync and badge render routes without persisting invalid profiles", async () => {
+    const store = new GitGlowStore(null);
+    const app = createApp(store);
+    const beforeCount = store.getStatistics().userCount;
+
+    for (const bad of ["-lead", "trail-", "two--hyphens", "bad_name", "x".repeat(40), "<script>"]) {
+      const syncRes = await request(app)
         .post("/api/users/sync")
         .send({ username: bad, skipNetwork: true });
-      expect(res.status).toBe(400);
+      expect(syncRes.status).toBe(400);
+
+      const lineRes = await request(app).get(
+        `/api/render/line/${encodeURIComponent(bad)}`
+      );
+      expect(lineRes.status).toBe(400);
+
+      const farmRes = await request(app).get(
+        `/api/render/farm/${encodeURIComponent(bad)}`
+      );
+      expect(farmRes.status).toBe(400);
     }
+
+    expect(store.getStatistics().userCount).toBe(beforeCount);
+
     const ok = await request(app)
       .post("/api/users/sync")
       .send({ username: "ruvvosa", skipNetwork: true });
     expect(ok.status).toBe(200);
+  });
+
+  it("preserves refresh and render paths for pre-existing legacy profile keys", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gitglow-legacy-"));
+    const dbFile = path.join(tmpDir, "db.json");
+    try {
+      const seedStore = new GitGlowStore(dbFile);
+      await seedStore.syncGitHubUser("octocat", { skipNetwork: true });
+      const rawDb = JSON.parse(fs.readFileSync(dbFile, "utf-8"));
+      rawDb.users["legacy_cat_user"] = {
+        ...rawDb.users["octocat"],
+        username: "legacy_cat_user",
+      };
+      fs.writeFileSync(dbFile, JSON.stringify(rawDb), "utf-8");
+
+      const reloadedStore = new GitGlowStore(dbFile);
+      const app = createApp(reloadedStore);
+
+      const refreshRes = await request(app)
+        .post("/api/users/sync")
+        .send({ username: "legacy_cat_user", simulateCommitsDelta: 30 });
+      expect(refreshRes.status).toBe(200);
+      expect(refreshRes.body.user.username).toBe("legacy_cat_user");
+
+      const renderRes = await request(app).get("/api/render/farm/legacy_cat_user");
+      expect(renderRes.status).toBe(200);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
 
