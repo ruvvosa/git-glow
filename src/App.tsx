@@ -1,22 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ArrowUp,
   Sparkles,
   GitCommit,
   Code2,
-  Cat,
+  Heart,
   ShoppingBag,
   Gavel,
   Shield,
   Trophy,
 } from "lucide-react";
+import { CatSpecies } from "../shared/cats";
 import {
   BootstrapPayload,
   CatGuild,
   UserProfile,
   apiFetch,
 } from "./types";
-import { CatAvatar } from "./components/CatAvatar";
+import { CatAvatar, TierBadge } from "./components/CatAvatar";
 import { CatterySection } from "./components/CatterySection";
 import { ReadmeStudioSection } from "./components/ReadmeStudioSection";
 import { MarketGuildSection } from "./components/MarketGuildSection";
@@ -24,6 +24,7 @@ import { ArcadeRankQuizSection } from "./components/ArcadeRankQuizSection";
 
 type WorkspaceTab =
   | "CATTERY"
+  | "SHOWCASE"
   | "README"
   | "SHOP"
   | "AUCTION"
@@ -32,6 +33,181 @@ type WorkspaceTab =
 
 const STORAGE_KEY = "gitglow.activeUsername";
 
+const POP_BIO_EN: Record<string, { kickerEn: string; descEn: string }> = {
+  CHEESE_CAT: {
+    kickerEn: "Sunny Commit Napper",
+    descEn:
+      "Loves curling up on warm laptops right after git push! Pure golden tabby energy that melts away merge stress.",
+  },
+  SAKURA_MUNCHKIN: {
+    kickerEn: "Everyone's Healing Buddy",
+    descEn:
+      "Tiny legs, giant heart! Scatters pink spring petals across your repository every time tests turn green.",
+  },
+  NEBULA_SPACE_CAT: {
+    kickerEn: "Cosmic Starlight Explorer",
+    descEn:
+      "Thanks to its bubble space helmet, Nebula teleports across infinite branches! Small paws, galactic ambition.",
+  },
+  RUSSIAN_BLUE_TS: {
+    kickerEn: "Strict Type Guardian",
+    descEn:
+      "Spots an unexpected 'any' from three files away and gently pats your keyboard until types compile cleanly!",
+  },
+  NYAN_PRISM_CAT: {
+    kickerEn: "Aurora Legend Mascot",
+    descEn:
+      "Born from a 100% quiz streak! Leaves a shimmering rainbow ribbon across every GitHub README it visits.",
+  },
+  CELESTIAL_LION_CAT: {
+    kickerEn: "Ultimate Lv.10 Sun King",
+    descEn:
+      "Awakened at Level 10 with a fluffy tangerine-coral mane! Radiates warm sunshine over your entire cat sanctuary.",
+  },
+};
+
+function PopCharacterShowcase({
+  cats,
+  ownedTypes,
+  onGoAdopt,
+}: {
+  cats: CatSpecies[];
+  ownedTypes: Set<string>;
+  onGoAdopt: () => void;
+}) {
+  const featuredTypes = [
+    "SAKURA_MUNCHKIN",
+    "RUSSIAN_BLUE_TS",
+    "NEBULA_SPACE_CAT",
+    "CHEESE_CAT",
+    "NYAN_PRISM_CAT",
+    "CELESTIAL_LION_CAT",
+  ];
+  const featured = featuredTypes
+    .map((t) => cats.find((c) => c.type === t))
+    .filter((c): c is CatSpecies => Boolean(c));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+      <div style={{ textAlign: "center", marginBottom: 4 }}>
+        <span className="eyebrow-tag">✨ POP CHARACTER CLUB</span>
+        <h2 style={{ fontSize: 34 }}>귀염 뽀짝 시그니처 냥이 쇼케이스</h2>
+        <p style={{ margin: "6px 0 0", color: "var(--muted-cocoa)", fontWeight: 600 }}>
+          각기 다른 매력을 가진 18종의 말랑 3D 고양이들을 만나보세요!
+        </p>
+      </div>
+
+      <div className="pop-showcase-stack">
+        {featured.map((sp, idx) => {
+          const themeIdx = idx % 4;
+          const isReverse = idx % 2 === 1;
+          const shortCode = sp.type
+            .replace(/_CAT$/, "")
+            .replace(/^SAKURA_/, "")
+            .replace(/^RUSSIAN_BLUE_/, "BLUE ")
+            .replace(/^CELESTIAL_/, "")
+            .replace(/_/g, " ");
+          const enMeta = POP_BIO_EN[sp.type] ?? {
+            kickerEn: sp.nameEn,
+            descEn: "Adorable cuddly coding companion waiting in your GitHub commits!",
+          };
+          const collected = ownedTypes.has(sp.type);
+
+          const avatarCol = (
+            <div className="pop-cat-pedestal">
+              <CatAvatar type={sp.type} size={146} />
+            </div>
+          );
+
+          const textCol = (
+            <div>
+              <div className="pop-kicker">
+                {sp.nameKo} &nbsp;|&nbsp; {enMeta.kickerEn}
+              </div>
+              <div className="pop-display-name">{shortCode}</div>
+              <p
+                style={{
+                  margin: "0 0 10px",
+                  fontSize: 15,
+                  fontWeight: 700,
+                  lineHeight: 1.6,
+                  color: "rgba(255,255,255,0.95)",
+                }}
+              >
+                {sp.tagline}
+                <br />
+                커밋과 츄르만 있다면 언제든 골골송을 불러주는 최고의 단짝 냥이예요!
+              </p>
+              <p
+                style={{
+                  margin: "0 0 16px",
+                  fontSize: 13,
+                  lineHeight: 1.55,
+                  color: "rgba(255,255,255,0.82)",
+                }}
+              >
+                {enMeta.descEn}
+              </p>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <TierBadge dropRate={sp.dropRate} grade={sp.grade} />
+                <span
+                  style={{
+                    background: "rgba(255,255,255,0.22)",
+                    padding: "4px 12px",
+                    borderRadius: 999,
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                  }}
+                >
+                  드롭률 {sp.dropRate} · {collected ? "보유 중 ♥" : "입양 대기 중"}
+                </span>
+                {!collected && (
+                  <button
+                    onClick={onGoAdopt}
+                    style={{
+                      background: "#ffffff",
+                      color: "#1f2756",
+                      border: "none",
+                      borderRadius: 999,
+                      padding: "6px 15px",
+                      fontSize: 12.5,
+                      fontWeight: 900,
+                      cursor: "pointer",
+                    }}
+                  >
+                    뽑으러 가기 →
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+
+          return (
+            <div
+              key={sp.type}
+              className={`pop-banner pop-theme-${themeIdx} ${
+                isReverse ? "reverse" : ""
+              }`}
+            >
+              {isReverse ? (
+                <>
+                  {textCol}
+                  {avatarCol}
+                </>
+              ) : (
+                <>
+                  {avatarCol}
+                  {textCol}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const [boot, setBoot] = useState<BootstrapPayload | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -39,9 +215,9 @@ export function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("CATTERY");
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState<string>("");
-  const [winnerIdx, setWinnerIdx] = useState(0);
   const [farmCacheBust, setFarmCacheBust] = useState(1);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -66,16 +242,6 @@ export function App() {
     const saved = localStorage.getItem(STORAGE_KEY) || "";
     loadBootstrap(saved).catch(() => {});
   }, []);
-
-  // Rotate last week winners banner
-  useEffect(() => {
-    const winners = boot?.rankingsUser.lastWeekWinners ?? [];
-    if (winners.length <= 1) return;
-    const id = setInterval(() => {
-      setWinnerIdx((i) => (i + 1) % winners.length);
-    }, 3500);
-    return () => clearInterval(id);
-  }, [boot]);
 
   async function handleSync(
     e?: React.FormEvent,
@@ -107,7 +273,7 @@ export function App() {
 
       if (res.newlyAdoptedCats.length > 0) {
         showToast(
-          `@${res.user.username} 동기화 완료! 새 고양이 ${res.newlyAdoptedCats.length}마리 입양 & +${res.earnedPoints.toLocaleString()}P 적립!`
+          `야호! @${res.user.username} 님에게 아기 고양이 ${res.newlyAdoptedCats.length}마리와 +${res.earnedPoints.toLocaleString()}P가 도착했어요! 🐾`
         );
       } else {
         showToast(
@@ -133,378 +299,434 @@ export function App() {
     setTimeout(() => inputRef.current?.focus(), 250);
   }
 
-  const winners = boot?.rankingsUser.lastWeekWinners ?? [];
-  const currentWinner = winners[winnerIdx];
+  function selectTabAndScroll(tab: WorkspaceTab) {
+    setActiveTab(tab);
+    workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const ownedTypes = new Set(user?.cats.map((c) => c.type) ?? []);
 
   return (
-    <div>
-      {/* ================= TWILIGHT CLOUD HERO (PASSIONFROOT STYLE) ================= */}
-      <header className="twilight-hero">
-        <div className="twilight-stars" />
-        <div className="hero-clouds" />
-
-        {/* Last Week Winner Ticker */}
-        {currentWinner && (
-          <div className="winner-ticker">
-            <Sparkles size={13} color="#ffe747" />
+    <div className="page-outer-wrap">
+      <div className="app-white-shell">
+        {/* ================= TOP CUTE VETCARE NAVBAR ================= */}
+        <header className="cute-navbar">
+          <div
+            className="cute-logo"
+            onClick={() => setActiveTab("CATTERY")}
+            role="button"
+            tabIndex={0}
+          >
+            <span>🐾</span>
             <span>
-              지난주 <strong>{currentWinner.rank}위 {currentWinner.rankType}</strong>{" "}
-              <strong>{currentWinner.name}</strong> — 주간 보상{" "}
-              <strong style={{ color: "#ffe747" }}>
-                +{currentWinner.prize.toLocaleString()}P
-              </strong>{" "}
-              획득!
+              <span className="coral">Git</span>
+              <span className="lime">glow</span>
             </span>
           </div>
-        )}
 
-        {/* Dual Floating Glassmorphic Navbars */}
-        <nav className="hero-nav-row">
-          <div className="glass-nav-pill">
-            <span className="brand-wordmark">
-              <span
-                style={{
-                  width: 9,
-                  height: 9,
-                  borderRadius: "50%",
-                  background: "#b26bf5",
-                  display: "inline-block",
-                }}
-              />
-              gitglow
-            </span>
+          <nav className="cute-nav-links">
             <button
-              className={`nav-tab-btn ${activeTab === "CATTERY" ? "active" : ""}`}
+              className={`cute-nav-link ${activeTab === "CATTERY" ? "active" : ""}`}
               onClick={() => setActiveTab("CATTERY")}
             >
-              고양이 농장
+              농장·입양
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "README" ? "active" : ""}`}
+              className={`cute-nav-link ${activeTab === "SHOWCASE" ? "active" : ""}`}
+              onClick={() => setActiveTab("SHOWCASE")}
+            >
+              캐릭터 소개
+            </button>
+            <button
+              className={`cute-nav-link ${activeTab === "README" ? "active" : ""}`}
               onClick={() => setActiveTab("README")}
             >
               README 배지
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "SHOP" ? "active" : ""}`}
+              className={`cute-nav-link ${activeTab === "SHOP" ? "active" : ""}`}
               onClick={() => setActiveTab("SHOP")}
             >
               상점
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "AUCTION" ? "active" : ""}`}
+              className={`cute-nav-link ${activeTab === "AUCTION" ? "active" : ""}`}
               onClick={() => setActiveTab("AUCTION")}
             >
               경매장
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "GUILD" ? "active" : ""}`}
+              className={`cute-nav-link ${activeTab === "GUILD" ? "active" : ""}`}
               onClick={() => setActiveTab("GUILD")}
             >
               길드
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "ARCADE" ? "active" : ""}`}
+              className={`cute-nav-link ${activeTab === "ARCADE" ? "active" : ""}`}
               onClick={() => setActiveTab("ARCADE")}
             >
               랭킹·퀴즈
             </button>
-          </div>
+          </nav>
 
-          <div className="glass-nav-pill">
+          <div>
             {user ? (
-              <>
-                <span
-                  style={{
-                    fontSize: 13,
-                    color: "#dab2ff",
-                    padding: "0 8px",
-                    fontWeight: 600,
-                  }}
-                >
-                  @{user.username} · {user.points.toLocaleString()}P
-                </span>
-                <button
-                  className="nav-tab-btn active"
-                  onClick={() => handleSync(undefined, 30)}
-                  disabled={syncing}
-                >
-                  커밋 +30 테스트 →
-                </button>
-              </>
+              <button
+                className="btn-coral"
+                style={{ whiteSpace: "nowrap", padding: "9px 18px", fontSize: 13.5 }}
+                onClick={() => handleSync(undefined, 30)}
+                disabled={syncing}
+              >
+                @{user.username} · {user.points.toLocaleString()}P
+              </button>
             ) : (
               <button
-                className="nav-tab-btn active"
+                className="btn-coral"
+                style={{ whiteSpace: "nowrap", padding: "9px 18px", fontSize: 13.5 }}
                 onClick={focusConnectInput}
               >
-                고양이 입양하기 →
+                내 냥이 입양하기 ♥
               </button>
             )}
           </div>
-        </nav>
+        </header>
 
-        {/* Editorial Serif Headline & Floating Tilted Cards */}
-        <div className="hero-inner">
-          <h1 className="hero-title">
-            깃허브 커밋마다 피어나는
-            <br />
-            트와일라잇 고양이 서재
-          </h1>
-          <p className="hero-subtitle">
-            30커밋마다 새로운 픽셀 고양이가 찾아옵니다. 나만의 고양이를 합성·진화시키고,
-            움직이는 README SVG 배지와 유저 경매장·길드를 즐겨 보세요.
-          </p>
-
-          {/* 3 Tilted Paper-White Product Cards */}
-          <div className="floating-cards-deck">
-            <div className="floating-stat-card">
-              <div style={{ fontSize: 12, color: "var(--color-slate-warm)", fontWeight: 600 }}>
-                입양된 총 고양이
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-                <span style={{ fontSize: 26, fontWeight: 700 }}>
-                  {(boot?.statistics.totalAdoptedCats ?? 15).toLocaleString()}+
-                </span>
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: "var(--color-forest-green)",
-                    background: "var(--color-mint-wash)",
-                    padding: "2px 7px",
-                    borderRadius: 999,
-                  }}
-                >
-                  +100% 냥이들
-                </span>
-              </div>
+        {/* ================= HERO SECTION (3D CLAY KITTEN) ================= */}
+        <section className="cute-hero-grid">
+          <div>
+            <div className="eyebrow-tag">
+              <Heart size={14} fill="#ff6b4a" /> 커밋 30번마다 말랑한 아기 고양이가 뿅!
             </div>
+            <h1 className="cute-hero-title">
+              내 깃허브 커밋으로 키우는
+              <br />
+              말랑뽀짝 고양이 케어!
+            </h1>
+            <p className="cute-hero-desc">
+              딱딱한 잔디 대신 통통 튀는 18종의 3D 클레이풍 고양이들을 입양해 보세요.
+              츄르를 먹여 진화시키고, 내 GitHub README에 움직이는 냥이 배지도 붙일 수 있어요!
+            </p>
 
-            <div className="floating-stat-card">
-              <div style={{ fontSize: 12, color: "var(--color-slate-warm)", fontWeight: 600 }}>
-                커밋 → 고양이 성장 곡선
-              </div>
-              <svg
-                width="100%"
-                height="44"
-                viewBox="0 0 180 44"
-                fill="none"
-                style={{ marginTop: 4 }}
-              >
-                <defs>
-                  <linearGradient id="mintArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#58df8c" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#dcfce7" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M4 38 L42 31 L84 24 L128 15 L176 5 L176 42 L4 42 Z"
-                  fill="url(#mintArea)"
-                />
-                <path
-                  d="M4 38 L42 31 L84 24 L128 15 L176 5"
-                  stroke="#00a63e"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-
-            <div className="floating-stat-card">
-              <div style={{ fontSize: 12, color: "var(--color-slate-warm)", fontWeight: 600 }}>
-                경매장 & 도감 품종
-              </div>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 34, marginTop: 6 }}>
-                <div style={{ width: 14, height: 32, borderRadius: 4, background: "#ee5968" }} />
-                <div style={{ width: 14, height: 26, borderRadius: 4, background: "#ff9147" }} />
-                <div style={{ width: 14, height: 22, borderRadius: 4, background: "#b26bf5" }} />
-                <div style={{ width: 14, height: 17, borderRadius: 4, background: "#4ad5e8" }} />
-                <div style={{ width: 14, height: 13, borderRadius: 4, background: "#58df8c" }} />
-                <span style={{ fontSize: 12, fontWeight: 700, marginLeft: 4 }}>
-                  {boot?.statistics.speciesCount ?? 18}종 고양이
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Lavender-Glow GitHub Sync Prompt Card */}
-          <form className="sync-prompt-box" onSubmit={(e) => handleSync(e)}>
-            <div className="sync-input-row">
-              <span className="mention-chip">
-                @{usernameInput || user?.username || "github-id"}
-              </span>
+            <form className="cute-sync-bar" onSubmit={(e) => handleSync(e)}>
+              <span style={{ fontWeight: 900, color: "var(--coral-main)" }}>@</span>
               <input
                 ref={inputRef}
-                className="sync-input"
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
-                placeholder="GitHub 아이디를 입력하면 실제 커밋을 조회해 고양이를 분양합니다..."
+                placeholder="GitHub 아이디 입력 (예: octocat, ruvvosa)"
               />
+              <button type="submit" className="btn-coral" disabled={syncing}>
+                {syncing ? "연결 중..." : "연동하기"}
+              </button>
+            </form>
+
+            <div className="hero-pill-actions">
               <button
-                type="submit"
-                className="circle-send-btn"
+                type="button"
+                className="btn-lime"
                 disabled={syncing}
-                title="GitHub 동기화 및 고양이 입양"
+                onClick={() => handleSync(undefined, 30)}
               >
-                <ArrowUp size={18} />
+                <GitCommit size={16} /> 커밋 +30 테스트 (고양이 부화!)
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => selectTabAndScroll("SHOWCASE")}
+              >
+                <Sparkles size={15} color="#ff6b4a" /> 냥이 캐릭터 구경하기
               </button>
             </div>
-          </form>
+          </div>
 
-          {/* 3 Quick Action Pills Beneath Prompt */}
-          <div className="hero-quick-chips">
+          <div className="hero-mascot-stage">
+            <div className="hero-peach-halo" />
+            <img
+              src="/mascot-hero.jpg"
+              alt="점프하는 3D 클레이 치즈 고양이 마스코트"
+              className="hero-mascot-img"
+            />
+          </div>
+        </section>
+
+        {/* ================= "WHAT WE DO" 4-CARD BLUSH STRIP ================= */}
+        <section className="blush-feature-box" ref={workspaceRef}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--coral-main)" }}>
+            Care For Your GitHub Cats
+          </div>
+          <h2 style={{ fontSize: 32, marginTop: 4 }}>무엇을 할 수 있나요?</h2>
+
+          <div className="feature-4-grid">
             <button
               type="button"
-              className="quick-chip"
-              disabled={syncing}
-              onClick={() => handleSync(undefined, 30)}
+              className={`vet-feature-card ${
+                activeTab === "CATTERY" ? "featured" : ""
+              }`}
+              onClick={() => setActiveTab("CATTERY")}
             >
-              <GitCommit size={14} /> 커밋 +30 즉시 적립 (새 고양이 부화)
+              <div
+                className="bubble-icon"
+                style={{
+                  background:
+                    activeTab === "CATTERY"
+                      ? "rgba(255,255,255,0.28)"
+                      : "linear-gradient(180deg, #74C8FF 0%, #3DA0FF 100%)",
+                  color: "#ffffff",
+                }}
+              >
+                🐾
+              </div>
+              <h3 style={{ fontSize: 19 }}>고양이 농장 & 육성</h3>
+              <p style={{ margin: 0, fontSize: 13, opacity: 0.86 }}>
+                뽑기·츄르·합성으로 Lv.10 궁극 진화까지 키워보세요
+              </p>
             </button>
+
             <button
               type="button"
-              className="quick-chip"
+              className={`vet-feature-card ${
+                activeTab === "SHOWCASE" ? "featured" : ""
+              }`}
+              onClick={() => setActiveTab("SHOWCASE")}
+            >
+              <div
+                className="bubble-icon"
+                style={{
+                  background:
+                    activeTab === "SHOWCASE"
+                      ? "rgba(255,255,255,0.28)"
+                      : "linear-gradient(180deg, #FF8FC6 0%, #FF5D9E 100%)",
+                  color: "#ffffff",
+                }}
+              >
+                💖
+              </div>
+              <h3 style={{ fontSize: 19 }}>팝컬러 냥이 도감</h3>
+              <p style={{ margin: 0, fontSize: 13, opacity: 0.86 }}>
+                18종 고양이들의 성격과 매력을 한눈에 만나보세요
+              </p>
+            </button>
+
+            <button
+              type="button"
+              className={`vet-feature-card ${
+                activeTab === "README" ? "featured" : ""
+              }`}
               onClick={() => setActiveTab("README")}
             >
-              <Code2 size={14} /> README 움직이는 배지 만들기
+              <div
+                className="bubble-icon"
+                style={{
+                  background:
+                    activeTab === "README"
+                      ? "rgba(255,255,255,0.28)"
+                      : "linear-gradient(180deg, #FFD859 0%, #FFB020 100%)",
+                  color: "#ffffff",
+                }}
+              >
+                <Code2 size={24} />
+              </div>
+              <h3 style={{ fontSize: 19 }}>README 움직이는 배지</h3>
+              <p style={{ margin: 0, fontSize: 13, opacity: 0.86 }}>
+                깃허브 프로필에서 아장아장 걸어 다니는 실시간 SVG
+              </p>
             </button>
+
             <button
               type="button"
-              className="quick-chip lilac"
+              className={`vet-feature-card ${
+                activeTab === "SHOP" ||
+                activeTab === "AUCTION" ||
+                activeTab === "GUILD" ||
+                activeTab === "ARCADE"
+                  ? "featured"
+                  : ""
+              }`}
               onClick={() => setActiveTab("AUCTION")}
             >
-              <Sparkles size={14} /> 희귀 고양이 경매장 구경하기
+              <div
+                className="bubble-icon"
+                style={{
+                  background:
+                    activeTab === "SHOP" ||
+                    activeTab === "AUCTION" ||
+                    activeTab === "GUILD" ||
+                    activeTab === "ARCADE"
+                      ? "rgba(255,255,255,0.28)"
+                      : "linear-gradient(180deg, #5CE6DC 0%, #26C4B8 100%)",
+                  color: "#ffffff",
+                }}
+              >
+                🏆
+              </div>
+              <h3 style={{ fontSize: 19 }}>상점·경매장·길드·랭킹</h3>
+              <p style={{ margin: 0, fontSize: 13, opacity: 0.86 }}>
+                유저 간 냥이 입양 거래와 길드 라운지, OX 퀴즈까지!
+              </p>
             </button>
           </div>
-        </div>
 
-        {/* Peeking Sprout-Cat Mascot in Bottom-Right Clouds */}
-        <div className="peeking-mascot" aria-hidden="true">
-          <div style={{ position: "relative" }}>
-            <svg
-              width="44"
-              height="28"
-              viewBox="0 0 44 28"
-              style={{ position: "absolute", top: -10, left: 42, zIndex: 2 }}
+          {/* Quick Sub-Pills for Market / Social Tabs */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              gap: 8,
+              marginTop: 18,
+              flexWrap: "wrap",
+            }}
+          >
+            <button
+              className={activeTab === "SHOP" ? "btn-coral" : "btn-outline"}
+              onClick={() => setActiveTab("SHOP")}
             >
-              <ellipse
-                cx="15"
-                cy="16"
-                rx="10"
-                ry="6"
-                transform="rotate(-28 15 16)"
-                fill="#58df8c"
-              />
-              <ellipse
-                cx="29"
-                cy="16"
-                rx="10"
-                ry="6"
-                transform="rotate(28 29 16)"
-                fill="#00a63e"
-              />
-            </svg>
-            <CatAvatar type="SAKURA_MUNCHKIN" size={132} />
+              <ShoppingBag size={14} /> 포인트 상점
+            </button>
+            <button
+              className={activeTab === "AUCTION" ? "btn-coral" : "btn-outline"}
+              onClick={() => setActiveTab("AUCTION")}
+            >
+              <Gavel size={14} /> 냥이 경매장 ({boot?.statistics.activeAuctions ?? 0})
+            </button>
+            <button
+              className={activeTab === "GUILD" ? "btn-coral" : "btn-outline"}
+              onClick={() => setActiveTab("GUILD")}
+            >
+              <Shield size={14} /> 고양이 길드 ({boot?.guilds.length ?? 0})
+            </button>
+            <button
+              className={activeTab === "ARCADE" ? "btn-coral" : "btn-outline"}
+              onClick={() => setActiveTab("ARCADE")}
+            >
+              <Trophy size={14} /> 주간 랭킹 & OX 퀴즈
+            </button>
           </div>
-        </div>
-      </header>
+        </section>
 
-      {/* ================= WARM PARCHMENT WORKSPACE ================= */}
-      <main className="main-container">
-        <div className="workspace-tabs">
-          <button
-            className={`workspace-tab ${activeTab === "CATTERY" ? "active" : ""}`}
-            onClick={() => setActiveTab("CATTERY")}
-          >
-            <Cat size={16} /> 농장 · 뽑기 · 육성 ({user?.cats.length ?? 0})
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "README" ? "active" : ""}`}
-            onClick={() => setActiveTab("README")}
-          >
-            <Code2 size={16} /> README SVG 배지 (Line / Farm)
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "SHOP" ? "active" : ""}`}
-            onClick={() => setActiveTab("SHOP")}
-          >
-            <ShoppingBag size={16} /> 포인트 상점
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "AUCTION" ? "active" : ""}`}
-            onClick={() => setActiveTab("AUCTION")}
-          >
-            <Gavel size={16} /> 유저 경매장 ({boot?.statistics.activeAuctions ?? 0})
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "GUILD" ? "active" : ""}`}
-            onClick={() => setActiveTab("GUILD")}
-          >
-            <Shield size={16} /> 고양이 길드 ({boot?.guilds.length ?? 0})
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "ARCADE" ? "active" : ""}`}
-            onClick={() => setActiveTab("ARCADE")}
-          >
-            <Trophy size={16} /> 아케이드 랭킹 & OX 퀴즈
-          </button>
-        </div>
-
-        {boot && activeTab === "CATTERY" && (
-          <CatterySection
-            user={user}
-            catalogCats={boot.catalog.cats}
-            onUserUpdated={handleUserUpdated}
-            onRequireAuth={focusConnectInput}
-            farmCacheBust={farmCacheBust}
-          />
-        )}
-
-        {boot && activeTab === "README" && (
-          <ReadmeStudioSection
-            user={user}
-            backgrounds={boot.catalog.backgrounds}
-            farmCacheBust={farmCacheBust}
-          />
-        )}
-
-        {boot &&
-          (activeTab === "SHOP" ||
-            activeTab === "AUCTION" ||
-            activeTab === "GUILD") && (
-            <MarketGuildSection
-              subTab={activeTab}
+        {/* ================= ACTIVE WORKSPACE CONTENT ================= */}
+        <main>
+          {boot && activeTab === "CATTERY" && (
+            <CatterySection
               user={user}
               catalogCats={boot.catalog.cats}
-              backgrounds={boot.catalog.backgrounds}
-              shopItems={boot.catalog.shopItems}
-              initialAuctions={boot.auctions}
-              guilds={boot.guilds}
               onUserUpdated={handleUserUpdated}
-              onGuildsUpdated={(nextGuilds: CatGuild[]) =>
-                setBoot((prev) =>
-                  prev ? { ...prev, guilds: nextGuilds } : prev
-                )
-              }
               onRequireAuth={focusConnectInput}
+              farmCacheBust={farmCacheBust}
             />
           )}
 
-        {boot && activeTab === "ARCADE" && (
-          <ArcadeRankQuizSection
-            user={user}
-            rankingsUser={boot.rankingsUser}
-            rankingsGuild={boot.rankingsGuild}
-            quizzes={boot.catalog.quizzes}
-            onUserUpdated={handleUserUpdated}
-            onRequireAuth={focusConnectInput}
-          />
-        )}
-      </main>
+          {boot && activeTab === "SHOWCASE" && (
+            <PopCharacterShowcase
+              cats={boot.catalog.cats}
+              ownedTypes={ownedTypes}
+              onGoAdopt={() => setActiveTab("CATTERY")}
+            />
+          )}
+
+          {boot && activeTab === "README" && (
+            <ReadmeStudioSection
+              user={user}
+              backgrounds={boot.catalog.backgrounds}
+              farmCacheBust={farmCacheBust}
+            />
+          )}
+
+          {boot &&
+            (activeTab === "SHOP" ||
+              activeTab === "AUCTION" ||
+              activeTab === "GUILD") && (
+              <MarketGuildSection
+                subTab={activeTab}
+                user={user}
+                catalogCats={boot.catalog.cats}
+                backgrounds={boot.catalog.backgrounds}
+                shopItems={boot.catalog.shopItems}
+                initialAuctions={boot.auctions}
+                guilds={boot.guilds}
+                onUserUpdated={handleUserUpdated}
+                onGuildsUpdated={(nextGuilds: CatGuild[]) =>
+                  setBoot((prev) =>
+                    prev ? { ...prev, guilds: nextGuilds } : prev
+                  )
+                }
+                onRequireAuth={focusConnectInput}
+              />
+            )}
+
+          {boot && activeTab === "ARCADE" && (
+            <ArcadeRankQuizSection
+              user={user}
+              rankingsUser={boot.rankingsUser}
+              rankingsGuild={boot.rankingsGuild}
+              quizzes={boot.catalog.quizzes}
+              onUserUpdated={handleUserUpdated}
+              onRequireAuth={focusConnectInput}
+            />
+          )}
+        </main>
+
+        {/* ================= BOTTOM COZY CARE CALLOUT STRIP ================= */}
+        <section
+          className="pf-card linen"
+          style={{
+            marginTop: 40,
+            display: "grid",
+            gridTemplateColumns: "1.2fr 0.8fr",
+            alignItems: "center",
+            gap: 24,
+            padding: "26px 34px",
+          }}
+        >
+          <div>
+            <span style={{ fontSize: 13, fontWeight: 800, color: "var(--coral-main)" }}>
+              Professional GitHub Cat Care
+            </span>
+            <h2 style={{ fontSize: 28, marginTop: 4 }}>
+              내 프로필 README에도 귀여운 냥이를 분양해 보세요!
+            </h2>
+            <p
+              style={{
+                margin: "8px 0 18px",
+                color: "var(--muted-cocoa)",
+                fontSize: 14.5,
+                fontWeight: 600,
+              }}
+            >
+              한 줄로 아장아장 산책하는 Line Mode와 최대 30마리가 뛰어노는 Farm Mode 모두
+              복사 한 번으로 바로 적용됩니다.
+            </p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button
+                className="btn-coral"
+                onClick={() => selectTabAndScroll("README")}
+              >
+                README 배지 만들러 가기
+              </button>
+              <button
+                className="btn-lime"
+                onClick={() => selectTabAndScroll("ARCADE")}
+              >
+                OX 퀴즈 풀고 프리즘냥 받기
+              </button>
+            </div>
+          </div>
+          <div style={{ textAlign: "center" }}>
+            <img
+              src="/mascot-care.jpg"
+              alt="후드 입은 하늘색 3D 고양이 마스코트"
+              style={{
+                width: "min(210px, 85%)",
+                borderRadius: 28,
+                mixBlendMode: "multiply",
+              }}
+            />
+          </div>
+        </section>
+      </div>
 
       {toast && (
         <div className="toast-banner">
-          <Sparkles size={16} color="#ffe747" />
+          <Sparkles size={16} />
           <span>{toast}</span>
         </div>
       )}
