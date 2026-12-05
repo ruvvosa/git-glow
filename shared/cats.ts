@@ -518,14 +518,14 @@ export interface FarmBackground {
 export const FARM_BACKGROUNDS: FarmBackground[] = [
   {
     id: "TWILIGHT_CLOUD",
-    nameKo: "트와일라잇 구름 서재",
-    description: "보랏빛에서 산호빛으로 물드는 석양 구름과 별빛 기본 테마",
+    nameKo: "피치 구름 캣라운지",
+    description: "따스한 복숭아빛 구름과 말랑 매트가 깔린 기본 놀이터",
     price: 0,
-    skyTop: "#190922",
-    skyBottom: "#532169",
-    groundFill: "#f29d8f",
-    accentCloud: "#b26bf5",
-    textColor: "#f8f7f2",
+    skyTop: "#FFF7F2",
+    skyBottom: "#FFE5D6",
+    groundFill: "#FFD2BA",
+    accentCloud: "#FF8E6E",
+    textColor: "#1F2756",
   },
   {
     id: "PARCHMENT_LIBRARY",
