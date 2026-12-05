@@ -50,10 +50,10 @@ export function ReadmeStudioSection({
 
   const htmlSnippet =
     mode === "LINE"
-      ? `<a href="${origin}">\n  <img src="${fullBadgeUrl}" width="${lineWidth}" height="${lineHeight}" alt="${activeUsername}'s GitPet Cat" />\n</a>`
-      : `<a href="${origin}">\n  <img src="${fullBadgeUrl}" width="760" height="300" alt="${activeUsername}'s GitPet Sanctuary" />\n</a>`;
+      ? `<a href="${origin}">\n  <img src="${fullBadgeUrl}" width="${lineWidth}" height="${lineHeight}" alt="${activeUsername}'s GitCat Line" />\n</a>`
+      : `<a href="${origin}">\n  <img src="${fullBadgeUrl}" width="760" height="300" alt="${activeUsername}'s GitCat Sanctuary" />\n</a>`;
 
-  const markdownSnippet = `[![${activeUsername}'s GitPet](${fullBadgeUrl})](${origin})`;
+  const markdownSnippet = `[![${activeUsername}'s GitCat](${fullBadgeUrl})](${origin})`;
 
   function copyText(key: string, value: string) {
     navigator.clipboard.writeText(value);
@@ -204,7 +204,7 @@ export function ReadmeStudioSection({
       >
         <img
           src={`${relativeUrl}&cb=${farmCacheBust}`}
-          alt="Live GitPet README SVG Preview"
+          alt="Live GitCat README SVG Preview"
           style={{ maxWidth: "100%", height: "auto", display: "block" }}
         />
       </div>

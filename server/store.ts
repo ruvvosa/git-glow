@@ -446,7 +446,7 @@ export class GitGlowStore {
     const created: UserProfile = {
       username: clean,
       avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(clean)}`,
-      bio: "GitPet 고양이 집사",
+      bio: "GitCat 고양이 집사",
       contributions: 60,
       weeklyContributions: 18,
       claimedMilestones: 2,
@@ -494,7 +494,7 @@ export class GitGlowStore {
       options.avatarUrl ??
       existing?.avatarUrl ??
       `https://avatars.githubusercontent.com/${encodeURIComponent(cleanUsername)}`;
-    let fetchedBio = options.bio ?? existing?.bio ?? "GitPet 고양이 집사";
+    let fetchedBio = options.bio ?? existing?.bio ?? "GitCat 고양이 집사";
     let observedContributions = existing?.contributions ?? 0;
     let observedWeekly = existing?.weeklyContributions ?? 12;
     let source: "github-live" | "simulated" | "local-cached" = "local-cached";
@@ -520,7 +520,7 @@ export class GitGlowStore {
               Accept: "application/vnd.github+json",
               Authorization: `Bearer ${options.accessToken}`,
               "Content-Type": "application/json",
-              "User-Agent": "git-pet-cat-sanctuary",
+              "User-Agent": "git-cat-sanctuary",
             },
             body: JSON.stringify({
               query: `query {
@@ -588,7 +588,7 @@ export class GitGlowStore {
             {
               headers: {
                 Accept: "application/vnd.github+json",
-                "User-Agent": "git-pet-cat-sanctuary",
+                "User-Agent": "git-cat-sanctuary",
               },
               signal: AbortSignal.timeout(4500),
             }

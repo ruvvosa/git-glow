@@ -102,7 +102,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         headers: {
           Accept: "application/vnd.github+json",
           Authorization: `Bearer ${accessToken}`,
-          "User-Agent": "git-pet-cat-sanctuary",
+          "User-Agent": "git-cat-sanctuary",
         },
         signal: AbortSignal.timeout(6000),
       });

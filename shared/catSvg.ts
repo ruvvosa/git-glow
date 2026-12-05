@@ -590,7 +590,7 @@ export function renderLineModeSvg(params: {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" role="img" aria-label="${escapeXml(
     params.username
-  )}'s GitPet Line Cat">
+  )}'s GitCat Line Cat">
   <style>
     @keyframes walk-across {
       0% { transform: translate(${18 + spriteW}px, ${yPos}px) scaleX(-1); }
@@ -612,7 +612,7 @@ export function renderLineModeSvg(params: {
   </style>
   <line x1="14" y1="${height - 10}" x2="${width - 14}" y2="${height - 10}" stroke="#EED6CF" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8" />
   <text x="${width - 16}" y="${height - 18}" text-anchor="end" fill="#967D80" font-family="Nunito, system-ui, sans-serif" font-size="10.5" font-weight="800">
-    GitPet · ${escapeXml(params.username)} [${TIER_LABELS[tier]}]
+    GitCat · ${escapeXml(params.username)} [${TIER_LABELS[tier]}]
   </text>
   <g class="line-walker">
     <g class="label-upright">
@@ -740,7 +740,7 @@ export function renderFarmModeSvg(params: {
     <!-- Top-Right Cute Tag -->
     <rect x="${width - 150}" y="20" width="130" height="36" rx="18" fill="#FFEAE9" stroke="#2B2523" stroke-width="2" />
     <text x="${width - 85}" y="42.5" text-anchor="middle" fill="#C45259" font-family="Nunito, system-ui, sans-serif" font-size="12.5" font-weight="900">
-      GitPet ♥
+      GitCat ♥
     </text>
 
     <!-- Roaming Mochi Loaf Cats -->

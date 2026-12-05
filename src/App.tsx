@@ -183,7 +183,7 @@ export function App() {
             className="ga-logo-btn"
             onClick={() => navigateTo("HOME")}
           >
-            Git <span>Pet</span>
+            Git <span>Cat</span>
           </button>
 
           <nav className="ga-nav-links" aria-label="주 메뉴">
@@ -286,7 +286,7 @@ export function App() {
 
               <div className="ga-hero-copy-col">
                 <h1 className="ga-hero-wordmark">
-                  Git <span>Pet</span>
+                  Git <span>Cat</span>
                 </h1>
 
                 <div className="ga-hero-sync-row">
@@ -334,7 +334,7 @@ export function App() {
 
               <div className="ga-arcade-cabinet">
                 <div className="ga-arcade-top-marquee">
-                  GITPET WEEKLY CONTRIBUTION CHAMPIONSHIP
+                  GITCAT WEEKLY CONTRIBUTION CHAMPIONSHIP
                 </div>
 
                 <div className="ga-arcade-screen">
@@ -962,7 +962,7 @@ export function App() {
                         src={`/api/render/farm/${encodeURIComponent(
                           user?.username ?? "nyan-architect"
                         )}?v=${farmCacheBust}`}
-                        alt="GitPet Sanctuary"
+                        alt="GitCat Sanctuary"
                         style={{ width: "100%", height: "auto", display: "block" }}
                       />
                     </div>

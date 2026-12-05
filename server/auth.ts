@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 
-export const SESSION_COOKIE_NAME = "gitpet_session";
-export const OAUTH_STATE_COOKIE_NAME = "gitpet_oauth_state";
+export const SESSION_COOKIE_NAME = "gitcat_session";
+export const OAUTH_STATE_COOKIE_NAME = "gitcat_oauth_state";
 
 export interface SessionPayload {
   username: string;

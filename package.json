@@ -1,9 +1,9 @@
 {
-  "name": "git-pet",
+  "name": "git-cat",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "GitPet — Raise hand-drawn mochi loaf cats from GitHub commits, render animated README SVG badges, and trade in the cat auction house.",
+  "description": "GitCat — Raise hand-drawn mochi loaf cats from GitHub commits, render animated README SVG badges, and trade in the cat auction house.",
   "scripts": {
     "dev": "tsx server/index.ts",
     "build": "vite build",
