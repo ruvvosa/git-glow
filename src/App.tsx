@@ -17,6 +17,7 @@ import {
   apiFetch,
 } from "./types";
 import { CatAvatar, TierBadge } from "./components/CatAvatar";
+import { GitHubLoginMorphButton } from "./components/GitHubLoginMorphButton";
 import { CatterySection } from "./components/CatterySection";
 import { ReadmeStudioSection } from "./components/ReadmeStudioSection";
 import { MarketGuildSection } from "./components/MarketGuildSection";
@@ -315,13 +316,7 @@ export function App() {
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      className="ga-hero-cta"
-                      onClick={startGitHubLogin}
-                    >
-                      <Github size={17} /> GitHub로 로그인하고 시작하기
-                    </button>
+                    <GitHubLoginMorphButton onLogin={startGitHubLogin} />
                   )}
                 </div>
               </div>
