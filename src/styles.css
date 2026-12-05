@@ -181,7 +181,16 @@ textarea {
   letter-spacing: -0.02em;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.ga-logo-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1.5px solid var(--ink-primary);
+  object-fit: cover;
+  display: block;
 }
 
 .ga-logo-btn span {
