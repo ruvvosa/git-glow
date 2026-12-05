@@ -15,6 +15,7 @@ import { OwnedCatView } from "../shared/catSvg.js";
 
 export interface UserProfile {
   username: string;
+  revision?: number;
   avatarUrl: string;
   bio: string;
   contributions: number;
@@ -88,6 +89,26 @@ const SAFE_LEGACY_KEY_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
 
 function uid(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(5).toString("hex")}`;
+}
+
+function createSeededRng(seedStr: string): () => number {
+  let counter = 0;
+  return () => {
+    const hash = crypto
+      .createHash("sha256")
+      .update(`${seedStr}:${counter++}`)
+      .digest();
+    return hash.readUInt32BE(0) / 4294967296;
+  };
+}
+
+function seededMilestoneCatId(usernameKey: string, milestoneNo: number): string {
+  const hex = crypto
+    .createHash("sha256")
+    .update(`gitcat:milestone:${usernameKey}:${milestoneNo}`)
+    .digest("hex")
+    .slice(0, 10);
+  return `cat_${hex}`;
 }
 
 function makeCat(
@@ -399,6 +420,28 @@ export class GitGlowStore {
     return username.trim().replace(/^@/, "").toLowerCase();
   }
 
+  private bumpUser(user: UserProfile): void {
+    user.revision = (user.revision ?? 0) + 1;
+  }
+
+  restoreUserSnapshot(snapshot: UserProfile): void {
+    const key = this.normalizeKey(snapshot.username);
+    if (!key) return;
+    const existing = this.data.users[key];
+    const incomingRev = snapshot.revision ?? 1;
+    const currentRev = existing?.revision ?? 0;
+    if (!existing || currentRev < incomingRev) {
+      this.data.users[key] = {
+        ...snapshot,
+        revision: incomingRev,
+        ownedBackgrounds: [...snapshot.ownedBackgrounds],
+        solvedQuizIds: [...snapshot.solvedQuizIds],
+        cats: snapshot.cats.map((c) => ({ ...c })),
+      };
+      this.persist();
+    }
+  }
+
   getStatistics() {
     const users = Object.values(this.data.users);
     const totalAdoptedCats = users.reduce((sum, u) => sum + u.cats.length, 0);
@@ -441,10 +484,12 @@ export class GitGlowStore {
     const existing = this.getUser(username);
     const clean = this.validateUsername(username, Boolean(existing));
     if (existing) return existing;
+    // IMPORTANT: Never write transient preview users into this.data.users on read-only SVG GETs!
     const starter = makeCat("CHEESE_CAT", 3, true);
     const second = makeCat("TUXEDO_CAT", 2, true);
-    const created: UserProfile = {
+    return {
       username: clean,
+      revision: 0,
       avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(clean)}`,
       bio: "GitCat 고양이 집사",
       contributions: 60,
@@ -460,9 +505,6 @@ export class GitGlowStore {
       guildCatId: null,
       lastSyncedAt: new Date().toISOString(),
     };
-    this.data.users[this.normalizeKey(clean)] = created;
-    this.persist();
-    return created;
   }
 
   async syncGitHubUser(
@@ -587,6 +629,7 @@ export class GitGlowStore {
 
         // 2. Fallback to public REST + contributions API when unauthenticated or GraphQL skipped
         if (source !== "github-live") {
+          let fallbackRepoEstimate = 0;
           const ghRes = await fetch(
             `https://api.github.com/users/${encodeURIComponent(cleanUsername)}`,
             {
@@ -607,12 +650,10 @@ export class GitGlowStore {
             };
             if (profileJson.avatar_url) fetchedAvatar = profileJson.avatar_url;
             if (profileJson.bio) fetchedBio = profileJson.bio;
-            const fallbackEstimate =
+            fallbackRepoEstimate =
               (profileJson.public_repos ?? 3) * 24 +
               (profileJson.followers ?? 2) * 3 +
               35;
-            observedContributions = Math.max(observedContributions, fallbackEstimate);
-            source = "github-live";
           }
 
           const contribRes = await fetch(
@@ -637,6 +678,12 @@ export class GitGlowStore {
               }
               source = "github-live";
             }
+          } else if (isNewUser && fallbackRepoEstimate > 0) {
+            observedContributions = Math.max(
+              observedContributions,
+              fallbackRepoEstimate
+            );
+            source = "github-live";
           }
         }
       } catch {
@@ -689,14 +736,22 @@ export class GitGlowStore {
     const newlyAdoptedCats: OwnedCatView[] = [];
 
     for (let i = 0; i < catsToGrant; i++) {
-      const species = rollWeightedCat();
+      const milestoneNo = previousMilestones + i + 1;
+      const rng = createSeededRng(`${key}:milestone:${milestoneNo}`);
+      const species = rollWeightedCat(rng);
       const visibleCount = existing.cats.filter((c) => c.visible).length;
       const newCat = makeCat(species.type, 1, visibleCount < 30);
-      existing.cats.push(newCat);
-      newlyAdoptedCats.push(newCat);
+      newCat.id = seededMilestoneCatId(key, milestoneNo);
+      if (!existing.cats.some((c) => c.id === newCat.id)) {
+        existing.cats.push(newCat);
+        newlyAdoptedCats.push(newCat);
+      }
     }
 
-    existing.claimedMilestones = targetMilestones;
+    existing.claimedMilestones = Math.max(
+      existing.claimedMilestones,
+      targetMilestones
+    );
     const deltaCommits = Math.max(0, existing.contributions - previousContributions);
     const earnedPoints = isNewUser
       ? 1800 + Math.min(2400, deltaCommits * 10)
@@ -705,6 +760,10 @@ export class GitGlowStore {
       existing.points += earnedPoints;
     } else {
       existing.points = earnedPoints;
+    }
+
+    if (isNewUser || newlyAdoptedCats.length > 0 || earnedPoints > 0 || !existing.revision) {
+      this.bumpUser(existing);
     }
 
     // Sync weekly contributions into any joined guild
@@ -770,6 +829,7 @@ export class GitGlowStore {
       });
     }
 
+    this.bumpUser(user);
     this.persist();
     return { user, gotchaResults, spentPoints: cost };
   }
@@ -790,6 +850,7 @@ export class GitGlowStore {
       target.visible = false;
     }
 
+    this.bumpUser(user);
     this.persist();
     return user;
   }
@@ -805,6 +866,7 @@ export class GitGlowStore {
     }
     user.points -= cost;
     cat.level += 1;
+    this.bumpUser(user);
     this.syncGuildMemberCat(user, cat);
     this.persist();
     return user;
@@ -844,6 +906,7 @@ export class GitGlowStore {
     baseCat.level += gainedLevels;
     user.cats = user.cats.filter((c) => !uniqueDeleteIds.includes(c.id));
 
+    this.bumpUser(user);
     this.syncGuildMemberCat(user, baseCat);
     this.persist();
     return { user, upgradedCat: baseCat, gainedLevels };
@@ -872,6 +935,7 @@ export class GitGlowStore {
     cat.dropRate = nextSpecies.dropRate;
     cat.level += 2;
 
+    this.bumpUser(user);
     this.syncGuildMemberCat(user, cat);
     this.persist();
     return { user, evolvedCat: cat };
@@ -896,6 +960,7 @@ export class GitGlowStore {
     if (!bg) throw new Error("존재하지 않는 배경 테마입니다.");
     if (user.ownedBackgrounds.includes(backgroundId)) {
       user.equippedBackground = backgroundId;
+      this.bumpUser(user);
       this.persist();
       return user;
     }
@@ -905,6 +970,7 @@ export class GitGlowStore {
     user.points -= bg.price;
     user.ownedBackgrounds.push(backgroundId);
     user.equippedBackground = backgroundId;
+    this.bumpUser(user);
     this.persist();
     return user;
   }
@@ -916,6 +982,7 @@ export class GitGlowStore {
       throw new Error("먼저 상점에서 해당 배경을 구매해 주세요.");
     }
     user.equippedBackground = backgroundId;
+    this.bumpUser(user);
     this.persist();
     return user;
   }
@@ -939,6 +1006,7 @@ export class GitGlowStore {
       const visibleCount = user.cats.filter((c) => c.visible).length;
       const bonusCat = makeCat(rareSpecies.type, 3, visibleCount < 30);
       user.cats.unshift(bonusCat);
+      this.bumpUser(user);
       this.persist();
       return {
         user,
@@ -953,6 +1021,7 @@ export class GitGlowStore {
     user.points -= item.price;
     const boost = itemId === "ROYAL_SALMON_FEAST" ? 5 : 2;
     cat.level += boost;
+    this.bumpUser(user);
     this.syncGuildMemberCat(user, cat);
     this.persist();
 
@@ -981,6 +1050,7 @@ export class GitGlowStore {
     const species = CAT_BY_TYPE[removed.type];
     const givenPoint = (species?.baseSellPoints ?? 180) + removed.level * 45;
     user.points += givenPoint;
+    this.bumpUser(user);
     this.persist();
     return { user, givenPoint };
   }
@@ -1047,6 +1117,7 @@ export class GitGlowStore {
       receipt: null,
     };
     this.data.auctions.unshift(product);
+    this.bumpUser(user);
     this.persist();
     return { user, product };
   }
@@ -1092,6 +1163,8 @@ export class GitGlowStore {
       soldAt: new Date().toISOString(),
     };
 
+    this.bumpUser(buyer);
+    if (seller) this.bumpUser(seller);
     this.persist();
     return { user: buyer, product };
   }
@@ -1113,6 +1186,7 @@ export class GitGlowStore {
     const visibleCount = user.cats.filter((c) => c.visible).length;
     removed.cat.visible = visibleCount < 30;
     user.cats.unshift(removed.cat);
+    this.bumpUser(user);
     this.persist();
     return { user };
   }
@@ -1184,6 +1258,7 @@ export class GitGlowStore {
     this.data.guilds.unshift(guild);
     user.joinedGuildId = guild.id;
     user.guildCatId = cat.id;
+    this.bumpUser(user);
     this.persist();
     return { user, guild };
   }
@@ -1212,6 +1287,7 @@ export class GitGlowStore {
     });
     user.joinedGuildId = guild.id;
     user.guildCatId = cat.id;
+    this.bumpUser(user);
     this.persist();
     return { user, guild };
   }
@@ -1240,6 +1316,7 @@ export class GitGlowStore {
     }
     user.joinedGuildId = null;
     user.guildCatId = null;
+    this.bumpUser(user);
     this.persist();
     return user;
   }
@@ -1279,6 +1356,7 @@ export class GitGlowStore {
         prismCatAwarded = makeCat("NYAN_PRISM_CAT", 5, visibleCount < 30);
         user.cats.unshift(prismCatAwarded);
       }
+      this.bumpUser(user);
       this.persist();
     }
 

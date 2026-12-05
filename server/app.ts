@@ -6,8 +6,11 @@ import fs from "node:fs";
 import { GitGlowStore } from "./store.js";
 import {
   OAUTH_STATE_COOKIE_NAME,
+  PROFILE_COOKIE_NAME,
   SESSION_COOKIE_NAME,
   createSessionToken,
+  decodeProfileSnapshot,
+  encodeProfileSnapshot,
   getRequestOrigin,
   isHttpsRequest,
   isOAuthConfigured,
@@ -26,6 +29,50 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   const app = express();
   app.use(cors());
   app.use(express.json());
+
+  // Hydrate user profile across stateless serverless containers via HMAC-signed snapshot cookie
+  app.use((req, res, next) => {
+    const cookies = parseCookies(req);
+    const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    const profileSnap = decodeProfileSnapshot(cookies[PROFILE_COOKIE_NAME]);
+
+    if (profileSnap) {
+      const isSessionMatch =
+        session &&
+        profileSnap.username.toLowerCase() === session.username.toLowerCase();
+      const isSameOriginBadgeRender =
+        req.path.startsWith("/api/render/farm/") ||
+        req.path.startsWith("/api/render/line/");
+      if (isSessionMatch || isSameOriginBadgeRender) {
+        store.restoreUserSnapshot(profileSnap);
+      }
+    }
+
+    const origJson = res.json.bind(res);
+    res.json = ((body: unknown) => {
+      if (!res.headersSent && req.path !== "/api/auth/logout" && session) {
+        const currentUser = store.getUser(session.username);
+        if (currentUser) {
+          const snapToken = encodeProfileSnapshot(currentUser);
+          if (snapToken) {
+            setCookieHeader(res, PROFILE_COOKIE_NAME, snapToken, {
+              maxAge: 60 * 60 * 24 * 30,
+              secure: isHttpsRequest(req),
+            });
+          }
+        }
+      }
+      return origJson(body);
+    }) as typeof res.json;
+
+    next();
+  });
+
+  function resolveActor(req: express.Request, fallback: unknown): string {
+    const cookies = parseCookies(req);
+    const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    return session?.username || String(fallback ?? "");
+  }
 
   // 0. GitHub OAuth Authentication Routes
   app.get("/api/auth/github", (req, res) => {
@@ -122,7 +169,15 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         return;
       }
 
-      await store.syncGitHubUser(ghUser.login, {
+      const priorSnap = decodeProfileSnapshot(cookies[PROFILE_COOKIE_NAME]);
+      if (
+        priorSnap &&
+        priorSnap.username.toLowerCase() === ghUser.login.toLowerCase()
+      ) {
+        store.restoreUserSnapshot(priorSnap);
+      }
+
+      const syncRes = await store.syncGitHubUser(ghUser.login, {
         accessToken,
         avatarUrl: ghUser.avatar_url,
         bio: ghUser.bio ?? undefined,
@@ -138,6 +193,13 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         maxAge: 60 * 60 * 24 * 7,
         secure,
       });
+      const snapToken = encodeProfileSnapshot(syncRes.user);
+      if (snapToken) {
+        setCookieHeader(res, PROFILE_COOKIE_NAME, snapToken, {
+          maxAge: 60 * 60 * 24 * 30,
+          secure,
+        });
+      }
       res.redirect("/?login=ok");
     } catch {
       res.redirect("/?authError=oauth_exception");
@@ -227,7 +289,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const { username, count } = req.body ?? {};
       const pullCount = count === 5 ? 5 : 1;
-      const result = store.pullGacha(String(username ?? ""), pullCount);
+      const result = store.pullGacha(resolveActor(req, username), pullCount);
       res.json({
         ...result,
         statistics: store.getStatistics(),
@@ -242,7 +304,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   app.post("/api/cats/:catId/visibility", (req, res) => {
     try {
       const user = store.toggleCatVisibility(
-        String(req.body?.username ?? ""),
+        resolveActor(req, req.body?.username),
         req.params.catId
       );
       res.json({ user });
@@ -256,7 +318,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   app.post("/api/cats/:catId/groom", (req, res) => {
     try {
       const user = store.groomCat(
-        String(req.body?.username ?? ""),
+        resolveActor(req, req.body?.username),
         req.params.catId
       );
       res.json({ user });
@@ -271,7 +333,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const { username, increasePersonaId, deletePersonaIds } = req.body ?? {};
       const result = store.mergeCats(
-        String(username ?? ""),
+        resolveActor(req, username),
         String(increasePersonaId ?? ""),
         Array.isArray(deletePersonaIds) ? deletePersonaIds.map(String) : []
       );
@@ -286,7 +348,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   app.post("/api/personas/:catId/evolution", (req, res) => {
     try {
       const result = store.evolveCat(
-        String(req.body?.username ?? ""),
+        resolveActor(req, req.body?.username),
         req.params.catId
       );
       res.json(result);
@@ -302,7 +364,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const { username, backgroundId } = req.body ?? {};
       const user = store.buyBackground(
-        String(username ?? ""),
+        resolveActor(req, username),
         String(backgroundId ?? "")
       );
       res.json({ user });
@@ -317,7 +379,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const { username, backgroundId } = req.body ?? {};
       const user = store.equipBackground(
-        String(username ?? ""),
+        resolveActor(req, username),
         String(backgroundId ?? "")
       );
       res.json({ user });
@@ -332,7 +394,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const { username, itemId, targetCatId } = req.body ?? {};
       const result = store.buyShopItem(
-        String(username ?? ""),
+        resolveActor(req, username),
         String(itemId ?? ""),
         targetCatId ? String(targetCatId) : undefined
       );
@@ -347,7 +409,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   app.post("/api/shops/drop/:catId", (req, res) => {
     try {
       const result = store.dropCatForPoints(
-        String(req.body?.username ?? ""),
+        resolveActor(req, req.body?.username),
         req.params.catId
       );
       res.json(result);
@@ -388,7 +450,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const { username, catId, price } = req.body ?? {};
       const result = store.listCatOnAuction(
-        String(username ?? ""),
+        resolveActor(req, username),
         String(catId ?? ""),
         Number(price)
       );
@@ -403,7 +465,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   app.post("/api/auctions/products/:productId/buy", (req, res) => {
     try {
       const result = store.buyAuctionProduct(
-        String(req.body?.username ?? ""),
+        resolveActor(req, req.body?.username),
         req.params.productId
       );
       res.json(result);
@@ -416,11 +478,14 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
   app.delete("/api/auctions/products/:productId", (req, res) => {
     try {
-      const username =
+      const fallback =
         typeof req.query.username === "string"
           ? req.query.username
           : String(req.body?.username ?? "");
-      const result = store.cancelAuctionProduct(username, req.params.productId);
+      const result = store.cancelAuctionProduct(
+        resolveActor(req, fallback),
+        req.params.productId
+      );
       res.json(result);
     } catch (err) {
       res.status(400).json({
@@ -439,7 +504,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const { username, title, body, guildIcon, farmType, catId } =
         req.body ?? {};
       const result = store.createGuild({
-        username: String(username ?? ""),
+        username: resolveActor(req, username),
         title: String(title ?? ""),
         body: String(body ?? ""),
         guildIcon: String(guildIcon ?? ""),
@@ -458,7 +523,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const { username, catId } = req.body ?? {};
       const result = store.joinGuild(
-        String(username ?? ""),
+        resolveActor(req, username),
         req.params.guildId,
         String(catId ?? "")
       );
@@ -472,7 +537,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
   app.post("/api/guilds/leave", (req, res) => {
     try {
-      const user = store.leaveGuild(String(req.body?.username ?? ""));
+      const user = store.leaveGuild(resolveActor(req, req.body?.username));
       res.json({ user, guilds: store.getGuilds() });
     } catch (err) {
       res.status(400).json({
@@ -490,7 +555,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         return;
       }
       const result = store.submitQuizAnswer(
-        String(username ?? ""),
+        resolveActor(req, username),
         req.params.quizId,
         answer
       );

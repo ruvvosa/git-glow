@@ -269,4 +269,77 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       process.env.NODE_ENV = prevNodeEnv;
     }
   });
+
+  it("produces deterministic initial milestone cats and does not poison user store on unauthenticated badge render", async () => {
+    const storeA = new GitGlowStore(null);
+    const storeB = new GitGlowStore(null);
+    const appB = createApp(storeB);
+
+    // Unauthenticated Farm SVG render on cold container B must NOT persist a fake 2-cat user
+    const badgeRes = await request(appB).get("/api/render/farm/ruvvosa-test");
+    expect(badgeRes.status).toBe(200);
+    expect(storeB.getUser("ruvvosa-test")).toBeNull();
+
+    // Deterministic milestone cats across independent stores
+    const syncA = await storeA.syncGitHubUser("ruvvosa-test", {
+      overrideContributions: 120,
+      skipNetwork: true,
+    });
+    const syncB = await storeB.syncGitHubUser("ruvvosa-test", {
+      overrideContributions: 120,
+      skipNetwork: true,
+    });
+    expect(syncA.user.cats.map((c) => c.type)).toEqual(
+      syncB.user.cats.map((c) => c.type)
+    );
+  });
+
+  it("preserves all existing and gacha-pulled cats across cold serverless instances on gacha and commit refresh", async () => {
+    const { createSessionToken, SESSION_COOKIE_NAME } = await import(
+      "../server/auth.js"
+    );
+    const sessionToken = createSessionToken({ username: "serverless-cat" });
+
+    // Container 1: initial sync + 1x gacha pull
+    const app1 = createApp(new GitGlowStore(null));
+    const sync1 = await request(app1)
+      .post("/api/users/sync")
+      .set("Cookie", [`${SESSION_COOKIE_NAME}=${sessionToken}`])
+      .send({ username: "serverless-cat", skipNetwork: true });
+    expect(sync1.status).toBe(200);
+    const cookiesAfterSync = (sync1.headers["set-cookie"] as unknown as string[]) ?? [];
+
+    const gacha1 = await request(app1)
+      .post("/api/gotchas")
+      .set("Cookie", [`${SESSION_COOKIE_NAME}=${sessionToken}`, ...cookiesAfterSync])
+      .send({ username: "serverless-cat", count: 1 });
+    expect(gacha1.status).toBe(200);
+    const expectedAfterGacha1 = gacha1.body.user.cats.map((c: { id: string; type: string }) => `${c.id}:${c.type}`);
+    const cookiesAfterGacha1 = (gacha1.headers["set-cookie"] as unknown as string[]) ?? [];
+
+    // Container 2 (brand-new cold instance!): unauthenticated render hits first, then user pulls another 1x gacha
+    const app2 = createApp(new GitGlowStore(null));
+    await request(app2).get("/api/render/farm/serverless-cat");
+
+    const gacha2 = await request(app2)
+      .post("/api/gotchas")
+      .set("Cookie", [`${SESSION_COOKIE_NAME}=${sessionToken}`, ...cookiesAfterGacha1])
+      .send({ username: "serverless-cat", count: 1 });
+    expect(gacha2.status).toBe(200);
+    const afterGacha2Ids = gacha2.body.user.cats.map((c: { id: string; type: string }) => `${c.id}:${c.type}`);
+    // Every previous cat MUST still be present (index 1..end since unshift prepends new cat)
+    expect(afterGacha2Ids.slice(1)).toEqual(expectedAfterGacha1);
+    const cookiesAfterGacha2 = (gacha2.headers["set-cookie"] as unknown as string[]) ?? [];
+
+    // Container 3 (another cold instance!): user clicks "커밋 새로고침" (POST /api/users/sync)
+    const app3 = createApp(new GitGlowStore(null));
+    const refresh3 = await request(app3)
+      .post("/api/users/sync")
+      .set("Cookie", [`${SESSION_COOKIE_NAME}=${sessionToken}`, ...cookiesAfterGacha2])
+      .send({ username: "serverless-cat", skipNetwork: true });
+    expect(refresh3.status).toBe(200);
+    expect(
+      refresh3.body.user.cats.map((c: { id: string; type: string }) => `${c.id}:${c.type}`)
+    ).toEqual(afterGacha2Ids);
+  });
 });

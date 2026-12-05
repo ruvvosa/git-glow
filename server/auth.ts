@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import type { Request, Response } from "express";
+import { CAT_BY_TYPE, CAT_CATALOG } from "../shared/cats.js";
+import type { OwnedCatView } from "../shared/catSvg.js";
+import type { UserProfile } from "./store.js";
 
 export const SESSION_COOKIE_NAME = "gitcat_session";
+export const PROFILE_COOKIE_NAME = "gitcat_profile";
 export const OAUTH_STATE_COOKIE_NAME = "gitcat_oauth_state";
 
 export interface SessionPayload {
@@ -10,10 +15,14 @@ export interface SessionPayload {
   exp: number;
 }
 
-const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString("hex");
+const FALLBACK_DEV_SECRET = "gitcat-local-dev-secret-fallback-v1";
 
 function getSecret(): string {
-  return process.env.SESSION_SECRET || process.env.GITHUB_CLIENT_SECRET || EPHEMERAL_DEV_SECRET;
+  return (
+    process.env.SESSION_SECRET ||
+    process.env.GITHUB_CLIENT_SECRET ||
+    FALLBACK_DEV_SECRET
+  );
 }
 
 function base64UrlEncode(input: string | Buffer): string {
@@ -24,9 +33,11 @@ function base64UrlEncode(input: string | Buffer): string {
     .replace(/=+$/g, "");
 }
 
-function base64UrlDecode(input: string): string {
-  const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (input.length % 4)) % 4);
-  return Buffer.from(padded, "base64").toString("utf-8");
+function base64UrlDecodeBuffer(input: string): Buffer {
+  const padded =
+    input.replace(/-/g, "+").replace(/_/g, "/") +
+    "=".repeat((4 - (input.length % 4)) % 4);
+  return Buffer.from(padded, "base64");
 }
 
 function signHmac(data: string): string {
@@ -35,17 +46,7 @@ function signHmac(data: string): string {
   );
 }
 
-export function createSessionToken(payload: Omit<SessionPayload, "exp">, ttlSeconds = 60 * 60 * 24 * 7): string {
-  const full: SessionPayload = {
-    ...payload,
-    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
-  };
-  const encoded = base64UrlEncode(JSON.stringify(full));
-  const sig = signHmac(encoded);
-  return `${encoded}.${sig}`;
-}
-
-export function verifySessionToken(token: string | undefined): SessionPayload | null {
+function verifySignedBlob(token: string | undefined): Buffer | null {
   if (!token) return null;
   const dot = token.indexOf(".");
   if (dot <= 0) return null;
@@ -58,10 +59,174 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
     return null;
   }
   try {
-    const parsed = JSON.parse(base64UrlDecode(encoded)) as SessionPayload;
+    return base64UrlDecodeBuffer(encoded);
+  } catch {
+    return null;
+  }
+}
+
+export function createSessionToken(
+  payload: Omit<SessionPayload, "exp">,
+  ttlSeconds = 60 * 60 * 24 * 7
+): string {
+  const full: SessionPayload = {
+    ...payload,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  const encoded = base64UrlEncode(JSON.stringify(full));
+  const sig = signHmac(encoded);
+  return `${encoded}.${sig}`;
+}
+
+export function verifySessionToken(
+  token: string | undefined
+): SessionPayload | null {
+  const raw = verifySignedBlob(token);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw.toString("utf-8")) as SessionPayload;
     if (!parsed.username || typeof parsed.exp !== "number") return null;
     if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
     return parsed;
+  } catch {
+    return null;
+  }
+}
+
+const GRADE_TO_CODE: Record<OwnedCatView["grade"], number> = {
+  DEFAULT: 0,
+  COLLABORATOR: 1,
+  EVOLUTION: 2,
+};
+const CODE_TO_GRADE: Array<OwnedCatView["grade"]> = [
+  "DEFAULT",
+  "COLLABORATOR",
+  "EVOLUTION",
+];
+const TYPE_TO_INDEX: Record<string, number> = Object.fromEntries(
+  CAT_CATALOG.map((c, idx) => [c.type, idx])
+);
+
+type CompactCatTuple = [string, number | string, number, number, number, number];
+
+interface CompactProfilePayload {
+  v: 1;
+  u: string;
+  r: number;
+  a: string;
+  b: string;
+  c: number;
+  w: number;
+  m: number;
+  p: number;
+  eb: string;
+  ob: string[];
+  sq: string[];
+  pr: number;
+  jg: string | null;
+  gc: string | null;
+  ts: string;
+  cats: CompactCatTuple[];
+}
+
+function packProfile(user: UserProfile, maxCats: number): string {
+  const selectedCats =
+    user.cats.length <= maxCats ? user.cats : user.cats.slice(0, maxCats);
+  const compact: CompactProfilePayload = {
+    v: 1,
+    u: user.username,
+    r: user.revision ?? 1,
+    a: user.avatarUrl,
+    b: user.bio,
+    c: user.contributions,
+    w: user.weeklyContributions,
+    m: user.claimedMilestones,
+    p: user.points,
+    eb: user.equippedBackground,
+    ob: user.ownedBackgrounds,
+    sq: user.solvedQuizIds,
+    pr: user.prismRewardClaimed ? 1 : 0,
+    jg: user.joinedGuildId,
+    gc: user.guildCatId,
+    ts: user.lastSyncedAt,
+    cats: selectedCats.map((cat) => [
+      cat.id,
+      TYPE_TO_INDEX[cat.type] ?? cat.type,
+      cat.level,
+      cat.exp,
+      cat.visible ? 1 : 0,
+      GRADE_TO_CODE[cat.grade] ?? 0,
+    ]),
+  };
+  const compressed = zlib.deflateRawSync(
+    Buffer.from(JSON.stringify(compact), "utf-8")
+  );
+  const encoded = base64UrlEncode(compressed);
+  const sig = signHmac(encoded);
+  return `${encoded}.${sig}`;
+}
+
+export function encodeProfileSnapshot(user: UserProfile): string | null {
+  for (const limit of [user.cats.length, 100, 60, 35]) {
+    const token = packProfile(user, limit);
+    if (token.length <= 3600) {
+      return token;
+    }
+  }
+  return null;
+}
+
+export function decodeProfileSnapshot(
+  token: string | undefined
+): UserProfile | null {
+  const compressed = verifySignedBlob(token);
+  if (!compressed) return null;
+  try {
+    const inflated = zlib.inflateRawSync(compressed, {
+      maxOutputLength: 262144,
+    });
+    const d = JSON.parse(inflated.toString("utf-8")) as CompactProfilePayload;
+    if (!d || d.v !== 1 || typeof d.u !== "string" || !Array.isArray(d.cats)) {
+      return null;
+    }
+    const cats: OwnedCatView[] = d.cats.map((tuple) => {
+      const [id, typeRef, level, exp, vis, gradeCode] = tuple;
+      const resolvedType =
+        typeof typeRef === "number"
+          ? CAT_CATALOG[typeRef]?.type ?? "CHEESE_CAT"
+          : String(typeRef);
+      const sp = CAT_BY_TYPE[resolvedType] ?? CAT_CATALOG[0];
+      const grade = CODE_TO_GRADE[gradeCode] ?? sp.grade;
+      return {
+        id: String(id),
+        type: sp.type,
+        level: Math.max(1, Number(level) || 1),
+        exp: Number(exp) || 0,
+        visible: vis === 1,
+        dropRate: sp.dropRate,
+        grade,
+        acquiredAt: d.ts || new Date().toISOString(),
+      };
+    });
+
+    return {
+      username: d.u,
+      revision: Number(d.r) || 1,
+      avatarUrl: d.a || `https://avatars.githubusercontent.com/${encodeURIComponent(d.u)}`,
+      bio: d.b || "GitCat 고양이 집사",
+      contributions: Number(d.c) || 0,
+      weeklyContributions: Number(d.w) || 0,
+      claimedMilestones: Number(d.m) || 0,
+      points: Number(d.p) || 0,
+      equippedBackground: d.eb || "TWILIGHT_CLOUD",
+      ownedBackgrounds: Array.isArray(d.ob) && d.ob.length > 0 ? d.ob : ["TWILIGHT_CLOUD"],
+      cats,
+      solvedQuizIds: Array.isArray(d.sq) ? d.sq : [],
+      prismRewardClaimed: d.pr === 1,
+      joinedGuildId: d.jg ?? null,
+      guildCatId: d.gc ?? null,
+      lastSyncedAt: d.ts || new Date().toISOString(),
+    };
   } catch {
     return null;
   }

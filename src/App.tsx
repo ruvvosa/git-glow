@@ -63,7 +63,18 @@ export function App() {
     const data = await apiFetch<BootstrapPayload>("/api/bootstrap");
     if (seq !== bootstrapSeqRef.current) return;
     setBoot(data);
-    setUser(data.user ?? null);
+    setUser((prev) => {
+      if (data.authenticated === false) return null;
+      if (!data.user) return prev;
+      if (
+        prev &&
+        prev.username.toLowerCase() === data.user.username.toLowerCase() &&
+        (prev.revision ?? 0) > (data.user.revision ?? 0)
+      ) {
+        return prev;
+      }
+      return data.user;
+    });
   }
 
   useEffect(() => {
@@ -115,6 +126,7 @@ export function App() {
         method: "POST",
         body: JSON.stringify({ username: user.username }),
       });
+      bootstrapSeqRef.current++;
       setUser(res.user);
       setFarmCacheBust((n) => n + 1);
       await loadBootstrap();
@@ -149,9 +161,9 @@ export function App() {
   }
 
   function handleUserUpdated(nextUser: UserProfile, toastMessage?: string) {
+    bootstrapSeqRef.current++;
     setUser(nextUser);
     setFarmCacheBust((n) => n + 1);
-    loadBootstrap().catch(() => {});
     if (toastMessage) showToast(toastMessage);
   }
 
@@ -188,7 +200,6 @@ export function App() {
             className="ga-logo-btn"
             onClick={() => navigateTo("HOME")}
           >
-            <img src="/logo.png" alt="GitCat" className="ga-logo-icon" />
             Git <span>Cat</span>
           </button>
 

@@ -40,7 +40,8 @@
   --color-deep-violet: #c45259;
   --color-linen-beige: #fff1e8;
 
-  --font-sans: "Pretendard Variable", "Pretendard", "Nunito", -apple-system,
+  --font-sans:
+    "Pretendard Variable", "Pretendard", "Nunito", -apple-system,
     BlinkMacSystemFont, system-ui, sans-serif;
   --font-brand: "Fredoka", "Nunito", sans-serif;
 
@@ -181,16 +182,7 @@ textarea {
   letter-spacing: -0.02em;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-
-.ga-logo-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  border: 1.5px solid var(--ink-primary);
-  object-fit: cover;
-  display: block;
+  gap: 6px;
 }
 
 .ga-logo-btn span {
@@ -213,7 +205,9 @@ textarea {
   font-weight: 700;
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .ga-nav-item:hover {
@@ -246,7 +240,9 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  transition: transform 0.12s ease, background-color 0.15s ease;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease;
 }
 
 .ga-login-btn:hover {
@@ -326,11 +322,11 @@ textarea {
   font-weight: 700;
   line-height: 0.96;
   letter-spacing: -0.03em;
-  color: var(--coral-rose);
+  color: var(--ink-primary);
 }
 
 .ga-hero-wordmark span {
-  color: var(--peach-fuzz);
+  color: var(--deep-rose);
 }
 
 .ga-hero-subtitle {
@@ -385,7 +381,9 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: transform 0.12s ease, background-color 0.15s ease;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease;
 }
 
 .ga-hero-cta:hover:not(:disabled) {
@@ -593,7 +591,9 @@ textarea {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .ga-carousel-arrow:hover {
@@ -616,7 +616,9 @@ textarea {
   flex-direction: column;
   justify-content: space-between;
   min-height: 248px;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .ga-pet-showcase-card:hover {
