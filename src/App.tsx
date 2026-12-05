@@ -270,15 +270,8 @@ export function App() {
               </div>
 
               <div className="ga-hero-copy-col">
-                <div className="ga-hero-wordmark">
+                <h1 className="ga-hero-wordmark">
                   Git <span>Pet</span>
-                </div>
-                <h1 className="ga-hero-subtitle">
-                  GitPet에 따스한 봄이 찾아왔어요!
-                  <br />
-                  커밋으로 구워지는 손그림 식빵냥을
-                  <br />
-                  지금 바로 수집해 보세요!
                 </h1>
 
                 <form
