@@ -8,6 +8,7 @@ import { OwnedCatView } from "../shared/catSvg";
 
 export interface UserProfile {
   username: string;
+  revision?: number;
   avatarUrl: string;
   bio: string;
   contributions: number;
