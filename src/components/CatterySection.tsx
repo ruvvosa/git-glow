@@ -23,10 +23,10 @@ interface Props {
 }
 
 const POP_CARD_COLORS = [
-  { bg: "#FF5D9E", title: "#30E3FF" },
-  { bg: "#0866DF", title: "#F088FF" },
-  { bg: "#4D35C8", title: "#5EFF68" },
-  { bg: "#FF7643", title: "#FFF15C" },
+  { bg: "#FF5D9E", title: "#FFF78A" },
+  { bg: "#0866DF", title: "#FFD1FF" },
+  { bg: "#4D35C8", title: "#6EFF78" },
+  { bg: "#FF7643", title: "#FFF475" },
 ];
 
 export function CatterySection({

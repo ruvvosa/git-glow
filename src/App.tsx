@@ -91,9 +91,9 @@ function PopCharacterShowcase({
     <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
       <div style={{ textAlign: "center", marginBottom: 4 }}>
         <span className="eyebrow-tag">✨ POP CHARACTER CLUB</span>
-        <h2 style={{ fontSize: 34 }}>귀염 뽀짝 시그니처 냥이 쇼케이스</h2>
+        <h2 style={{ fontSize: 34 }}>귀염 뽀짝 시그니처 식빵냥 쇼케이스</h2>
         <p style={{ margin: "6px 0 0", color: "var(--muted-cocoa)", fontWeight: 600 }}>
-          각기 다른 매력을 가진 18종의 말랑 3D 고양이들을 만나보세요!
+          각기 다른 무늬를 가진 18종의 손그림 모찌 식빵 고양이들을 만나보세요!
         </p>
       </div>
 
@@ -395,16 +395,16 @@ export function App() {
         <section className="cute-hero-grid">
           <div>
             <div className="eyebrow-tag">
-              <Heart size={14} fill="#ff6b4a" /> 커밋 30번마다 말랑한 아기 고양이가 뿅!
+              <Heart size={14} fill="#ff6b4a" /> 커밋 30번마다 말랑한 식빵냥이가 뿅!
             </div>
             <h1 className="cute-hero-title">
-              내 깃허브 커밋으로 키우는
+              내 깃허브 커밋으로 굽는
               <br />
-              말랑뽀짝 고양이 케어!
+              말랑모찌 식빵냥이 도감!
             </h1>
             <p className="cute-hero-desc">
-              딱딱한 잔디 대신 통통 튀는 18종의 3D 클레이풍 고양이들을 입양해 보세요.
-              츄르를 먹여 진화시키고, 내 GitHub README에 움직이는 냥이 배지도 붙일 수 있어요!
+              딱딱한 잔디 대신 뚱하고 귀여운 18종 손그림 모찌 식빵 고양이들을 입양해 보세요.
+              츄르를 먹여 진화시키고, 내 GitHub README에 아장아장 움직이는 배지도 붙일 수 있어요!
             </p>
 
             <form className="cute-sync-bar" onSubmit={(e) => handleSync(e)}>
@@ -441,11 +441,47 @@ export function App() {
 
           <div className="hero-mascot-stage">
             <div className="hero-peach-halo" />
-            <img
-              src="/mascot-hero.jpg"
-              alt="점프하는 3D 클레이 치즈 고양이 마스코트"
-              className="hero-mascot-img"
-            />
+            <div
+              style={{
+                position: "relative",
+                zIndex: 2,
+                background: "#fffaf6",
+                border: "2.5px solid #2b2523",
+                borderRadius: 34,
+                padding: "26px 28px 22px",
+                boxShadow: "0 18px 0 #ffd8c4, 0 28px 44px rgba(255, 114, 76, 0.14)",
+                display: "grid",
+                gridTemplateColumns: "repeat(2, 1fr)",
+                gap: "12px 18px",
+                alignItems: "center",
+                justifyItems: "center",
+              }}
+            >
+              <div style={{ textAlign: "center" }}>
+                <CatAvatar type="ODD_EYE_WHITE" size={126} />
+                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
+                  순백 식빵냥
+                </span>
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <CatAvatar type="CALICO_CAT" size={126} />
+                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
+                  삼색 식빵냥
+                </span>
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <CatAvatar type="CHEESE_CAT" size={126} />
+                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
+                  치즈 태비냥
+                </span>
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <CatAvatar type="BLACK_WITCH_CAT" size={126} />
+                <span style={{ fontSize: 12, fontWeight: 800, color: "#6e625c" }}>
+                  깜장 금안냥
+                </span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -710,16 +746,18 @@ export function App() {
               </button>
             </div>
           </div>
-          <div style={{ textAlign: "center" }}>
-            <img
-              src="/mascot-care.jpg"
-              alt="후드 입은 하늘색 3D 고양이 마스코트"
-              style={{
-                width: "min(210px, 85%)",
-                borderRadius: 28,
-                mixBlendMode: "multiply",
-              }}
-            />
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 10,
+              flexWrap: "wrap",
+            }}
+          >
+            <CatAvatar type="SIAMESE_CAT" size={104} />
+            <CatAvatar type="SAKURA_MUNCHKIN" size={108} />
+            <CatAvatar type="MACKEREL_CAT" size={104} />
           </div>
         </section>
       </div>

@@ -29,9 +29,199 @@ function escapeXml(text: string): string {
     .replace(/'/g, "&apos;");
 }
 
+interface LoafStyleSpec {
+  base: string;
+  patch1?: string;
+  patch2?: string;
+  stripes?: string;
+  tailTip?: string;
+  earInner?: string;
+  eyeColor?: string;
+  eyeStroke?: boolean;
+  marking:
+    | "pure-white"
+    | "calico"
+    | "ginger-tabby"
+    | "ragdoll-bicolor"
+    | "charcoal-fleck"
+    | "cow-patch"
+    | "siamese-mask"
+    | "black-gold"
+    | "silver-tabby"
+    | "milktea-solid"
+    | "tuxedo-blaze"
+    | "peach-bib"
+    | "Russian-tabby"
+    | "butter-bib"
+    | "grey-eye-patch"
+    | "prism-calico";
+  doodleProp?:
+    | "none"
+    | "sprout"
+    | "flower"
+    | "crown"
+    | "witch-hat"
+    | "helmet"
+    | "scarf"
+    | "cap"
+    | "star"
+    | "mane"
+    | "antenna";
+}
+
+const LOAF_SPECS: Record<string, LoafStyleSpec> = {
+  // Row 1 Col 3: Classic Ginger Tabby Loaf
+  CHEESE_CAT: {
+    base: "#FDD18E",
+    stripes: "#DE9846",
+    tailTip: "#DE9846",
+    marking: "ginger-tabby",
+    doodleProp: "none",
+  },
+  // Row 5 Col 3/4: Tuxedo Charcoal + White Blaze
+  TUXEDO_CAT: {
+    base: "#48484C",
+    patch1: "#FFFFFF",
+    tailTip: "#353538",
+    marking: "tuxedo-blaze",
+    doodleProp: "none",
+  },
+  // Row 1 Col 2: Classic Calico Loaf
+  CALICO_CAT: {
+    base: "#FFFFFF",
+    patch1: "#4E4D52",
+    patch2: "#FAC07A",
+    tailTip: "#4E4D52",
+    marking: "calico",
+    doodleProp: "none",
+  },
+  // Row 3 Col 3: Silver Mackerel Tabby Loaf
+  MACKEREL_CAT: {
+    base: "#CFD2D6",
+    stripes: "#707378",
+    tailTip: "#707378",
+    marking: "silver-tabby",
+    doodleProp: "none",
+  },
+  // Row 3 Col 2: Milk-Tea Solid Loaf
+  CREAM_LOAF_CAT: {
+    base: "#E3C7B8",
+    tailTip: "#CCA997",
+    marking: "milktea-solid",
+    doodleProp: "sprout",
+  },
+  // Row 2 Col 3: Siamese Oval Mask Loaf
+  SIAMESE_CAT: {
+    base: "#FCF8EC",
+    patch1: "#BEB3A8",
+    tailTip: "#9E9388",
+    marking: "siamese-mask",
+    doodleProp: "none",
+  },
+  // Row 6 Col 2: Dusty Russian Blue Tabby Loaf
+  RUSSIAN_BLUE_TS: {
+    base: "#8692AA",
+    stripes: "#5B667D",
+    tailTip: "#5B667D",
+    marking: "Russian-tabby",
+    doodleProp: "cap",
+  },
+  // Row 4 Col 2: Matte Black Cat with Golden Slit Eyes
+  BLACK_WITCH_CAT: {
+    base: "#3F3E42",
+    tailTip: "#323135",
+    eyeColor: "#FAD25A",
+    eyeStroke: true,
+    marking: "black-gold",
+    doodleProp: "witch-hat",
+  },
+  // Row 6 Col 4: Soft Peach-Apricot with Fluffy White Bib
+  SAKURA_MUNCHKIN: {
+    base: "#FDBB84",
+    patch1: "#FFFDF9",
+    earInner: "#F79BB0",
+    marking: "peach-bib",
+    doodleProp: "flower",
+  },
+  // Row 1 Col 4: Ragdoll / Taupe Bicolor Loaf
+  SCOTTISH_PYTHON: {
+    base: "#FFFFFF",
+    patch1: "#C9B3A3",
+    tailTip: "#C9B3A3",
+    marking: "ragdoll-bicolor",
+    doodleProp: "scarf",
+  },
+  // Row 5 Col 1: Warm Taupe-Brown Tabby Loaf
+  BENGAL_RUST: {
+    base: "#C0B7A9",
+    stripes: "#7E7364",
+    tailTip: "#7E7364",
+    marking: "ginger-tabby",
+    doodleProp: "sprout",
+  },
+  // Row 1 Col 1: Pure White Mochi Loaf
+  ODD_EYE_WHITE: {
+    base: "#FFFFFF",
+    earInner: "#FADADD",
+    marking: "pure-white",
+    doodleProp: "star",
+  },
+  // Row 2 Col 2: Cow Patch Loaf in Bubble Helmet
+  NEBULA_SPACE_CAT: {
+    base: "#FFFFFF",
+    patch1: "#4F4E54",
+    tailTip: "#4F4E54",
+    marking: "cow-patch",
+    doodleProp: "helmet",
+  },
+  // Row 5 Col 2: Butter-Cream Bib Loaf with Tiny Doodle Crown
+  ROYAL_PERSIAN_KING: {
+    base: "#F7DFB6",
+    patch1: "#FFFFFF",
+    marking: "butter-bib",
+    doodleProp: "crown",
+  },
+  // Pastel Calico Star Loaf
+  NYAN_PRISM_CAT: {
+    base: "#FFFFFF",
+    patch1: "#FFB5D0",
+    patch2: "#A5E8FF",
+    tailTip: "#FFE07D",
+    marking: "prism-calico",
+    doodleProp: "star",
+  },
+  // Row 4 Col 4: Cool Grey Eye-Patch Loaf
+  STARLIGHT_SPHYNX: {
+    base: "#FFFFFF",
+    patch1: "#B0B4B9",
+    marking: "grey-eye-patch",
+    doodleProp: "star",
+  },
+  // Evo 1: Fluffy Mane Ginger King Loaf
+  CELESTIAL_LION_CAT: {
+    base: "#FDC47E",
+    patch1: "#FFF8EC",
+    stripes: "#E09242",
+    marking: "peach-bib",
+    doodleProp: "mane",
+  },
+  // Evo 2: Charcoal Speckled Loaf with Mint Eyes (Row 2 Col 1)
+  CYBER_NEON_CAT: {
+    base: "#65676B",
+    eyeColor: "#7CFFB2",
+    eyeStroke: true,
+    tailTip: "#4B4D50",
+    marking: "charcoal-fleck",
+    doodleProp: "antenna",
+  },
+};
+
+const INK = "#2B2523";
+
 /**
- * Renders a chubby, glossy 3D vinyl/clay-toy style cat inside a 0..32 viewBox
- * (using smooth rounded bezier/ellipse shapes, radial specular highlights, boba eyes, and rosy cheeks!).
+ * Hand-drawn minimalist Mochi Loaf Cat (`| . |` vertical pill eyes + dot nose + thick rounded ink outline)
+ * rendered inside a `0 0 100 84` coordinate space!
+ * Note: `renderStandaloneCatSvg` and `CatAvatar` use `viewBox="0 0 100 84"`.
  */
 export function renderCatSpriteInnerMarkup(
   speciesOrType: CatSpecies | string,
@@ -41,230 +231,312 @@ export function renderCatSpriteInnerMarkup(
     typeof speciesOrType === "string"
       ? CAT_BY_TYPE[speciesOrType] ?? CAT_CATALOG[0]
       : speciesOrType;
-  const { palette, pattern, accessory } = species;
+
+  const spec = LOAF_SPECS[species.type] ?? LOAF_SPECS.CHEESE_CAT;
   const anim = options.animated !== false;
   const uid = (options.uid ?? species.type.toLowerCase()).replace(
     /[^a-zA-Z0-9_-]/g,
     ""
   );
 
-  let patternMarkup = "";
-  if (pattern === "tabby") {
-    patternMarkup = `
-      <rect x="14.6" y="6.2" width="2.8" height="1.3" rx="0.65" fill="${palette.secondary}" opacity="0.78" />
-      <rect x="15.1" y="8.0" width="1.8" height="1.1" rx="0.55" fill="${palette.secondary}" opacity="0.72" />
-      <path d="M8.2 12.5 Q10.2 12.1 9.8 13.4" stroke="${palette.secondary}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.65" />
-      <path d="M23.8 12.5 Q21.8 12.1 22.2 13.4" stroke="${palette.secondary}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.65" />
-    `;
-  } else if (pattern === "tuxedo") {
-    patternMarkup = `
-      <ellipse cx="16" cy="15.8" rx="4.5" ry="3.2" fill="${palette.belly}" />
-      <ellipse cx="16" cy="22.5" rx="4.8" ry="4.1" fill="${palette.belly}" />
-    `;
-  } else if (pattern === "calico") {
-    patternMarkup = `
-      <circle cx="10.5" cy="9.5" r="3.4" fill="${palette.secondary}" opacity="0.92" />
-      <circle cx="21.4" cy="9.8" r="3.0" fill="${palette.belly}" opacity="0.88" />
-      <circle cx="20.6" cy="21.2" r="2.8" fill="${palette.secondary}" opacity="0.9" />
-    `;
-  } else if (pattern === "pointed") {
-    patternMarkup = `
-      <ellipse cx="16" cy="13.8" rx="4.4" ry="2.9" fill="${palette.secondary}" opacity="0.82" />
-    `;
-  } else if (pattern === "spotted") {
-    patternMarkup = `
-      <circle cx="11.2" cy="9.2" r="1.3" fill="${palette.secondary}" opacity="0.75" />
-      <circle cx="20.8" cy="9.2" r="1.3" fill="${palette.secondary}" opacity="0.75" />
-      <circle cx="11.5" cy="21.5" r="1.4" fill="${palette.secondary}" opacity="0.75" />
-      <circle cx="20.5" cy="21.5" r="1.4" fill="${palette.secondary}" opacity="0.75" />
-    `;
-  } else if (pattern === "prism") {
-    patternMarkup = `
-      <ellipse cx="16" cy="21.8" rx="6.2" ry="2.2" fill="#30E3FF" opacity="0.55" />
-      <ellipse cx="16" cy="23.4" rx="5.6" ry="1.8" fill="#FFE747" opacity="0.65" />
-    `;
+  // Signature organic 3/4 sitting Mochi Loaf silhouette path
+  const bodyPath =
+    "M 23 73 " +
+    "C 16.5 73, 15.2 67.2, 18.2 62.2 " +
+    "C 12.8 58.2, 12.8 46.5, 17.6 40.5 " +
+    "C 18.0 32.5, 19.2 21.5, 23.8 18.2 " +
+    "C 27.2 18.2, 30.8 24.8, 33.2 29.2 " +
+    "C 37.2 28.5, 41.8 28.5, 45.8 29.2 " +
+    "C 48.2 24.8, 51.8 18.2, 55.2 18.2 " +
+    "C 59.8 21.5, 61.2 32.2, 61.6 40.2 " +
+    "C 71.8 42.8, 78.2 52.2, 78.6 64.5 " +
+    "C 79.0 71.8, 74.8 73.8, 67.5 73.8 " +
+    "C 52.0 74.2, 35.0 74.0, 23 73 Z";
+
+  const tailPath =
+    "M 75 63.5 C 84.5 63.0, 92.5 63.2, 93.2 68.5 C 93.8 73.6, 85.8 74.0, 73.5 73.5 Z";
+
+  // Coat markings clipped cleanly inside the loaf body
+  let bodyMarkings = "";
+  let tailMarkings = "";
+
+  if (spec.tailTip) {
+    tailMarkings = `<rect x="85" y="61" width="10" height="15" fill="${spec.tailTip}" />`;
   }
 
-  let accessoryBack = "";
-  let accessoryFront = "";
+  switch (spec.marking) {
+    case "calico":
+      bodyMarkings = `
+        <circle cx="23" cy="27" r="11.5" fill="${spec.patch1}" />
+        <circle cx="53" cy="28" r="11" fill="${spec.patch2}" />
+        <circle cx="71" cy="64" r="10.5" fill="${spec.patch2}" />
+      `;
+      tailMarkings = `
+        <rect x="80" y="61" width="6" height="15" fill="${spec.patch2}" />
+        <rect x="86" y="61" width="9" height="15" fill="${spec.patch1}" />
+      `;
+      break;
 
-  switch (accessory) {
-    case "loaf-steam":
-      accessoryFront = `
-        <circle cx="16" cy="3.2" r="1.5" fill="#FF8E6E" opacity="0.9" />
-        <circle cx="19.2" cy="2.2" r="1.1" fill="#FFD43B" opacity="0.9" />
+    case "prism-calico":
+      bodyMarkings = `
+        <circle cx="23" cy="27" r="11.5" fill="${spec.patch1}" />
+        <circle cx="54" cy="28" r="11" fill="${spec.patch2}" />
+        <circle cx="70" cy="63" r="11" fill="#FFE680" />
       `;
       break;
-    case "ts-hoodie":
-      accessoryFront = `
-        <rect x="9.4" y="18.2" width="13.2" height="7.4" rx="3.7" fill="#2F80ED" />
-        <polygon points="16,19.8 18.2,21.9 16,24.0 13.8,21.9" fill="#8BE9FD" />
-        <circle cx="16" cy="21.9" r="0.9" fill="#FFFFFF" />
+
+    case "ginger-tabby":
+    case "silver-tabby":
+    case "Russian-tabby": {
+      const st = spec.stripes ?? "#888888";
+      bodyMarkings = `
+        <!-- Forehead stripes -->
+        <rect x="35.5" y="28" width="2.8" height="7.5" rx="1.4" fill="${st}" />
+        <rect x="40.5" y="28" width="2.8" height="6.5" rx="1.4" fill="${st}" />
+        <!-- Right cheek stripes -->
+        <rect x="52" y="45" width="9" height="3.0" rx="1.5" transform="rotate(-12 52 45)" fill="${st}" />
+        <rect x="53" y="51" width="9" height="3.0" rx="1.5" transform="rotate(-8 53 51)" fill="${st}" />
+        <!-- Back loaf stripes -->
+        <rect x="65" y="46" width="12" height="3.6" rx="1.8" transform="rotate(-24 65 46)" fill="${st}" />
+        <rect x="69" y="54" width="12" height="3.6" rx="1.8" transform="rotate(-18 69 54)" fill="${st}" />
+      `;
+      tailMarkings = `
+        <rect x="80" y="61" width="3.5" height="15" fill="${st}" />
+        <rect x="87" y="61" width="3.5" height="15" fill="${st}" />
       `;
       break;
-    case "witch-hat":
-      accessoryFront = `
-        <path d="M16 0.8 L10.2 7.5 L21.8 7.5 Z" fill="#5B34D6" />
-        <ellipse cx="16" cy="7.5" rx="8.4" ry="1.8" fill="#7B52F4" />
-        <rect x="12.2" y="6.1" width="7.6" height="1.3" rx="0.6" fill="#FFE047" />
+    }
+
+    case "ragdoll-bicolor":
+      bodyMarkings = `
+        <path d="M 12 15 L 36 15 L 34 40 L 12 43 Z" fill="${spec.patch1}" />
+        <path d="M 43 15 L 66 15 L 66 43 L 45 40 Z" fill="${spec.patch1}" />
+        <circle cx="72" cy="64" r="9" fill="${spec.patch1}" />
       `;
       break;
-    case "sakura":
-      accessoryFront = `
-        <g transform="translate(21.5, 6.2)">
-          <circle cx="0" cy="-1.6" r="1.6" fill="#FF7EB6" />
-          <circle cx="1.6" cy="-0.3" r="1.6" fill="#FF7EB6" />
-          <circle cx="1.0" cy="1.5" r="1.6" fill="#FF7EB6" />
-          <circle cx="-1.0" cy="1.5" r="1.6" fill="#FF7EB6" />
-          <circle cx="-1.6" cy="-0.3" r="1.6" fill="#FF7EB6" />
-          <circle cx="0" cy="0" r="1.2" fill="#FFE747" />
+
+    case "cow-patch":
+      bodyMarkings = `
+        <circle cx="24" cy="30" r="12.5" fill="${spec.patch1}" />
+        <circle cx="21" cy="69" r="9" fill="${spec.patch1}" />
+        <circle cx="70" cy="58" r="11" fill="${spec.patch1}" />
+      `;
+      break;
+
+    case "siamese-mask":
+      bodyMarkings = `
+        <circle cx="23" cy="22" r="7.5" fill="${spec.patch1}" />
+        <circle cx="55" cy="22" r="7.5" fill="${spec.patch1}" />
+        <ellipse cx="36.5" cy="48.5" rx="11.5" ry="7.8" fill="${spec.patch1}" />
+      `;
+      break;
+
+    case "tuxedo-blaze":
+      bodyMarkings = `
+        <path d="M 36.5 43 L 47 76 L 24 76 Z" fill="${spec.patch1}" />
+      `;
+      break;
+
+    case "peach-bib":
+    case "butter-bib":
+      bodyMarkings = `
+        <path d="M 36.5 46 C 45 52, 50 64, 49 76 L 21 76 C 21 63, 28 52, 36.5 46 Z" fill="${spec.patch1}" />
+      `;
+      break;
+
+    case "grey-eye-patch":
+      bodyMarkings = `
+        <circle cx="23" cy="24" r="9" fill="${spec.patch1}" />
+        <ellipse cx="43.5" cy="48" rx="4.2" ry="5.2" fill="${spec.patch1}" />
+        <circle cx="68" cy="62" r="13" fill="${spec.patch1}" />
+      `;
+      break;
+
+    case "charcoal-fleck":
+      bodyMarkings = `
+        <circle cx="25" cy="36" r="1.1" fill="#FFFFFF" opacity="0.65" />
+        <circle cx="52" cy="38" r="0.9" fill="#FFFFFF" opacity="0.65" />
+        <circle cx="64" cy="56" r="1.2" fill="#FFFFFF" opacity="0.65" />
+        <circle cx="48" cy="64" r="1.0" fill="#FFFFFF" opacity="0.65" />
+      `;
+      break;
+  }
+
+  const earInnerMarkup = spec.earInner
+    ? `
+      <path d="M 21.5 27 C 22 22.5, 23.5 21, 25 21 C 26.5 21, 28.5 24, 29.5 27.5 Z" fill="${spec.earInner}" />
+      <path d="M 50.5 27.5 C 51.5 24, 53.5 21, 55 21 C 56.5 21, 58 22.5, 58.5 27 Z" fill="${spec.earInner}" />
+    `
+    : "";
+
+  // Minimal hand-drawn doodle accessories in the exact same `#2B2523` rounded pen line!
+  let propBack = "";
+  let propFront = "";
+  switch (spec.doodleProp) {
+    case "sprout":
+      propFront = `
+        <g stroke="${INK}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 39 28 Q 39 20 41 17" fill="none" />
+          <ellipse cx="36" cy="17" rx="4.5" ry="2.6" transform="rotate(-22 36 17)" fill="#A8E66B" />
+          <ellipse cx="44.5" cy="17.5" rx="4.2" ry="2.4" transform="rotate(24 44.5 17.5)" fill="#A8E66B" />
         </g>
       `;
       break;
-    case "python-scarf":
-      accessoryFront = `
-        <rect x="9.6" y="17.2" width="12.8" height="3.0" rx="1.5" fill="#3776AB" />
-        <rect x="17.2" y="17.8" width="3.4" height="5.2" rx="1.6" fill="#FFD43B" />
-      `;
-      break;
-    case "rust-goggles":
-      accessoryFront = `
-        <rect x="8.8" y="6.8" width="14.4" height="3.2" rx="1.6" fill="#3A2E2B" />
-        <circle cx="12.6" cy="8.4" r="2.2" fill="#30E3FF" stroke="#FFFFFF" stroke-width="0.7" />
-        <circle cx="19.4" cy="8.4" r="2.2" fill="#30E3FF" stroke="#FFFFFF" stroke-width="0.7" />
-      `;
-      break;
-    case "odd-sparkle":
-      accessoryFront = `
-        <path d="M25.5 4.2 L26.4 6.6 L28.8 7.5 L26.4 8.4 L25.5 10.8 L24.6 8.4 L22.2 7.5 L24.6 6.6 Z" fill="#FFD43B" />
-      `;
-      break;
-    case "space-helmet":
-      accessoryFront = `
-        <circle cx="16" cy="11.8" r="9.8" fill="#56CCF2" fill-opacity="0.16" stroke="#8BE9FD" stroke-width="1.2" />
-        <ellipse cx="12" cy="6.6" rx="2.6" ry="1.1" transform="rotate(-24 12 6.6)" fill="#FFFFFF" opacity="0.75" />
+    case "flower":
+      propFront = `
+        <g transform="translate(55, 24)" stroke="${INK}" stroke-width="1.8">
+          <circle cx="0" cy="-3.6" r="3.0" fill="#FFB3C6" />
+          <circle cx="3.5" cy="-1.0" r="3.0" fill="#FFB3C6" />
+          <circle cx="2.2" cy="3.0" r="3.0" fill="#FFB3C6" />
+          <circle cx="-2.2" cy="3.0" r="3.0" fill="#FFB3C6" />
+          <circle cx="-3.5" cy="-1.0" r="3.0" fill="#FFB3C6" />
+          <circle cx="0" cy="0" r="2.1" fill="#FFE57F" />
+        </g>
       `;
       break;
     case "crown":
-      accessoryFront = `
-        <path d="M10.5 6.8 L11.4 2.2 L14.1 4.8 L16 1.4 L17.9 4.8 L20.6 2.2 L21.5 6.8 Z" fill="#FFD43B" stroke="#FF8E3C" stroke-width="0.7" stroke-linejoin="round" />
-        <circle cx="16" cy="4.8" r="1.0" fill="#FF5D9E" />
+      propFront = `
+        <path d="M 31 28 L 32.5 17.5 L 36.8 22.5 L 40 16.5 L 43.2 22.5 L 47.5 17.5 L 49 28 Z" fill="#FFE066" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" />
       `;
       break;
-    case "prism-trail":
-      accessoryBack = `
-        <ellipse cx="16" cy="18" rx="12" ry="8" fill="none" stroke="#FFE047" stroke-width="2.2" transform="rotate(-14 16 18)" />
+    case "witch-hat":
+      propFront = `
+        <g stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="39.5" cy="26.5" rx="14" ry="3.4" fill="#7E62C9" />
+          <path d="M 30.5 26 L 39.5 9.5 L 48.5 26 Z" fill="#7E62C9" />
+          <path d="M 32.2 23.5 Q 39.5 25 46.8 23.5" stroke="#FFE066" stroke-width="2.4" fill="none" />
+        </g>
       `;
       break;
-    case "star-collar":
-      accessoryFront = `
-        <rect x="10.2" y="17.2" width="11.6" height="2.2" rx="1.1" fill="#FF5D9E" />
-        <circle cx="16" cy="19.2" r="1.8" fill="#FFE047" />
+    case "scarf":
+      propFront = `
+        <g stroke="${INK}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 20 58 Q 38 63 57 57" stroke="#5C9CE6" stroke-width="5.5" fill="none" />
+          <path d="M 20 58 Q 38 63 57 57" stroke="${INK}" stroke-width="2.1" fill="none" />
+          <rect x="44" y="57" width="6.5" height="11" rx="3" fill="#FFE066" />
+        </g>
       `;
       break;
-    case "lion-mane":
-      accessoryBack = `
-        <circle cx="16" cy="12.2" r="10.2" fill="#FF7A45" />
-        <circle cx="16" cy="12.2" r="8.9" fill="#FFA94D" />
-      `;
-      accessoryFront = `
-        <path d="M12.5 5.8 L14.2 2.4 L16 4.8 L17.8 2.4 L19.5 5.8 Z" fill="#FFE047" />
+    case "cap":
+      propFront = `
+        <g stroke="${INK}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 29 28.5 C 31 20, 47 20, 49 28.5 Z" fill="#6BB5FF" />
+          <path d="M 24 28.5 L 35 28.5" stroke-width="2.6" />
+        </g>
       `;
       break;
-    case "cyber-visor":
-      accessoryFront = `
-        <rect x="8.6" y="10.4" width="14.8" height="3.8" rx="1.9" fill="#30E3FF" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="0.6" />
-        <rect x="10.4" y="11.3" width="4.4" height="1.0" rx="0.5" fill="#FFFFFF" />
+    case "helmet":
+      propFront = `
+        <circle cx="38.5" cy="43" r="29" fill="#B8ECFF" fill-opacity="0.16" stroke="${INK}" stroke-width="2.1" />
+        <path d="M 21 26 Q 27 19 36 18" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.85" />
+      `;
+      break;
+    case "star":
+      propFront = `
+        <path d="M 39.5 12.5 L 41.2 16.8 L 45.8 17.2 L 42.2 20.1 L 43.3 24.5 L 39.5 22.1 L 35.7 24.5 L 36.8 20.1 L 33.2 17.2 L 37.8 16.8 Z" fill="#FFE675" stroke="${INK}" stroke-width="1.9" stroke-linejoin="round" />
+      `;
+      break;
+    case "mane":
+      propBack = `
+        <circle cx="39" cy="45" r="27" fill="#FFB265" stroke="${INK}" stroke-width="2.4" stroke-dasharray="9 4" />
+      `;
+      propFront = `
+        <path d="M 32 27.5 L 34 18.5 L 38 23 L 41 17.5 L 44 23 L 47 18.5 L 48.5 27.5 Z" fill="#FFE066" stroke="${INK}" stroke-width="2.1" stroke-linejoin="round" />
+      `;
+      break;
+    case "antenna":
+      propFront = `
+        <g stroke="${INK}" stroke-width="2.2" stroke-linecap="round">
+          <line x1="39.5" y1="28" x2="39.5" y2="16" />
+          <circle cx="39.5" cy="13.5" r="3.4" fill="#7CFFB2" />
+        </g>
       `;
       break;
   }
 
-  const tailClass = anim ? `class="cat-tail-${uid}"` : "";
-  const bodyClass = anim ? `class="cat-bob-${uid}"` : "";
-  const blinkClass = anim ? `class="cat-blink-${uid}"` : "";
+  // Eyes: Either minimalist solid ink vertical pills OR golden/mint slit eyes on dark coats (Row 4 Col 2!)
+  const eyeFill = spec.eyeColor ?? INK;
+  const eyeExtra = spec.eyeStroke
+    ? `stroke="${INK}" stroke-width="1.1"`
+    : "";
+
+  const leftEyeX =
+    species.type === "ODD_EYE_WHITE" ? "#56C5FF" : eyeFill;
+  const rightEyeX =
+    species.type === "ODD_EYE_WHITE" ? "#F7C948" : eyeFill;
+  const oddStroke =
+    species.type === "ODD_EYE_WHITE"
+      ? `stroke="${INK}" stroke-width="1.1"`
+      : eyeExtra;
 
   const animStyles = anim
     ? `
     <style>
-      @keyframes bob-${uid} {
-        0%, 100% { transform: translateY(0px) scale(1, 1); }
-        50% { transform: translateY(-1.6px) scale(1.02, 0.98); transform-origin: 16px 26px; }
+      @keyframes mochi-squish-${uid} {
+        0%, 100% { transform: translateY(0px) scale(1, 1); transform-origin: 48px 74px; }
+        50% { transform: translateY(0.8px) scale(1.025, 0.975); transform-origin: 48px 74px; }
       }
-      @keyframes tail-${uid} {
-        0%, 100% { transform: rotate(-6deg); transform-origin: 22px 23px; }
-        50% { transform: rotate(16deg); transform-origin: 22px 23px; }
+      @keyframes mochi-tail-${uid} {
+        0%, 100% { transform: rotate(0deg); transform-origin: 75px 69px; }
+        50% { transform: rotate(-7deg); transform-origin: 75px 69px; }
       }
-      @keyframes blink-${uid} {
-        0%, 91%, 100% { transform: scaleY(1); transform-origin: 16px 13px; }
-        95% { transform: scaleY(0.12); transform-origin: 16px 13px; }
+      @keyframes mochi-blink-${uid} {
+        0%, 92%, 100% { transform: scaleY(1); transform-origin: 36px 48px; }
+        95% { transform: scaleY(0.12); transform-origin: 36px 48px; }
       }
-      .cat-bob-${uid} { animation: bob-${uid} 1.5s ease-in-out infinite; }
-      .cat-tail-${uid} { animation: tail-${uid} 1.2s ease-in-out infinite; }
-      .cat-blink-${uid} { animation: blink-${uid} 3.8s ease-in-out infinite; }
+      .mochi-body-${uid} { animation: mochi-squish-${uid} 2.2s ease-in-out infinite; }
+      .mochi-tail-${uid} { animation: mochi-tail-${uid} 1.8s ease-in-out infinite; }
+      .mochi-blink-${uid} { animation: mochi-blink-${uid} 4.2s ease-in-out infinite; }
     </style>`
     : "";
+
+  const bodyCls = anim ? `class="mochi-body-${uid}"` : "";
+  const tailCls = anim ? `class="mochi-tail-${uid}"` : "";
+  const blinkCls = anim ? `class="mochi-blink-${uid}"` : "";
 
   return `
     ${animStyles}
     <defs>
-      <radialGradient id="clayHead-${uid}" cx="35%" cy="28%" r="70%">
-        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
-        <stop offset="35%" stop-color="${palette.coat}" stop-opacity="1" />
-        <stop offset="100%" stop-color="${palette.secondary}" stop-opacity="0.95" />
-      </radialGradient>
+      <clipPath id="bodyClip-${uid}">
+        <path d="${bodyPath}" />
+      </clipPath>
+      <clipPath id="tailClip-${uid}">
+        <path d="${tailPath}" />
+      </clipPath>
     </defs>
-    <ellipse cx="16" cy="28.6" rx="8.2" ry="2.1" fill="#FF8E6E" opacity="0.22" />
-    <g ${bodyClass}>
-      ${accessoryBack}
-      <!-- Squishy 3D Tail -->
-      <g ${tailClass}>
-        <path d="M21.5 23.5 C26.2 23.2, 28.2 18.8, 26.2 16.4" stroke="${palette.coat}" stroke-width="3.4" stroke-linecap="round" fill="none" />
-        <circle cx="26.2" cy="16.4" r="1.8" fill="${palette.secondary}" />
+    <ellipse cx="48" cy="75.5" rx="31" ry="3.6" fill="#E8C9B8" opacity="0.38" />
+    <g ${bodyCls}>
+      ${propBack}
+      <!-- Loaf Tail -->
+      <g ${tailCls}>
+        <g clip-path="url(#tailClip-${uid})">
+          <path d="${tailPath}" fill="${spec.base}" />
+          ${tailMarkings}
+        </g>
+        <path d="${tailPath}" fill="none" stroke="${INK}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
       </g>
-      <!-- Chubby Body -->
-      <rect x="9.4" y="17.2" width="13.2" height="9.6" rx="5.8" fill="${palette.coat}" />
-      <rect x="9.4" y="17.2" width="13.2" height="9.6" rx="5.8" fill="url(#clayHead-${uid})" opacity="0.65" />
-      <ellipse cx="16" cy="22.4" rx="4.4" ry="3.4" fill="${palette.belly}" opacity="0.88" />
-      <!-- Cute Collar -->
-      <rect x="10.6" y="17.3" width="10.8" height="2.0" rx="1.0" fill="#FF6B4A" />
-      <circle cx="16" cy="19.1" r="1.3" fill="#FFD43B" />
-      <!-- Jellybean Paws -->
-      <ellipse cx="12.2" cy="26.8" rx="2.4" ry="1.7" fill="${palette.belly}" />
-      <ellipse cx="19.8" cy="26.8" rx="2.4" ry="1.7" fill="${palette.belly}" />
-      <!-- Rounded Plush Ears -->
-      <path d="M8.4 11.2 C7.4 6.0, 9.2 4.2, 13.8 7.4 Z" fill="${palette.coat}" stroke="${palette.coat}" stroke-width="1.2" stroke-linejoin="round" />
-      <path d="M9.5 10.2 C9.0 7.0, 10.0 5.9, 12.6 7.9 Z" fill="${palette.earInner}" />
-      <path d="M23.6 11.2 C24.6 6.0, 22.8 4.2, 18.2 7.4 Z" fill="${palette.coat}" stroke="${palette.coat}" stroke-width="1.2" stroke-linejoin="round" />
-      <path d="M22.5 10.2 C23.0 7.0, 22.0 5.9, 19.4 7.9 Z" fill="${palette.earInner}" />
-      <!-- Plump 3D Vinyl Head -->
-      <rect x="7.0" y="6.6" width="18.0" height="12.6" rx="6.3" fill="${palette.coat}" />
-      <rect x="7.0" y="6.6" width="18.0" height="12.6" rx="6.3" fill="url(#clayHead-${uid})" opacity="0.72" />
-      <!-- 3D Glossy Specular Highlight on Forehead -->
-      <ellipse cx="12.2" cy="9.0" rx="3.0" ry="1.2" transform="rotate(-18 12.2 9.0)" fill="#FFFFFF" opacity="0.52" />
-      ${patternMarkup}
-      <!-- Big Glossy Boba Eyes -->
-      <g ${blinkClass}>
-        <circle cx="12.2" cy="13.0" r="2.15" fill="#1F2338" />
-        <circle cx="12.2" cy="13.0" r="1.55" fill="${palette.eyeLeft}" />
-        <circle cx="12.2" cy="13.0" r="0.95" fill="#1F2338" />
-        <circle cx="11.5" cy="12.2" r="0.68" fill="#FFFFFF" />
-        <circle cx="12.9" cy="13.6" r="0.32" fill="#FFFFFF" />
 
-        <circle cx="19.8" cy="13.0" r="2.15" fill="#1F2338" />
-        <circle cx="19.8" cy="13.0" r="1.55" fill="${palette.eyeRight}" />
-        <circle cx="19.8" cy="13.0" r="0.95" fill="#1F2338" />
-        <circle cx="19.1" cy="12.2" r="0.68" fill="#FFFFFF" />
-        <circle cx="20.5" cy="13.6" r="0.32" fill="#FFFFFF" />
+      <!-- Clipped Coat Colors & Markings -->
+      <g clip-path="url(#bodyClip-${uid})">
+        <path d="${bodyPath}" fill="${spec.base}" />
+        ${bodyMarkings}
+        ${earInnerMarkup}
       </g>
-      <!-- Soft Airbrushed Rosy Cheeks -->
-      <ellipse cx="9.6" cy="14.9" rx="1.8" ry="1.05" fill="#FF7597" opacity="0.58" />
-      <ellipse cx="22.4" cy="14.9" rx="1.8" ry="1.05" fill="#FF7597" opacity="0.58" />
-      <!-- Cute Snout, Pink Blep Tongue & W Mouth -->
-      <ellipse cx="16" cy="14.9" rx="2.4" ry="1.6" fill="#FFFFFF" opacity="0.88" />
-      <ellipse cx="16" cy="14.0" rx="1.0" ry="0.72" fill="${palette.nose}" />
-      <path d="M16 15.1 Q16 16.6 16.9 16.2" fill="#FF6B8B" />
-      <path d="M14.5 14.9 Q15.3 15.8 16 14.8 Q16.7 15.8 17.5 14.9" stroke="#3B2E38" stroke-width="0.75" stroke-linecap="round" fill="none" />
-      ${accessoryFront}
+
+      <!-- Thick Hand-Drawn Rounded Ink Outline -->
+      <path d="${bodyPath}" fill="none" stroke="${INK}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
+
+      <!-- Signature 3/4 Cheek-to-Loaf Inner Contour Line -->
+      <path d="M 61.5 40.2 C 63.2 47.5, 62.2 54.5, 58.8 59.8" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" />
+
+      <!-- Minimalist "|  .  |" Loaf Face -->
+      <g ${blinkCls}>
+        <rect x="28.2" y="44.2" width="3.2" height="7.8" rx="1.6" fill="${leftEyeX}" ${oddStroke} />
+        <rect x="42.2" y="44.2" width="3.2" height="7.8" rx="1.6" fill="${rightEyeX}" ${oddStroke} />
+      </g>
+      <ellipse cx="35.4" cy="50.2" rx="1.65" ry="1.35" fill="${INK}" />
+
+      ${propFront}
     </g>
   `;
 }
@@ -277,12 +549,14 @@ export function renderStandaloneCatSvg(
     animated: true,
     uid: "solo",
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none">${inner}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${Math.round(
+    size * 0.84
+  )}" viewBox="0 0 100 84" fill="none">${inner}</svg>`;
 }
 
 /**
  * GitHub README Line Mode dynamic SVG badge:
- * Cute chubby 3D cat strolling along a soft pastel track!
+ * Minimalist Mochi Loaf Cat scooting back and forth!
  */
 export function renderLineModeSvg(params: {
   username: string;
@@ -292,21 +566,23 @@ export function renderLineModeSvg(params: {
   showLabel?: boolean;
 }): string {
   const width = Math.min(1200, Math.max(240, params.width ?? 600));
-  const height = Math.min(300, Math.max(76, params.height ?? 116));
+  const height = Math.min(300, Math.max(82, params.height ?? 116));
   const species = CAT_BY_TYPE[params.cat.type] ?? CAT_CATALOG[0];
   const tier = computeCatTier(params.cat.dropRate, params.cat.grade);
-  const scale = Math.max(1.7, Math.min(3.3, (height - 26) / 32));
-  const spritePx = Math.round(32 * scale);
-  const maxTravel = Math.max(40, width - spritePx - 36);
-  const yPos = Math.max(8, height - spritePx - 10);
-  const duration = Math.max(7, Math.round(width / 55));
+  const scale = Math.max(0.68, Math.min(1.25, (height - 28) / 84));
+  const spriteW = Math.round(100 * scale);
+  const spriteH = Math.round(84 * scale);
+  const maxTravel = Math.max(40, width - spriteW - 36);
+  const yPos = Math.max(10, height - spriteH - 8);
+  const duration = Math.max(8, Math.round(width / 52));
 
+  // Notice our loaf cat naturally faces LEFT! So scaleX(-1) makes it face RIGHT on the outbound leg!
   const labelMarkup =
     params.showLabel !== false
       ? `
-      <g transform="translate(4, -15)">
-        <rect x="0" y="0" width="104" height="18" rx="9" fill="#FF6B4A" />
-        <text x="52" y="12.5" text-anchor="middle" fill="#FFFFFF" font-family="Nunito, system-ui, sans-serif" font-size="9.8" font-weight="800">
+      <g transform="translate(2, -14)">
+        <rect x="0" y="0" width="98" height="18" rx="9" fill="#FFFDFB" stroke="#2B2523" stroke-width="1.8" />
+        <text x="49" y="12.5" text-anchor="middle" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="9.5" font-weight="800">
           ${escapeXml(species.nameKo)} · Lv.${params.cat.level}
         </text>
       </g>`
@@ -317,14 +593,14 @@ export function renderLineModeSvg(params: {
   )}'s GitGlow Line Cat">
   <style>
     @keyframes walk-across {
-      0% { transform: translate(18px, ${yPos}px) scaleX(-1); }
-      49.9% { transform: translate(${18 + maxTravel}px, ${yPos}px) scaleX(-1); }
-      50% { transform: translate(${18 + maxTravel + spritePx}px, ${yPos}px) scaleX(1); }
-      99.9% { transform: translate(${18 + spritePx}px, ${yPos}px) scaleX(1); }
-      100% { transform: translate(18px, ${yPos}px) scaleX(-1); }
+      0% { transform: translate(${18 + spriteW}px, ${yPos}px) scaleX(-1); }
+      49.9% { transform: translate(${18 + maxTravel + spriteW}px, ${yPos}px) scaleX(-1); }
+      50% { transform: translate(${18 + maxTravel}px, ${yPos}px) scaleX(1); }
+      99.9% { transform: translate(18px, ${yPos}px) scaleX(1); }
+      100% { transform: translate(${18 + spriteW}px, ${yPos}px) scaleX(-1); }
     }
     @keyframes counter-label {
-      0%, 49.9% { transform: translate(${spritePx}px, 0px) scaleX(-1); }
+      0%, 49.9% { transform: translate(${spriteW}px, 0px) scaleX(-1); }
       50%, 100% { transform: translate(0px, 0px) scaleX(1); }
     }
     .line-walker {
@@ -334,8 +610,8 @@ export function renderLineModeSvg(params: {
       animation: counter-label ${duration}s steps(1, end) infinite;
     }
   </style>
-  <rect x="6" y="${height - 14}" width="${width - 12}" height="8" rx="4" fill="#FFE8DC" />
-  <text x="${width - 16}" y="${height - 20}" text-anchor="end" fill="#FF7452" font-family="Nunito, system-ui, sans-serif" font-size="10.5" font-weight="800">
+  <line x1="14" y1="${height - 10}" x2="${width - 14}" y2="${height - 10}" stroke="#E6CFC2" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8" />
+  <text x="${width - 16}" y="${height - 18}" text-anchor="end" fill="#8C7B72" font-family="Nunito, system-ui, sans-serif" font-size="10.5" font-weight="800">
     🐾 gitglow · @${escapeXml(params.username)} [${TIER_LABELS[tier]}]
   </text>
   <g class="line-walker">
@@ -351,7 +627,7 @@ export function renderLineModeSvg(params: {
 
 /**
  * GitHub README Farm Mode dynamic SVG badge:
- * Soft pastel claymorphic playground with chubby 3D cats!
+ * Cozy doodle playground filled with waddling Mochi Loaf Cats!
  */
 export function renderFarmModeSvg(params: {
   username: string;
@@ -368,48 +644,47 @@ export function renderFarmModeSvg(params: {
     FARM_BACKGROUNDS[0];
   const visibleCats = params.cats.filter((c) => c.visible).slice(0, 30);
 
-  // Map themes to warm cute pastel skies by default unless midnight rooftop selected
-  const isWarmDefault = bg.id === "TWILIGHT_CLOUD";
-  const skyTop = isWarmDefault ? "#FFF7F2" : bg.skyTop;
-  const skyBottom = isWarmDefault ? "#FFE5D6" : bg.skyBottom;
-  const lawnTop = isWarmDefault ? "#FFD2BA" : bg.groundFill;
+  const skyTop = bg.skyTop;
+  const skyBottom = bg.skyBottom;
+  const lawnTop = bg.groundFill;
 
   const catWalkers = visibleCats
     .map((cat, idx) => {
       const species = CAT_BY_TYPE[cat.type] ?? CAT_CATALOG[0];
       const lane = idx % 3;
-      const yBase = 172 + lane * 27;
-      const startX = 52 + ((idx * 137) % 500);
-      const travel = 90 + ((idx * 61) % 120);
-      const endX = Math.min(width - 95, startX + travel);
-      const dur = (7 + (idx % 6) * 1.6).toFixed(1);
+      const yBase = 166 + lane * 26;
+      const startX = 48 + ((idx * 137) % 490);
+      const travel = 85 + ((idx * 61) % 115);
+      const endX = Math.min(width - 105, startX + travel);
+      const dur = (7.5 + (idx % 6) * 1.7).toFixed(1);
       const uid = `f${idx}`;
+      const spriteW = 74; // scale(0.74) of 100x84
 
       return `
       <g>
         <style>
           @keyframes farm-roam-${uid} {
-            0% { transform: translate(${startX}px, ${yBase}px) scaleX(-1); }
-            49.9% { transform: translate(${endX}px, ${yBase}px) scaleX(-1); }
-            50% { transform: translate(${endX + 68}px, ${yBase}px) scaleX(1); }
-            99.9% { transform: translate(${startX + 68}px, ${yBase}px) scaleX(1); }
-            100% { transform: translate(${startX}px, ${yBase}px) scaleX(-1); }
+            0% { transform: translate(${startX + spriteW}px, ${yBase}px) scaleX(-1); }
+            49.9% { transform: translate(${endX + spriteW}px, ${yBase}px) scaleX(-1); }
+            50% { transform: translate(${endX}px, ${yBase}px) scaleX(1); }
+            99.9% { transform: translate(${startX}px, ${yBase}px) scaleX(1); }
+            100% { transform: translate(${startX + spriteW}px, ${yBase}px) scaleX(-1); }
           }
           @keyframes farm-tag-${uid} {
-            0%, 49.9% { transform: translate(68px, -7px) scaleX(-1); }
-            50%, 100% { transform: translate(0px, -7px) scaleX(1); }
+            0%, 49.9% { transform: translate(${spriteW - 6}px, -4px) scaleX(-1); }
+            50%, 100% { transform: translate(8px, -4px) scaleX(1); }
           }
           .roam-${uid} { animation: farm-roam-${uid} ${dur}s ease-in-out infinite; }
           .tag-${uid} { animation: farm-tag-${uid} ${dur}s steps(1, end) infinite; }
         </style>
         <g class="roam-${uid}">
           <g class="tag-${uid}">
-            <rect x="8" y="0" width="52" height="15" rx="7.5" fill="#FFFFFF" stroke="#FF8E6E" stroke-width="1.2" />
-            <text x="34" y="10.5" text-anchor="middle" fill="#1F2756" font-family="Nunito, system-ui, sans-serif" font-size="8.8" font-weight="800">
+            <rect x="0" y="0" width="48" height="15" rx="7.5" fill="#FFFDFB" stroke="#2B2523" stroke-width="1.5" />
+            <text x="24" y="10.8" text-anchor="middle" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="8.8" font-weight="900">
               Lv.${cat.level}
             </text>
           </g>
-          <g transform="scale(2.12)">
+          <g transform="scale(0.74)">
             ${renderCatSpriteInnerMarkup(species, { animated: true, uid })}
           </g>
         </g>
@@ -418,7 +693,7 @@ export function renderFarmModeSvg(params: {
     .join("\n");
 
   const headerTitle = params.guildTitle
-    ? `${params.guildTitle} · 길드 냥이 라운지`
+    ? `${params.guildTitle} · 길드 식빵냥 라운지`
     : `@${params.username}'s Cozy Cat Sanctuary`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" role="img" aria-label="${escapeXml(
@@ -436,43 +711,41 @@ export function renderFarmModeSvg(params: {
   </defs>
   <g clip-path="url(#cardClip)">
     <rect width="${width}" height="${height}" fill="url(#skyGrad)" />
-    <!-- Fluffy Pastel Clouds & Toy Balls -->
-    <circle cx="640" cy="78" r="56" fill="#FFD6C4" opacity="0.45" />
-    <ellipse cx="140" cy="208" rx="165" ry="44" fill="#FFFFFF" opacity="0.65" />
-    <ellipse cx="420" cy="214" rx="200" ry="48" fill="#FFEFE7" opacity="0.78" />
-    <ellipse cx="670" cy="206" rx="150" ry="42" fill="#FFFFFF" opacity="0.65" />
+    <!-- Soft Doodle Clouds -->
+    <ellipse cx="140" cy="204" rx="165" ry="42" fill="#FFFFFF" opacity="0.72" />
+    <ellipse cx="420" cy="212" rx="200" ry="46" fill="#FFF5EE" opacity="0.82" />
+    <ellipse cx="670" cy="204" rx="150" ry="40" fill="#FFFFFF" opacity="0.72" />
 
-    <!-- Cushioned Play Mat -->
-    <rect x="0" y="206" width="${width}" height="94" fill="${lawnTop}" fill-opacity="0.58" />
-    <circle cx="712" cy="264" r="10" fill="#FF6B4A" opacity="0.85" />
-    <circle cx="44" cy="272" r="8" fill="#8AD82B" opacity="0.85" />
-    <circle cx="686" cy="276" r="6" fill="#30E3FF" opacity="0.85" />
+    <!-- Cozy Floor -->
+    <rect x="0" y="204" width="${width}" height="96" fill="${lawnTop}" fill-opacity="0.48" />
+    <line x1="24" y1="204" x2="${width - 24}" y2="204" stroke="#2B2523" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="8 8" />
 
-    <!-- Cute White Pill Header -->
-    <rect x="20" y="18" width="440" height="56" rx="20" fill="#FFFFFF" fill-opacity="0.94" />
-    <circle cx="46" cy="46" r="14" fill="#FFE8DC" />
-    <text x="46" y="51" text-anchor="middle" font-size="14">🐾</text>
-    <text x="68" y="42" fill="#1F2756" font-family="Nunito, system-ui, sans-serif" font-size="15.5" font-weight="900">
+    <!-- Doodle Header Pill -->
+    <rect x="20" y="18" width="445" height="56" rx="20" fill="#FFFDFB" stroke="#2B2523" stroke-width="2.2" />
+    <circle cx="48" cy="46" r="14" fill="#FFE8DC" stroke="#2B2523" stroke-width="1.8" />
+    <text x="48" y="51" text-anchor="middle" font-size="14">🐾</text>
+    <text x="72" y="42" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="15.5" font-weight="900">
       ${escapeXml(headerTitle)}
     </text>
-    <text x="68" y="59" fill="#FF6B4A" font-family="Nunito, system-ui, sans-serif" font-size="11.5" font-weight="800">
-      GitHub Commits: ${params.contributions.toLocaleString()} · Playing Cats: ${
+    <text x="72" y="59" fill="#FF6B4A" font-family="Nunito, system-ui, sans-serif" font-size="11.5" font-weight="800">
+      GitHub Commits: ${params.contributions.toLocaleString()} · Loaf Cats: ${
     visibleCats.length
   }/30
     </text>
 
-    <!-- Candy Badge Top-Right -->
-    <rect x="${width - 158}" y="20" width="138" height="36" rx="18" fill="#FF6B4A" />
-    <text x="${width - 89}" y="42.5" text-anchor="middle" fill="#FFFFFF" font-family="Nunito, system-ui, sans-serif" font-size="12.5" font-weight="900">
-      gitglow care ♥
+    <!-- Top-Right Cute Tag -->
+    <rect x="${width - 158}" y="20" width="138" height="36" rx="18" fill="#FDD18E" stroke="#2B2523" stroke-width="2.2" />
+    <text x="${width - 89}" y="42.5" text-anchor="middle" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="12.5" font-weight="900">
+      gitglow loaf ♥
     </text>
 
-    <!-- Roaming Chubby 3D Cats -->
+    <!-- Roaming Mochi Loaf Cats -->
     ${
       visibleCats.length > 0
         ? catWalkers
-        : `<text x="${width / 2}" y="255" text-anchor="middle" fill="#1F2756" font-family="Nunito, sans-serif" font-size="14" font-weight="800">아직 산책 중인 고양이가 없어요 — 첫 커밋 고양이를 맞이해 보세요!</text>`
+        : `<text x="${width / 2}" y="255" text-anchor="middle" fill="#2B2523" font-family="Nunito, sans-serif" font-size="14" font-weight="800">아직 구워진 식빵냥이가 없어요 — 첫 커밋 고양이를 맞이해 보세요!</text>`
     }
   </g>
+  <rect x="1.2" y="1.2" width="${width - 2.4}" height="${height - 2.4}" rx="24.8" stroke="#2B2523" stroke-opacity="0.18" stroke-width="2.4" />
 </svg>`;
 }

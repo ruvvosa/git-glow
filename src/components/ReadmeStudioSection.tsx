@@ -77,7 +77,7 @@ export function ReadmeStudioSection({
           <div>
             <h2 style={{ fontSize: 28 }}>GitHub README 뽀짝 SVG 배지 스튜디오</h2>
             <p style={{ margin: "4px 0 0", fontSize: 14, color: "var(--muted-cocoa)", fontWeight: 600 }}>
-              말랑한 3D 고양이들이 아장아장 걸어 다니는 실시간 애니메이션 SVG예요!
+              손그림 모찌 식빵냥이들이 아장아장 걸어 다니는 실시간 애니메이션 SVG예요!
             </p>
           </div>
 
