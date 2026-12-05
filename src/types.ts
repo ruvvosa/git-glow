@@ -96,6 +96,8 @@ export interface BootstrapPayload {
   guilds: CatGuild[];
   auctions: AuctionProduct[];
   user: UserProfile | null;
+  authenticated?: boolean;
+  oauthConfigured?: boolean;
 }
 
 export async function apiFetch<T>(

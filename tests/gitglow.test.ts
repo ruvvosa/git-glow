@@ -228,4 +228,20 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     const guildSvgText = Buffer.from(guildSvg.body).toString("utf-8");
     expect(guildSvgText).toContain("치즈냥 코딩단");
   });
+
+  it("handles OAuth auth status, unconfigured redirect, and logout cleanly", async () => {
+    const store = new GitGlowStore(null);
+    const app = createApp(store);
+
+    const meRes = await request(app).get("/api/auth/me");
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.authenticated).toBe(false);
+
+    const authRes = await request(app).get("/api/auth/github");
+    expect(authRes.status).toBe(302);
+
+    const logoutRes = await request(app).post("/api/auth/logout");
+    expect(logoutRes.status).toBe(200);
+    expect(logoutRes.body.ok).toBe(true);
+  });
 });

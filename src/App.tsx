@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Sparkles,
-  GitCommit,
   ChevronLeft,
   ChevronRight,
   Github,
   Crown,
+  RefreshCw,
+  LogOut,
 } from "lucide-react";
 import { CatSpecies } from "../shared/cats";
 import {
@@ -24,9 +25,6 @@ import { ArcadeRankQuizSection } from "./components/ArcadeRankQuizSection";
 type AppRoute = "HOME" | "MYPAGE" | "SHOP" | "GUILD" | "QUIZ";
 type MyPageTab = "FARM" | "README";
 
-const STORAGE_KEY = "gitpet.activeUsername";
-const LEGACY_STORAGE_KEY = "gitglow.activeUsername";
-
 const GRASS_LEVELS = [
   0, 1, 2, 0, 3, 2, 1, 3, 2, 3, 1, 2,
   1, 2, 3, 2, 1, 3, 2, 3, 3, 2, 3, 3,
@@ -37,7 +35,6 @@ const GRASS_FILLS = ["#FFF1E8", "#FFBFC0", "#FF878B", "#C45259"];
 export function App() {
   const [boot, setBoot] = useState<BootstrapPayload | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [usernameInput, setUsernameInput] = useState<string>("");
   const [route, setRoute] = useState<AppRoute>("HOME");
   const [myPageTab, setMyPageTab] = useState<MyPageTab>("FARM");
 
@@ -51,76 +48,81 @@ export function App() {
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState<string>("");
   const [farmCacheBust, setFarmCacheBust] = useState(1);
-  const heroInputRef = useRef<HTMLInputElement | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
     setTimeout(() => {
       setToast((cur) => (cur === msg ? "" : cur));
-    }, 3600);
+    }, 4500);
   }
 
-  async function loadBootstrap(savedUsername?: string) {
-    const query = savedUsername
-      ? `?username=${encodeURIComponent(savedUsername)}`
-      : "";
-    const data = await apiFetch<BootstrapPayload>(`/api/bootstrap${query}`);
+  async function loadBootstrap() {
+    const data = await apiFetch<BootstrapPayload>("/api/bootstrap");
     setBoot(data);
-    if (data.user) {
-      setUser(data.user);
-      setUsernameInput(data.user.username);
-    }
+    setUser(data.user ?? null);
   }
 
   useEffect(() => {
-    const saved =
-      localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem(LEGACY_STORAGE_KEY) ||
-      "";
-    loadBootstrap(saved).catch(() => {});
+    const params = new URLSearchParams(window.location.search);
+    const loginStatus = params.get("login");
+    const authError = params.get("authError");
+    if (loginStatus || authError) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+
+    loadBootstrap()
+      .then(() => {
+        if (loginStatus === "ok") {
+          setRoute("MYPAGE");
+          showToast("GitHub 계정 로그인 및 커밋 동기화가 완료되었습니다!");
+        } else if (authError === "oauth_not_configured") {
+          showToast(
+            "Vercel 환경변수에 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET을 등록해 주세요."
+          );
+        } else if (authError) {
+          showToast("GitHub 로그인 중 오류가 발생했습니다. 다시 시도해 주세요.");
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  async function handleSync(
-    e?: React.FormEvent,
-    simulateCommitsDelta?: number,
-    openMyPageAfter = false
-  ) {
-    e?.preventDefault();
-    const targetName = (usernameInput || user?.username || "octocat").trim();
-    if (!targetName) return;
+  function startGitHubLogin() {
+    if (boot && boot.oauthConfigured === false) {
+      showToast(
+        "Vercel 환경변수(GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET)를 먼저 설정해 주세요."
+      );
+      return;
+    }
+    window.location.href = "/api/auth/github";
+  }
+
+  async function handleRefreshCommits() {
+    if (!user) {
+      startGitHubLogin();
+      return;
+    }
     setSyncing(true);
     try {
       const res = await apiFetch<{
         user: UserProfile;
         newlyAdoptedCats: Array<{ id: string }>;
         earnedPoints: number;
-        source: string;
-        statistics: BootstrapPayload["statistics"];
       }>("/api/users/sync", {
         method: "POST",
-        body: JSON.stringify({
-          username: targetName,
-          simulateCommitsDelta,
-        }),
+        body: JSON.stringify({ username: user.username }),
       });
-      localStorage.setItem(STORAGE_KEY, res.user.username);
       setUser(res.user);
-      setUsernameInput(res.user.username);
       setFarmCacheBust((n) => n + 1);
-      await loadBootstrap(res.user.username);
+      await loadBootstrap();
 
       if (res.newlyAdoptedCats.length > 0) {
         showToast(
-          `@${res.user.username} · 식빵냥 ${res.newlyAdoptedCats.length}마리와 +${res.earnedPoints.toLocaleString()}P 지급 완료!`
+          `@${res.user.username} · 식빵냥 ${res.newlyAdoptedCats.length}마리와 +${res.earnedPoints.toLocaleString()}P가 도착했어요!`
         );
       } else {
         showToast(
-          `@${res.user.username} 연동 완료 (누적 ${res.user.contributions.toLocaleString()} 커밋)`
+          `@${res.user.username} 최신 커밋 동기화 완료 (${res.user.contributions.toLocaleString()} 커밋)`
         );
-      }
-      if (openMyPageAfter) {
-        setRoute("MYPAGE");
-        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (err) {
       alert(err instanceof Error ? err.message : "GitHub 동기화 실패");
@@ -129,17 +131,23 @@ export function App() {
     }
   }
 
+  async function handleLogout() {
+    try {
+      await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+      setUser(null);
+      setRoute("HOME");
+      await loadBootstrap();
+      showToast("로그아웃되었습니다.");
+    } catch {
+      // ignore
+    }
+  }
+
   function handleUserUpdated(nextUser: UserProfile, toastMessage?: string) {
     setUser(nextUser);
     setFarmCacheBust((n) => n + 1);
-    loadBootstrap(nextUser.username).catch(() => {});
+    loadBootstrap().catch(() => {});
     if (toastMessage) showToast(toastMessage);
-  }
-
-  function goHomeAndFocusLogin() {
-    setRoute("HOME");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setTimeout(() => heroInputRef.current?.focus(), 200);
   }
 
   function navigateTo(next: AppRoute) {
@@ -229,21 +237,29 @@ export function App() {
               </button>
               <button
                 type="button"
-                className="btn-coral"
-                style={{ height: 38, padding: "0 14px", fontSize: 12.5 }}
+                className="btn-outline"
+                style={{ height: 38, padding: "0 13px", fontSize: 12.5 }}
                 disabled={syncing}
-                onClick={() => handleSync(undefined, 30)}
+                onClick={handleRefreshCommits}
               >
-                <GitCommit size={13} /> +30 커밋
+                <RefreshCw size={13} /> {syncing ? "동기화..." : "커밋 갱신"}
+              </button>
+              <button
+                type="button"
+                className="ga-icon-btn"
+                title="로그아웃"
+                onClick={handleLogout}
+              >
+                <LogOut size={18} />
               </button>
             </>
           ) : (
             <button
               type="button"
               className="ga-login-btn"
-              onClick={goHomeAndFocusLogin}
+              onClick={startGitHubLogin}
             >
-              로그인
+              <Github size={16} /> 로그인
             </button>
           )}
           <a
@@ -261,7 +277,7 @@ export function App() {
       {/* ================= ROUTE: HOME (EXACT GITANIMALS LANDING PLACEMENT) ================= */}
       {route === "HOME" && (
         <main>
-          {/* BAND 1: HERO (LEFT PET / RIGHT WORDMARK + SUBTITLE + CTA) */}
+          {/* BAND 1: HERO (LEFT CAT / RIGHT LARGE WORDMARK + GITHUB LOGIN CTA) */}
           <section className="ga-hero-band">
             <div className="ga-hero-inner">
               <div className="ga-hero-pet-col">
@@ -273,53 +289,34 @@ export function App() {
                   Git <span>Pet</span>
                 </h1>
 
-                <form
-                  className="ga-hero-sync-row"
-                  onSubmit={(e) => handleSync(e, undefined, true)}
-                >
-                  <div className="ga-hero-input-wrap">
-                    <span style={{ fontWeight: 800, color: "var(--deep-rose)" }}>
-                      @
-                    </span>
-                    <input
-                      ref={heroInputRef}
-                      value={usernameInput}
-                      onChange={(e) => setUsernameInput(e.target.value)}
-                      placeholder="GitHub 아이디 (예: ruvvosa)"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="ga-hero-cta"
-                    disabled={syncing}
-                  >
-                    {syncing
-                      ? "연동 중..."
-                      : user
-                      ? "내 식빵냥 농장 열기"
-                      : "지금 식빵냥 데려오기"}
-                  </button>
-                </form>
-
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    disabled={syncing}
-                    onClick={() => handleSync(undefined, 30, true)}
-                  >
-                    <GitCommit size={14} /> 커밋 +30 데모 체험하기
-                  </button>
-                  {user && (
+                <div className="ga-hero-sync-row">
+                  {user ? (
+                    <>
+                      <button
+                        type="button"
+                        className="ga-hero-cta"
+                        onClick={() => navigateTo("MYPAGE")}
+                      >
+                        내 식빵냥 농장 열기
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-lilac"
+                        onClick={() => {
+                          setMyPageTab("README");
+                          navigateTo("MYPAGE");
+                        }}
+                      >
+                        README 배지 복사하기 →
+                      </button>
+                    </>
+                  ) : (
                     <button
                       type="button"
-                      className="btn-lilac"
-                      onClick={() => {
-                        setMyPageTab("README");
-                        navigateTo("MYPAGE");
-                      }}
+                      className="ga-hero-cta"
+                      onClick={startGitHubLogin}
                     >
-                      README 배지 복사하기 →
+                      <Github size={17} /> GitHub로 로그인하고 시작하기
                     </button>
                   )}
                 </div>
@@ -341,7 +338,6 @@ export function App() {
                 </div>
 
                 <div className="ga-arcade-screen">
-                  {/* Top Centered People | Guild Toggle */}
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <div className="gp-segmented">
                       <button
@@ -371,7 +367,6 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* 3-Place Podium: 2 (Left) | 1 (Center Tallest) | 3 (Right) */}
                   <div className="ga-podium-3">
                     {podiumSecond ? (
                       <div className="ga-podium-slot">
@@ -439,7 +434,6 @@ export function App() {
                     )}
                   </div>
 
-                  {/* Ranks 4–8 Table */}
                   <div className="ga-rank-table">
                     {tableRanks.map((row) => (
                       <div key={row.id} className="ga-rank-row">
@@ -459,7 +453,6 @@ export function App() {
                     ))}
                   </div>
 
-                  {/* Numeric Pagination */}
                   {activeRanks.length > 8 && (
                     <div
                       style={{
@@ -486,7 +479,6 @@ export function App() {
                   )}
                 </div>
 
-                {/* Arcade Deck: Joystick Left + 3 Colored Buttons Right */}
                 <div className="ga-arcade-deck">
                   <div className="ga-joystick">
                     <div className="ga-joystick-ball" />
@@ -527,7 +519,6 @@ export function App() {
                 각기 다른 무늬와 개성을 가진 18종 손그림 모찌 식빵냥 도감
               </p>
 
-              {/* Centered 3-Column Metrics Card */}
               <div className="ga-stats-3bar">
                 <div>
                   <div className="ga-stat-num">
@@ -552,7 +543,6 @@ export function App() {
                 </div>
               </div>
 
-              {/* 3x3 Grid Carousel with Left/Right Circular Arrows */}
               <div className="ga-carousel-wrap">
                 <button
                   type="button"
@@ -612,7 +602,9 @@ export function App() {
                 <button
                   type="button"
                   className="ga-hero-cta"
-                  onClick={() => navigateTo("MYPAGE")}
+                  onClick={() =>
+                    user ? navigateTo("MYPAGE") : startGitHubLogin()
+                  }
                 >
                   내 농장 & 전체 도감 보기 ({petSlide + 1}/{totalSlides})
                 </button>
@@ -629,7 +621,6 @@ export function App() {
               </p>
 
               <div className="ga-twoways-grid">
-                {/* Left Card: [1] Contributions 30 times */}
                 <div className="ga-way-card way-commit">
                   <div>
                     <div
@@ -704,15 +695,16 @@ export function App() {
                         type="button"
                         className="btn-coral"
                         style={{ padding: "6px 12px", fontSize: 12 }}
-                        onClick={() => handleSync(undefined, 30, true)}
+                        onClick={() =>
+                          user ? navigateTo("MYPAGE") : startGitHubLogin()
+                        }
                       >
-                        +30 체험
+                        {user ? "농장 가기" : "로그인"}
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Right Card: [2] Purchase Pets */}
                 <div className="ga-way-card way-shop">
                   <div>
                     <div
@@ -808,10 +800,10 @@ export function App() {
                 type="button"
                 className="ga-hero-cta"
                 onClick={() =>
-                  user ? navigateTo("MYPAGE") : goHomeAndFocusLogin()
+                  user ? navigateTo("MYPAGE") : startGitHubLogin()
                 }
               >
-                Get a Pet · 식빵냥 키우기
+                {user ? "내 식빵냥 키우러 가기" : "GitHub 로그인하고 시작하기"}
               </button>
             </div>
           </section>
@@ -822,7 +814,6 @@ export function App() {
       {route === "MYPAGE" && boot && (
         <div className="ga-subpage-wrap">
           <div className="ga-mypage-layout">
-            {/* Left Sidebar Rail (GitAnimals /mypage style) */}
             <aside className="ga-profile-rail">
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <div className="gp-avatar-stage" style={{ width: 58, height: 58 }}>
@@ -847,26 +838,38 @@ export function App() {
                 </div>
               </div>
 
-              <form
-                onSubmit={(e) => handleSync(e)}
-                style={{ display: "flex", gap: 6 }}
-              >
-                <input
-                  className="pf-input"
-                  style={{ flex: 1, minWidth: 0, padding: "7px 10px", fontSize: 12.5 }}
-                  value={usernameInput}
-                  onChange={(e) => setUsernameInput(e.target.value)}
-                  placeholder="GitHub 아이디"
-                />
+              {user ? (
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn-coral"
+                    style={{ flex: 1, padding: "8px 10px", fontSize: 12.5 }}
+                    disabled={syncing}
+                    onClick={handleRefreshCommits}
+                  >
+                    <RefreshCw size={13} />{" "}
+                    {syncing ? "갱신 중..." : "커밋 새로고침"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: "8px 11px", fontSize: 12.5 }}
+                    onClick={handleLogout}
+                    title="로그아웃"
+                  >
+                    <LogOut size={13} />
+                  </button>
+                </div>
+              ) : (
                 <button
-                  type="submit"
+                  type="button"
                   className="btn-coral"
-                  style={{ padding: "7px 12px", fontSize: 12 }}
-                  disabled={syncing}
+                  style={{ width: "100%" }}
+                  onClick={startGitHubLogin}
                 >
-                  동기화
+                  <Github size={15} /> GitHub 로그인
                 </button>
-              </form>
+              )}
 
               <div
                 style={{
@@ -928,7 +931,6 @@ export function App() {
               </div>
             </aside>
 
-            {/* Right Main Panel */}
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               {myPageTab === "FARM" ? (
                 <>
@@ -970,7 +972,7 @@ export function App() {
                     user={user}
                     catalogCats={boot.catalog.cats}
                     onUserUpdated={handleUserUpdated}
-                    onRequireAuth={goHomeAndFocusLogin}
+                    onRequireAuth={startGitHubLogin}
                   />
                 </>
               ) : (
@@ -1000,7 +1002,7 @@ export function App() {
             onGuildsUpdated={(nextGuilds: CatGuild[]) =>
               setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
             }
-            onRequireAuth={goHomeAndFocusLogin}
+            onRequireAuth={startGitHubLogin}
           />
         </div>
       )}
@@ -1020,7 +1022,7 @@ export function App() {
             onGuildsUpdated={(nextGuilds: CatGuild[]) =>
               setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
             }
-            onRequireAuth={goHomeAndFocusLogin}
+            onRequireAuth={startGitHubLogin}
           />
         </div>
       )}
@@ -1042,12 +1044,12 @@ export function App() {
             onGuildsUpdated={(nextGuilds: CatGuild[]) =>
               setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
             }
-            onRequireAuth={goHomeAndFocusLogin}
+            onRequireAuth={startGitHubLogin}
           />
         </div>
       )}
 
-      {/* ================= 6. GITANIMALS-STYLE 2-ROW DARK FOOTER ================= */}
+      {/* ================= 6. CLEAN WORKSPACE FOOTER ================= */}
       <footer className="ga-footer-band">
         <div className="ga-footer-inner">
           <div className="ga-footer-row">
