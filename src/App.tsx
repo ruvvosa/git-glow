@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   ChevronLeft,
@@ -48,6 +48,7 @@ export function App() {
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState<string>("");
   const [farmCacheBust, setFarmCacheBust] = useState(1);
+  const bootstrapSeqRef = useRef(0);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -57,7 +58,9 @@ export function App() {
   }
 
   async function loadBootstrap() {
+    const seq = ++bootstrapSeqRef.current;
     const data = await apiFetch<BootstrapPayload>("/api/bootstrap");
+    if (seq !== bootstrapSeqRef.current) return;
     setBoot(data);
     setUser(data.user ?? null);
   }
@@ -133,6 +136,7 @@ export function App() {
 
   async function handleLogout() {
     try {
+      bootstrapSeqRef.current++;
       await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
       setUser(null);
       setRoute("HOME");

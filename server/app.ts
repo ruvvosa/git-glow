@@ -199,9 +199,13 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
       const { username, simulateCommitsDelta, skipNetwork } = req.body ?? {};
       const targetUsername = session?.username || String(username ?? "");
+      const isProdRuntime =
+        process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+      const allowDemoSync =
+        !isProdRuntime || process.env.ALLOW_DEMO_SYNC === "true";
       const result = await store.syncGitHubUser(targetUsername, {
         simulateCommitsDelta:
-          typeof simulateCommitsDelta === "number"
+          allowDemoSync && typeof simulateCommitsDelta === "number"
             ? simulateCommitsDelta
             : undefined,
         skipNetwork: Boolean(skipNetwork),

@@ -14,3 +14,5 @@ Whenever you make code, UI, SVG, or configuration changes in this repository (`r
 3. **Always ensure an OPEN Pull Request exists**:
    - Push the branch (`git push -u origin <branch>`) and open a PR against `main` via `gh pr create --base main --head <branch>` if one is not already `OPEN`, so GitHub Actions CI and CodeRabbit automatically review every change.
    - Always include the open PR URL in your response to the user.
+4. **Inspect and address CodeRabbit review comments**:
+   - When an open PR has CodeRabbit review comments (`gh api repos/ruvvosa/git-glow/pulls/<pr>/comments`), read them, verify each finding against the current code, fix valid issues, and note any addressed findings in your reply.
