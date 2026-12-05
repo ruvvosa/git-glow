@@ -32,63 +32,7 @@
 
 ---
 
-## 🚀 빠르게 사용하기
 
-아래의 코드를 본인의 깃허브 프로필 `README.md`에 붙여넣기만 하면 바로 적용할 수 있어요.
-
-> [!IMPORTANT]
-> `{username}`은 반드시 본인의 깃허브 아이디(예: `ruvvosa`)로 변경해주세요.
-
-
-
-### 커스텀 모드 (HTML)
-
-위젯의 크기나 정렬, 테마 옵션을 세밀하게 조절하고 싶다면 HTML 방식을 사용해 주세요.
-
-> [!TIP]
-> `width`와 `height` 값을 조절해 프로필 레이아웃에 딱 맞게 배치할 수 있어요.
-> 쿼리 파라미터로 `?theme=dark` 등을 추가하면 다크 모드에 어울리는 스타일로 변경됩니다.
-
-```html
-<a href="[https://github.com/ruvvosa/git-glow](https://github.com/ruvvosa/git-glow)">
-  <img
-    src="[https://your-git-glow-url.vercel.app/api/widget?username=](https://your-git-glow-url.vercel.app/api/widget?username=){username}&theme=default"
-    width="400"
-    height="200"
-    alt="git-glow"
-  />
-</a>
-```
-
-<br/>
-
----
-
-## 💡 TIPS
-
-### 성장 / 반영 기준
-- **커밋 반영 주기:** 새로운 커밋이나 Contribution 반영에는 최대 [1시간 / 실시간]이 소요될 수 있어요.
-- **레벨업 조건:** [예: 누적 커밋 N회마다 다음 단계로 진화해요.]
-- **커스텀 옵션:**
-  - `theme`: 위젯 테마 설정 (`default`, `dark`, `pastel` 등)
-  - `hide_stats`: 통계 숨김 여부 (`true` / `false`)
-
-<br/>
-
----
-
-## 🎨 지원하는 단계 / 테마 목록
-
-| 이름 (Name) | 조건 / 설명 (Description) | 미리보기 |
-| :--- | :--- | :---: |
-| **Stage 1** | 시작 단계 (0 ~ 9 commits) | <!-- <img src="..." width="60"/> --> |
-| **Stage 2** | 성장 단계 (10 ~ 49 commits) | <!-- <img src="..." width="60"/> --> |
-| **Stage 3** | 진화 단계 (50 ~ 149 commits) | <!-- <img src="..." width="60"/> --> |
-| **Stage 4** | 완성 단계 (150+ commits) | <!-- <img src="..." width="60"/> --> |
-
-<br/>
-
----
 
 ## 📬 Contact
 
