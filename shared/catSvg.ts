@@ -737,12 +737,6 @@ export function renderFarmModeSvg(params: {
       ${subMetaText}
     </text>
 
-    <!-- Top-Right Cute Tag -->
-    <rect x="${width - 150}" y="20" width="130" height="36" rx="18" fill="#FFEAE9" stroke="#2B2523" stroke-width="2" />
-    <text x="${width - 85}" y="42.5" text-anchor="middle" fill="#C45259" font-family="Nunito, system-ui, sans-serif" font-size="12.5" font-weight="900">
-      GitCat ♥
-    </text>
-
     <!-- Roaming Mochi Loaf Cats -->
     ${
       visibleCats.length > 0
