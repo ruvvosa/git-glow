@@ -83,6 +83,9 @@ export interface DatabaseSchema {
 export const GITHUB_USERNAME_PATTERN =
   /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
+/** Legacy persisted keys may contain underscores/dots from pre-rollout data, but never path/control/markup chars. */
+const SAFE_LEGACY_KEY_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+
 function uid(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(5).toString("hex")}`;
 }
@@ -410,14 +413,34 @@ export class GitGlowStore {
     };
   }
 
+  private validateUsername(
+    rawUsername: string,
+    hasExistingProfile: boolean
+  ): string {
+    const clean = rawUsername.trim().replace(/^@/, "");
+    if (!clean) {
+      throw new Error("GitHub 아이디를 입력해 주세요.");
+    }
+    if (hasExistingProfile) {
+      if (!SAFE_LEGACY_KEY_PATTERN.test(clean)) {
+        throw new Error("올바른 GitHub 아이디 형식이 아닙니다. (영문/숫자/하이픈, 최대 39자)");
+      }
+      return clean;
+    }
+    if (!GITHUB_USERNAME_PATTERN.test(clean)) {
+      throw new Error("올바른 GitHub 아이디 형식이 아닙니다. (영문/숫자/하이픈, 최대 39자)");
+    }
+    return clean;
+  }
+
   getUser(username: string): UserProfile | null {
     return this.data.users[this.normalizeKey(username)] ?? null;
   }
 
   getOrEnsureRenderUser(username: string): UserProfile {
     const existing = this.getUser(username);
+    const clean = this.validateUsername(username, Boolean(existing));
     if (existing) return existing;
-    const clean = username.trim().replace(/^@/, "") || "octocat";
     const starter = makeCat("CHEESE_CAT", 3, true);
     const second = makeCat("TUXEDO_CAT", 2, true);
     const created: UserProfile = {
@@ -455,13 +478,11 @@ export class GitGlowStore {
     earnedPoints: number;
     source: "github-live" | "simulated" | "local-cached";
   }> {
-    const cleanUsername = rawUsername.trim().replace(/^@/, "");
-    if (!cleanUsername) {
-      throw new Error("GitHub 아이디를 입력해 주세요.");
-    }
-    if (!GITHUB_USERNAME_PATTERN.test(cleanUsername)) {
-      throw new Error("올바른 GitHub 아이디 형식이 아닙니다. (영문/숫자/하이픈, 최대 39자)");
-    }
+    const existingLookup = this.getUser(rawUsername);
+    const cleanUsername = this.validateUsername(
+      rawUsername,
+      Boolean(existingLookup)
+    );
     const key = this.normalizeKey(cleanUsername);
     let existing = this.data.users[key];
     const isNewUser = !existing;

@@ -365,45 +365,57 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   app.get("/api/render/line/:username", (req, res) => {
-    const user = store.getOrEnsureRenderUser(req.params.username);
-    const petId = typeof req.query.petId === "string" ? req.query.petId : "";
-    const selectedCat =
-      user.cats.find((c) => c.id === petId) ??
-      user.cats.find((c) => c.visible) ??
-      user.cats[0];
-    const width = Number(req.query.width) || 600;
-    const height = Number(req.query.height) || 110;
-    const showLabel = req.query.label !== "false";
+    try {
+      const user = store.getOrEnsureRenderUser(req.params.username);
+      const petId = typeof req.query.petId === "string" ? req.query.petId : "";
+      const selectedCat =
+        user.cats.find((c) => c.id === petId) ??
+        user.cats.find((c) => c.visible) ??
+        user.cats[0];
+      const width = Number(req.query.width) || 600;
+      const height = Number(req.query.height) || 110;
+      const showLabel = req.query.label !== "false";
 
-    sendSvg(
-      res,
-      renderLineModeSvg({
-        username: user.username,
-        cat: selectedCat,
-        width,
-        height,
-        showLabel,
-      })
-    );
+      sendSvg(
+        res,
+        renderLineModeSvg({
+          username: user.username,
+          cat: selectedCat,
+          width,
+          height,
+          showLabel,
+        })
+      );
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "배지 렌더링 요청이 올바르지 않습니다.",
+      });
+    }
   });
 
   app.get("/api/render/farm/:username", (req, res) => {
-    const user = store.getOrEnsureRenderUser(req.params.username);
-    const themeOverride =
-      typeof req.query.theme === "string" && req.query.theme.length > 0
-        ? req.query.theme
-        : user.equippedBackground;
+    try {
+      const user = store.getOrEnsureRenderUser(req.params.username);
+      const themeOverride =
+        typeof req.query.theme === "string" && req.query.theme.length > 0
+          ? req.query.theme
+          : user.equippedBackground;
 
-    sendSvg(
-      res,
-      renderFarmModeSvg({
-        username: user.username,
-        contributions: user.contributions,
-        points: user.points,
-        backgroundId: themeOverride,
-        cats: user.cats,
-      })
-    );
+      sendSvg(
+        res,
+        renderFarmModeSvg({
+          username: user.username,
+          contributions: user.contributions,
+          points: user.points,
+          backgroundId: themeOverride,
+          cats: user.cats,
+        })
+      );
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "배지 렌더링 요청이 올바르지 않습니다.",
+      });
+    }
   });
 
   app.get("/api/render/guild/:guildId", (req, res) => {
