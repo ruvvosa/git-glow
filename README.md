@@ -95,4 +95,3 @@
 아이디어나 발견한 버그가 있다면 Issue를 남기거나 아래 메일로 제보해 주세요!
 
 - GitHub Issues: [ruvvosa/git-glow/issues](https://github.com/ruvvosa/git-glow/issues)
-- Email: `your-email@example.com`
