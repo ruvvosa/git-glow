@@ -1,53 +1,63 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ArrowUp,
   Sparkles,
   GitCommit,
-  Code2,
-  Cat,
-  ShoppingBag,
-  Gavel,
-  Shield,
-  Trophy,
+  ChevronLeft,
+  ChevronRight,
+  Github,
+  Crown,
 } from "lucide-react";
+import { CatSpecies } from "../shared/cats";
 import {
   BootstrapPayload,
   CatGuild,
+  RankEntry,
   UserProfile,
   apiFetch,
 } from "./types";
-import { CatAvatar } from "./components/CatAvatar";
+import { CatAvatar, TierBadge } from "./components/CatAvatar";
 import { CatterySection } from "./components/CatterySection";
 import { ReadmeStudioSection } from "./components/ReadmeStudioSection";
 import { MarketGuildSection } from "./components/MarketGuildSection";
 import { ArcadeRankQuizSection } from "./components/ArcadeRankQuizSection";
 
-type WorkspaceTab =
-  | "CATTERY"
-  | "README"
-  | "SHOP"
-  | "AUCTION"
-  | "GUILD"
-  | "ARCADE";
+type AppRoute = "HOME" | "MYPAGE" | "SHOP" | "GUILD" | "QUIZ";
+type MyPageTab = "FARM" | "README";
 
-const STORAGE_KEY = "gitglow.activeUsername";
+const STORAGE_KEY = "gitpet.activeUsername";
+const LEGACY_STORAGE_KEY = "gitglow.activeUsername";
+
+const GRASS_LEVELS = [
+  0, 1, 2, 0, 3, 2, 1, 3, 2, 3, 1, 2,
+  1, 2, 3, 2, 1, 3, 2, 3, 3, 2, 3, 3,
+  2, 0, 1, 3, 2, 2, 3, 1, 2, 3, 3, 3,
+];
+const GRASS_FILLS = ["#FFF1E8", "#FFBFC0", "#FF878B", "#C45259"];
 
 export function App() {
   const [boot, setBoot] = useState<BootstrapPayload | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [usernameInput, setUsernameInput] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("CATTERY");
+  const [route, setRoute] = useState<AppRoute>("HOME");
+  const [myPageTab, setMyPageTab] = useState<MyPageTab>("FARM");
+
+  // Landing section states (GitAnimals /ko-KR equivalents)
+  const [landingRankTab, setLandingRankTab] = useState<"PEOPLE" | "GUILD">(
+    "PEOPLE"
+  );
+  const [rankPage, setRankPage] = useState<number>(1);
+  const [petSlide, setPetSlide] = useState<number>(0);
+
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState<string>("");
-  const [winnerIdx, setWinnerIdx] = useState(0);
   const [farmCacheBust, setFarmCacheBust] = useState(1);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const heroInputRef = useRef<HTMLInputElement | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
     setTimeout(() => {
       setToast((cur) => (cur === msg ? "" : cur));
-    }, 3800);
+    }, 3600);
   }
 
   async function loadBootstrap(savedUsername?: string) {
@@ -63,23 +73,17 @@ export function App() {
   }
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) || "";
+    const saved =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_STORAGE_KEY) ||
+      "";
     loadBootstrap(saved).catch(() => {});
   }, []);
 
-  // Rotate last week winners banner
-  useEffect(() => {
-    const winners = boot?.rankingsUser.lastWeekWinners ?? [];
-    if (winners.length <= 1) return;
-    const id = setInterval(() => {
-      setWinnerIdx((i) => (i + 1) % winners.length);
-    }, 3500);
-    return () => clearInterval(id);
-  }, [boot]);
-
   async function handleSync(
     e?: React.FormEvent,
-    simulateCommitsDelta?: number
+    simulateCommitsDelta?: number,
+    openMyPageAfter = false
   ) {
     e?.preventDefault();
     const targetName = (usernameInput || user?.username || "octocat").trim();
@@ -107,12 +111,16 @@ export function App() {
 
       if (res.newlyAdoptedCats.length > 0) {
         showToast(
-          `@${res.user.username} 동기화 완료! 새 고양이 ${res.newlyAdoptedCats.length}마리 입양 & +${res.earnedPoints.toLocaleString()}P 적립!`
+          `@${res.user.username} · 식빵냥 ${res.newlyAdoptedCats.length}마리와 +${res.earnedPoints.toLocaleString()}P 지급 완료!`
         );
       } else {
         showToast(
-          `@${res.user.username} 동기화 완료! (총 ${res.user.contributions.toLocaleString()} 커밋)`
+          `@${res.user.username} 연동 완료 (누적 ${res.user.contributions.toLocaleString()} 커밋)`
         );
+      }
+      if (openMyPageAfter) {
+        setRoute("MYPAGE");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (err) {
       alert(err instanceof Error ? err.message : "GitHub 동기화 실패");
@@ -128,383 +136,977 @@ export function App() {
     if (toastMessage) showToast(toastMessage);
   }
 
-  function focusConnectInput() {
+  function goHomeAndFocusLogin() {
+    setRoute("HOME");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    setTimeout(() => inputRef.current?.focus(), 250);
+    setTimeout(() => heroInputRef.current?.focus(), 200);
   }
 
-  const winners = boot?.rankingsUser.lastWeekWinners ?? [];
-  const currentWinner = winners[winnerIdx];
+  function navigateTo(next: AppRoute) {
+    setRoute(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const catalogCats: CatSpecies[] = boot?.catalog.cats ?? [];
+  const totalSlides = Math.max(1, Math.ceil(catalogCats.length / 9));
+  const slidePets = catalogCats.slice(petSlide * 9, petSlide * 9 + 9);
+
+  const activeRanks: RankEntry[] =
+    landingRankTab === "PEOPLE"
+      ? boot?.rankingsUser.ranks ?? []
+      : boot?.rankingsGuild.ranks ?? [];
+  const podiumSecond = activeRanks[1];
+  const podiumFirst = activeRanks[0];
+  const podiumThird = activeRanks[2];
+  const tableRanks =
+    rankPage === 1 ? activeRanks.slice(3, 8) : activeRanks.slice(8, 13);
+
+  const nextPetProgress = user ? user.contributions % 30 : 0;
+  const nextPetPct = Math.round((nextPetProgress / 30) * 100);
+  const visibleCount = user?.cats.filter((c) => c.visible).length ?? 0;
 
   return (
     <div>
-      {/* ================= TWILIGHT CLOUD HERO (PASSIONFROOT STYLE) ================= */}
-      <header className="twilight-hero">
-        <div className="twilight-stars" />
-        <div className="hero-clouds" />
+      {/* ================= 1. FULL-BLEED 60PX WHITE TOP GNB ================= */}
+      <header className="ga-gnb">
+        <div className="ga-gnb-left">
+          <button
+            type="button"
+            className="ga-logo-btn"
+            onClick={() => navigateTo("HOME")}
+          >
+            Git <span>Pet</span>
+          </button>
 
-        {/* Last Week Winner Ticker */}
-        {currentWinner && (
-          <div className="winner-ticker">
-            <Sparkles size={13} color="#ffe747" />
-            <span>
-              지난주 <strong>{currentWinner.rank}위 {currentWinner.rankType}</strong>{" "}
-              <strong>{currentWinner.name}</strong> — 주간 보상{" "}
-              <strong style={{ color: "#ffe747" }}>
-                +{currentWinner.prize.toLocaleString()}P
-              </strong>{" "}
-              획득!
-            </span>
-          </div>
-        )}
-
-        {/* Dual Floating Glassmorphic Navbars */}
-        <nav className="hero-nav-row">
-          <div className="glass-nav-pill">
-            <span className="brand-wordmark">
-              <span
-                style={{
-                  width: 9,
-                  height: 9,
-                  borderRadius: "50%",
-                  background: "#b26bf5",
-                  display: "inline-block",
-                }}
-              />
-              gitglow
-            </span>
+          <nav className="ga-nav-links" aria-label="주 메뉴">
             <button
-              className={`nav-tab-btn ${activeTab === "CATTERY" ? "active" : ""}`}
-              onClick={() => setActiveTab("CATTERY")}
+              type="button"
+              className={`ga-nav-item ${route === "HOME" ? "active" : ""}`}
+              onClick={() => navigateTo("HOME")}
             >
-              고양이 농장
+              홈
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "README" ? "active" : ""}`}
-              onClick={() => setActiveTab("README")}
+              type="button"
+              className={`ga-nav-item ${route === "MYPAGE" ? "active" : ""}`}
+              onClick={() => navigateTo("MYPAGE")}
             >
-              README 배지
+              마이페이지
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "SHOP" ? "active" : ""}`}
-              onClick={() => setActiveTab("SHOP")}
+              type="button"
+              className={`ga-nav-item ${route === "SHOP" ? "active" : ""}`}
+              onClick={() => navigateTo("SHOP")}
             >
-              상점
+              상점 · 경매장
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "AUCTION" ? "active" : ""}`}
-              onClick={() => setActiveTab("AUCTION")}
-            >
-              경매장
-            </button>
-            <button
-              className={`nav-tab-btn ${activeTab === "GUILD" ? "active" : ""}`}
-              onClick={() => setActiveTab("GUILD")}
+              type="button"
+              className={`ga-nav-item ${route === "GUILD" ? "active" : ""}`}
+              onClick={() => navigateTo("GUILD")}
             >
               길드
             </button>
             <button
-              className={`nav-tab-btn ${activeTab === "ARCADE" ? "active" : ""}`}
-              onClick={() => setActiveTab("ARCADE")}
-            >
-              랭킹·퀴즈
-            </button>
-          </div>
-
-          <div className="glass-nav-pill">
-            {user ? (
-              <>
-                <span
-                  style={{
-                    fontSize: 13,
-                    color: "#dab2ff",
-                    padding: "0 8px",
-                    fontWeight: 600,
-                  }}
-                >
-                  @{user.username} · {user.points.toLocaleString()}P
-                </span>
-                <button
-                  className="nav-tab-btn active"
-                  onClick={() => handleSync(undefined, 30)}
-                  disabled={syncing}
-                >
-                  커밋 +30 테스트 →
-                </button>
-              </>
-            ) : (
-              <button
-                className="nav-tab-btn active"
-                onClick={focusConnectInput}
-              >
-                고양이 입양하기 →
-              </button>
-            )}
-          </div>
-        </nav>
-
-        {/* Editorial Serif Headline & Floating Tilted Cards */}
-        <div className="hero-inner">
-          <h1 className="hero-title">
-            깃허브 커밋마다 피어나는
-            <br />
-            트와일라잇 고양이 서재
-          </h1>
-          <p className="hero-subtitle">
-            30커밋마다 새로운 픽셀 고양이가 찾아옵니다. 나만의 고양이를 합성·진화시키고,
-            움직이는 README SVG 배지와 유저 경매장·길드를 즐겨 보세요.
-          </p>
-
-          {/* 3 Tilted Paper-White Product Cards */}
-          <div className="floating-cards-deck">
-            <div className="floating-stat-card">
-              <div style={{ fontSize: 12, color: "var(--color-slate-warm)", fontWeight: 600 }}>
-                입양된 총 고양이
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-                <span style={{ fontSize: 26, fontWeight: 700 }}>
-                  {(boot?.statistics.totalAdoptedCats ?? 15).toLocaleString()}+
-                </span>
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: "var(--color-forest-green)",
-                    background: "var(--color-mint-wash)",
-                    padding: "2px 7px",
-                    borderRadius: 999,
-                  }}
-                >
-                  +100% 냥이들
-                </span>
-              </div>
-            </div>
-
-            <div className="floating-stat-card">
-              <div style={{ fontSize: 12, color: "var(--color-slate-warm)", fontWeight: 600 }}>
-                커밋 → 고양이 성장 곡선
-              </div>
-              <svg
-                width="100%"
-                height="44"
-                viewBox="0 0 180 44"
-                fill="none"
-                style={{ marginTop: 4 }}
-              >
-                <defs>
-                  <linearGradient id="mintArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#58df8c" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#dcfce7" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M4 38 L42 31 L84 24 L128 15 L176 5 L176 42 L4 42 Z"
-                  fill="url(#mintArea)"
-                />
-                <path
-                  d="M4 38 L42 31 L84 24 L128 15 L176 5"
-                  stroke="#00a63e"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-
-            <div className="floating-stat-card">
-              <div style={{ fontSize: 12, color: "var(--color-slate-warm)", fontWeight: 600 }}>
-                경매장 & 도감 품종
-              </div>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 34, marginTop: 6 }}>
-                <div style={{ width: 14, height: 32, borderRadius: 4, background: "#ee5968" }} />
-                <div style={{ width: 14, height: 26, borderRadius: 4, background: "#ff9147" }} />
-                <div style={{ width: 14, height: 22, borderRadius: 4, background: "#b26bf5" }} />
-                <div style={{ width: 14, height: 17, borderRadius: 4, background: "#4ad5e8" }} />
-                <div style={{ width: 14, height: 13, borderRadius: 4, background: "#58df8c" }} />
-                <span style={{ fontSize: 12, fontWeight: 700, marginLeft: 4 }}>
-                  {boot?.statistics.speciesCount ?? 18}종 고양이
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Lavender-Glow GitHub Sync Prompt Card */}
-          <form className="sync-prompt-box" onSubmit={(e) => handleSync(e)}>
-            <div className="sync-input-row">
-              <span className="mention-chip">
-                @{usernameInput || user?.username || "github-id"}
-              </span>
-              <input
-                ref={inputRef}
-                className="sync-input"
-                value={usernameInput}
-                onChange={(e) => setUsernameInput(e.target.value)}
-                placeholder="GitHub 아이디를 입력하면 실제 커밋을 조회해 고양이를 분양합니다..."
-              />
-              <button
-                type="submit"
-                className="circle-send-btn"
-                disabled={syncing}
-                title="GitHub 동기화 및 고양이 입양"
-              >
-                <ArrowUp size={18} />
-              </button>
-            </div>
-          </form>
-
-          {/* 3 Quick Action Pills Beneath Prompt */}
-          <div className="hero-quick-chips">
-            <button
               type="button"
-              className="quick-chip"
-              disabled={syncing}
-              onClick={() => handleSync(undefined, 30)}
+              className={`ga-nav-item ${route === "QUIZ" ? "active" : ""}`}
+              onClick={() => navigateTo("QUIZ")}
             >
-              <GitCommit size={14} /> 커밋 +30 즉시 적립 (새 고양이 부화)
+              OX 퀴즈
             </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => setActiveTab("README")}
-            >
-              <Code2 size={14} /> README 움직이는 배지 만들기
-            </button>
-            <button
-              type="button"
-              className="quick-chip lilac"
-              onClick={() => setActiveTab("AUCTION")}
-            >
-              <Sparkles size={14} /> 희귀 고양이 경매장 구경하기
-            </button>
-          </div>
+          </nav>
         </div>
 
-        {/* Peeking Sprout-Cat Mascot in Bottom-Right Clouds */}
-        <div className="peeking-mascot" aria-hidden="true">
-          <div style={{ position: "relative" }}>
-            <svg
-              width="44"
-              height="28"
-              viewBox="0 0 44 28"
-              style={{ position: "absolute", top: -10, left: 42, zIndex: 2 }}
+        <div className="ga-gnb-right">
+          {user ? (
+            <>
+              <button
+                type="button"
+                className="ga-login-btn"
+                onClick={() => navigateTo("MYPAGE")}
+              >
+                @{user.username} · {user.points.toLocaleString()}P
+              </button>
+              <button
+                type="button"
+                className="btn-coral"
+                style={{ height: 38, padding: "0 14px", fontSize: 12.5 }}
+                disabled={syncing}
+                onClick={() => handleSync(undefined, 30)}
+              >
+                <GitCommit size={13} /> +30 커밋
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="ga-login-btn"
+              onClick={goHomeAndFocusLogin}
             >
-              <ellipse
-                cx="15"
-                cy="16"
-                rx="10"
-                ry="6"
-                transform="rotate(-28 15 16)"
-                fill="#58df8c"
-              />
-              <ellipse
-                cx="29"
-                cy="16"
-                rx="10"
-                ry="6"
-                transform="rotate(28 29 16)"
-                fill="#00a63e"
-              />
-            </svg>
-            <CatAvatar type="SAKURA_MUNCHKIN" size={132} />
-          </div>
+              로그인
+            </button>
+          )}
+          <a
+            className="ga-icon-btn"
+            href="https://github.com/ruvvosa/git-glow"
+            target="_blank"
+            rel="noreferrer"
+            title="GitHub Repository"
+          >
+            <Github size={20} />
+          </a>
         </div>
       </header>
 
-      {/* ================= WARM PARCHMENT WORKSPACE ================= */}
-      <main className="main-container">
-        <div className="workspace-tabs">
-          <button
-            className={`workspace-tab ${activeTab === "CATTERY" ? "active" : ""}`}
-            onClick={() => setActiveTab("CATTERY")}
-          >
-            <Cat size={16} /> 농장 · 뽑기 · 육성 ({user?.cats.length ?? 0})
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "README" ? "active" : ""}`}
-            onClick={() => setActiveTab("README")}
-          >
-            <Code2 size={16} /> README SVG 배지 (Line / Farm)
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "SHOP" ? "active" : ""}`}
-            onClick={() => setActiveTab("SHOP")}
-          >
-            <ShoppingBag size={16} /> 포인트 상점
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "AUCTION" ? "active" : ""}`}
-            onClick={() => setActiveTab("AUCTION")}
-          >
-            <Gavel size={16} /> 유저 경매장 ({boot?.statistics.activeAuctions ?? 0})
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "GUILD" ? "active" : ""}`}
-            onClick={() => setActiveTab("GUILD")}
-          >
-            <Shield size={16} /> 고양이 길드 ({boot?.guilds.length ?? 0})
-          </button>
-          <button
-            className={`workspace-tab ${activeTab === "ARCADE" ? "active" : ""}`}
-            onClick={() => setActiveTab("ARCADE")}
-          >
-            <Trophy size={16} /> 아케이드 랭킹 & OX 퀴즈
-          </button>
-        </div>
+      {/* ================= ROUTE: HOME (EXACT GITANIMALS LANDING PLACEMENT) ================= */}
+      {route === "HOME" && (
+        <main>
+          {/* BAND 1: HERO (LEFT PET / RIGHT WORDMARK + SUBTITLE + CTA) */}
+          <section className="ga-hero-band">
+            <div className="ga-hero-inner">
+              <div className="ga-hero-pet-col">
+                <CatAvatar type="CALICO_CAT" size={300} />
+              </div>
 
-        {boot && activeTab === "CATTERY" && (
-          <CatterySection
+              <div className="ga-hero-copy-col">
+                <h1 className="ga-hero-wordmark">
+                  Git <span>Pet</span>
+                </h1>
+
+                <form
+                  className="ga-hero-sync-row"
+                  onSubmit={(e) => handleSync(e, undefined, true)}
+                >
+                  <div className="ga-hero-input-wrap">
+                    <span style={{ fontWeight: 800, color: "var(--deep-rose)" }}>
+                      @
+                    </span>
+                    <input
+                      ref={heroInputRef}
+                      value={usernameInput}
+                      onChange={(e) => setUsernameInput(e.target.value)}
+                      placeholder="GitHub 아이디 (예: ruvvosa)"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="ga-hero-cta"
+                    disabled={syncing}
+                  >
+                    {syncing
+                      ? "연동 중..."
+                      : user
+                      ? "내 식빵냥 농장 열기"
+                      : "지금 식빵냥 데려오기"}
+                  </button>
+                </form>
+
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={syncing}
+                    onClick={() => handleSync(undefined, 30, true)}
+                  >
+                    <GitCommit size={14} /> 커밋 +30 데모 체험하기
+                  </button>
+                  {user && (
+                    <button
+                      type="button"
+                      className="btn-lilac"
+                      onClick={() => {
+                        setMyPageTab("README");
+                        navigateTo("MYPAGE");
+                      }}
+                    >
+                      README 배지 복사하기 →
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* BAND 2: CENTERED ARCADE RANKING CABINET */}
+          <section className="ga-ranking-band">
+            <div className="ga-band-center">
+              <h2 className="ga-band-title">Ranking</h2>
+              <p className="ga-band-sub">
+                주간 커밋 랭킹에 따라 최대 10,000P 보상을 받을 수 있어요!
+              </p>
+
+              <div className="ga-arcade-cabinet">
+                <div className="ga-arcade-top-marquee">
+                  GITPET WEEKLY CONTRIBUTION CHAMPIONSHIP
+                </div>
+
+                <div className="ga-arcade-screen">
+                  {/* Top Centered People | Guild Toggle */}
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    <div className="gp-segmented">
+                      <button
+                        type="button"
+                        className={`gp-seg-btn ${
+                          landingRankTab === "PEOPLE" ? "active" : ""
+                        }`}
+                        onClick={() => {
+                          setLandingRankTab("PEOPLE");
+                          setRankPage(1);
+                        }}
+                      >
+                        People
+                      </button>
+                      <button
+                        type="button"
+                        className={`gp-seg-btn ${
+                          landingRankTab === "GUILD" ? "active" : ""
+                        }`}
+                        onClick={() => {
+                          setLandingRankTab("GUILD");
+                          setRankPage(1);
+                        }}
+                      >
+                        Guild
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 3-Place Podium: 2 (Left) | 1 (Center Tallest) | 3 (Right) */}
+                  <div className="ga-podium-3">
+                    {podiumSecond ? (
+                      <div className="ga-podium-slot">
+                        <span className="mention-chip">2위</span>
+                        <CatAvatar type={podiumSecond.catType} size={58} />
+                        <div style={{ fontWeight: 800, fontSize: 14 }}>
+                          {podiumSecond.name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: 800,
+                            color: "var(--deep-rose)",
+                          }}
+                        >
+                          {podiumSecond.contributions.toLocaleString()} 커밋
+                        </div>
+                      </div>
+                    ) : (
+                      <div />
+                    )}
+
+                    {podiumFirst ? (
+                      <div className="ga-podium-slot first">
+                        <span className="tier-pill tier-EVO">
+                          <Crown size={11} style={{ marginRight: 4 }} /> 1위
+                        </span>
+                        <CatAvatar type={podiumFirst.catType} size={74} />
+                        <div style={{ fontWeight: 900, fontSize: 15.5 }}>
+                          {podiumFirst.name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            fontWeight: 900,
+                            color: "var(--deep-rose)",
+                          }}
+                        >
+                          {podiumFirst.contributions.toLocaleString()} 커밋
+                        </div>
+                      </div>
+                    ) : (
+                      <div />
+                    )}
+
+                    {podiumThird ? (
+                      <div className="ga-podium-slot">
+                        <span className="mention-chip">3위</span>
+                        <CatAvatar type={podiumThird.catType} size={58} />
+                        <div style={{ fontWeight: 800, fontSize: 14 }}>
+                          {podiumThird.name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: 800,
+                            color: "var(--deep-rose)",
+                          }}
+                        >
+                          {podiumThird.contributions.toLocaleString()} 커밋
+                        </div>
+                      </div>
+                    ) : (
+                      <div />
+                    )}
+                  </div>
+
+                  {/* Ranks 4–8 Table */}
+                  <div className="ga-rank-table">
+                    {tableRanks.map((row) => (
+                      <div key={row.id} className="ga-rank-row">
+                        <strong style={{ color: "var(--ink-secondary)" }}>
+                          #{row.rank}
+                        </strong>
+                        <CatAvatar
+                          type={row.catType}
+                          size={38}
+                          animated={false}
+                        />
+                        <div style={{ fontWeight: 700 }}>{row.name}</div>
+                        <strong style={{ color: "var(--deep-rose)" }}>
+                          {row.contributions.toLocaleString()}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Numeric Pagination */}
+                  {activeRanks.length > 8 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "center",
+                        gap: 6,
+                        marginTop: 14,
+                      }}
+                    >
+                      {[1, 2].map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          className={
+                            rankPage === p ? "btn-coral" : "btn-outline"
+                          }
+                          style={{ padding: "4px 11px", fontSize: 12 }}
+                          onClick={() => setRankPage(p)}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Arcade Deck: Joystick Left + 3 Colored Buttons Right */}
+                <div className="ga-arcade-deck">
+                  <div className="ga-joystick">
+                    <div className="ga-joystick-ball" />
+                    <span
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        color: "#ffffff",
+                      }}
+                    >
+                      SELECT · PEOPLE / GUILD
+                    </span>
+                  </div>
+                  <div className="ga-deck-buttons">
+                    <span
+                      className="ga-deck-dot"
+                      style={{ background: "#FBB489" }}
+                    />
+                    <span
+                      className="ga-deck-dot"
+                      style={{ background: "#FFBFC0" }}
+                    />
+                    <span
+                      className="ga-deck-dot"
+                      style={{ background: "#FFFFFF" }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* BAND 3: 18+ AVAILABLE PETS (3-COL STATS + 3X3 GRID CAROUSEL) */}
+          <section className="ga-pets-band">
+            <div className="ga-band-center">
+              <h2 className="ga-band-title">18+ Available Pets</h2>
+              <p className="ga-band-sub">
+                각기 다른 무늬와 개성을 가진 18종 손그림 모찌 식빵냥 도감
+              </p>
+
+              {/* Centered 3-Column Metrics Card */}
+              <div className="ga-stats-3bar">
+                <div>
+                  <div className="ga-stat-num">
+                    {((boot?.statistics.userCount ?? 4) + 120).toLocaleString()}+
+                  </div>
+                  <div className="ga-stat-caption">활동 중인 집사</div>
+                </div>
+                <div>
+                  <div className="ga-stat-num">
+                    {(
+                      (boot?.statistics.totalAdoptedCats ?? 18) + 840
+                    ).toLocaleString()}
+                    +
+                  </div>
+                  <div className="ga-stat-caption">입양된 총 식빵냥</div>
+                </div>
+                <div>
+                  <div className="ga-stat-num">
+                    {(boot?.statistics.activeAuctions ?? 4).toLocaleString()}+
+                  </div>
+                  <div className="ga-stat-caption">경매장 등록 매물</div>
+                </div>
+              </div>
+
+              {/* 3x3 Grid Carousel with Left/Right Circular Arrows */}
+              <div className="ga-carousel-wrap">
+                <button
+                  type="button"
+                  className="ga-carousel-arrow"
+                  aria-label="이전 페이지"
+                  onClick={() =>
+                    setPetSlide((s) => (s - 1 + totalSlides) % totalSlides)
+                  }
+                >
+                  <ChevronLeft size={20} />
+                </button>
+
+                <div className="ga-pets-3x3">
+                  {slidePets.map((sp) => (
+                    <div key={sp.type} className="ga-pet-showcase-card">
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "flex-end",
+                        }}
+                      >
+                        <TierBadge dropRate={sp.dropRate} grade={sp.grade} />
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "center",
+                          alignItems: "center",
+                          padding: "8px 0",
+                        }}
+                      >
+                        <CatAvatar type={sp.type} size={108} />
+                      </div>
+
+                      <div className="ga-pet-rate-bar">
+                        <span>{sp.nameKo}</span>
+                        <span style={{ color: "var(--deep-rose)" }}>
+                          {sp.dropRate}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="ga-carousel-arrow"
+                  aria-label="다음 페이지"
+                  onClick={() => setPetSlide((s) => (s + 1) % totalSlides)}
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </div>
+
+              <div style={{ marginTop: 32 }}>
+                <button
+                  type="button"
+                  className="ga-hero-cta"
+                  onClick={() => navigateTo("MYPAGE")}
+                >
+                  내 농장 & 전체 도감 보기 ({petSlide + 1}/{totalSlides})
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* BAND 4: TWO WAYS TO HAVE PETS (2 EQUAL TALL CARDS SIDE-BY-SIDE) */}
+          <section className="ga-twoways-band">
+            <div className="ga-band-center">
+              <h2 className="ga-band-title">Two Ways to Have Pets</h2>
+              <p className="ga-band-sub">
+                커밋 보상과 포인트 상점 두 가지 방법으로 식빵냥을 모을 수 있어요
+              </p>
+
+              <div className="ga-twoways-grid">
+                {/* Left Card: [1] Contributions 30 times */}
+                <div className="ga-way-card way-commit">
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 13.5,
+                        fontWeight: 800,
+                        opacity: 0.9,
+                        marginBottom: 6,
+                      }}
+                    >
+                      [1] Contributions 30 times
+                    </div>
+                    <h3 style={{ fontSize: 26, color: "#ffffff" }}>
+                      커밋 30번마다 새 식빵냥 부화
+                    </h3>
+                    <p
+                      style={{
+                        marginTop: 8,
+                        fontSize: 14.5,
+                        opacity: 0.94,
+                        fontWeight: 600,
+                      }}
+                    >
+                      열심히 코드를 푸시해 30커밋을 채울 때마다 랜덤 확률로 새 아기 식빵냥과 포인트가 찾아옵니다.
+                    </p>
+                  </div>
+
+                  <div className="ga-grass-mock">
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                      }}
+                    >
+                      <span>GitHub Contributions</span>
+                      <span className="tier-pill tier-EVO">New Pet +1</span>
+                    </div>
+                    <div className="ga-grass-cells">
+                      {GRASS_LEVELS.map((lv, idx) => (
+                        <div
+                          key={idx}
+                          className="ga-grass-cell"
+                          style={{ background: GRASS_FILLS[lv] }}
+                        />
+                      ))}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        background: "var(--bg-hero-blush)",
+                        padding: "10px 14px",
+                        borderRadius: 12,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <CatAvatar type="SAKURA_MUNCHKIN" size={48} />
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: 13.5 }}>
+                            봄꽃 먼치킨냥 도착!
+                          </div>
+                          <div style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>
+                            30 Commits Milestone
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-coral"
+                        style={{ padding: "6px 12px", fontSize: 12 }}
+                        onClick={() => handleSync(undefined, 30, true)}
+                      >
+                        +30 체험
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Card: [2] Purchase Pets */}
+                <div className="ga-way-card way-shop">
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 13.5,
+                        fontWeight: 800,
+                        color: "var(--ink-secondary)",
+                        marginBottom: 6,
+                      }}
+                    >
+                      [2] Purchase Pets
+                    </div>
+                    <h3 style={{ fontSize: 26 }}>
+                      상점 뽑기 & 경매장에서 입양
+                    </h3>
+                    <p
+                      style={{
+                        marginTop: 8,
+                        fontSize: 14.5,
+                        color: "var(--ink-secondary)",
+                        fontWeight: 600,
+                      }}
+                    >
+                      적립한 커밋 포인트로 가챠 캡슐을 열거나, 유저 경매장에서 다른 집사의 고레벨 식빵냥을 바로 데려오세요.
+                    </p>
+                  </div>
+
+                  <div className="ga-price-stack">
+                    {[
+                      {
+                        type: "CHEESE_CAT",
+                        name: "치즈 태비냥 (데일리 입양)",
+                        price: "500 P",
+                      },
+                      {
+                        type: "RUSSIAN_BLUE_TS",
+                        name: "러시안블루 TS냥 (희귀 캡슐)",
+                        price: "1,500 P",
+                      },
+                      {
+                        type: "NEBULA_SPACE_CAT",
+                        name: "우주 헬멧냥 (5연속 확정팩)",
+                        price: "2,200 P",
+                      },
+                    ].map((row) => (
+                      <div key={row.type} className="ga-price-item">
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 10,
+                          }}
+                        >
+                          <CatAvatar type={row.type} size={46} animated={false} />
+                          <span style={{ fontWeight: 800, fontSize: 13.5 }}>
+                            {row.name}
+                          </span>
+                        </div>
+                        <span
+                          style={{
+                            fontWeight: 900,
+                            fontSize: 13.5,
+                            color: "var(--deep-rose)",
+                          }}
+                        >
+                          {row.price}
+                        </span>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      className="btn-coral"
+                      style={{ marginTop: 4, width: "100%" }}
+                      onClick={() => navigateTo("SHOP")}
+                    >
+                      상점 · 경매장 바로가기 →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* BAND 5: CENTERED BOTTOM CTA BANNER */}
+          <section className="ga-bottom-cta-band">
+            <div className="ga-band-center" style={{ gap: 22 }}>
+              <CatAvatar type="CHEESE_CAT" size={140} />
+              <h2 className="ga-band-title" style={{ maxWidth: 560 }}>
+                18종의 다양한 손그림 식빵냥을 입양하고
+                <br />내 GitHub README에서 키워보세요
+              </h2>
+              <button
+                type="button"
+                className="ga-hero-cta"
+                onClick={() =>
+                  user ? navigateTo("MYPAGE") : goHomeAndFocusLogin()
+                }
+              >
+                Get a Pet · 식빵냥 키우기
+              </button>
+            </div>
+          </section>
+        </main>
+      )}
+
+      {/* ================= ROUTE: MYPAGE (LEFT PROFILE RAIL + RIGHT CONTENT) ================= */}
+      {route === "MYPAGE" && boot && (
+        <div className="ga-subpage-wrap">
+          <div className="ga-mypage-layout">
+            {/* Left Sidebar Rail (GitAnimals /mypage style) */}
+            <aside className="ga-profile-rail">
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div className="gp-avatar-stage" style={{ width: 58, height: 58 }}>
+                  <CatAvatar
+                    type={user?.cats[0]?.type ?? "CALICO_CAT"}
+                    size={48}
+                  />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 16 }}>
+                    {user ? `@${user.username}` : "비로그인 집사"}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: "var(--deep-rose)",
+                    }}
+                  >
+                    {(user?.points ?? 0).toLocaleString()} P
+                  </div>
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e) => handleSync(e)}
+                style={{ display: "flex", gap: 6 }}
+              >
+                <input
+                  className="pf-input"
+                  style={{ flex: 1, minWidth: 0, padding: "7px 10px", fontSize: 12.5 }}
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  placeholder="GitHub 아이디"
+                />
+                <button
+                  type="submit"
+                  className="btn-coral"
+                  style={{ padding: "7px 12px", fontSize: 12 }}
+                  disabled={syncing}
+                >
+                  동기화
+                </button>
+              </form>
+
+              <div
+                style={{
+                  background: "var(--bg-hero-blush)",
+                  borderRadius: 12,
+                  padding: "10px 12px",
+                  fontSize: 12,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontWeight: 700,
+                  }}
+                >
+                  <span>다음 부화</span>
+                  <strong style={{ color: "var(--deep-rose)" }}>
+                    {nextPetProgress}/30 커밋
+                  </strong>
+                </div>
+                <div className="gp-progress-track">
+                  <div
+                    className="gp-progress-fill"
+                    style={{ width: `${nextPetPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="ga-rail-nav">
+                <button
+                  type="button"
+                  className={`ga-rail-btn ${
+                    myPageTab === "FARM" ? "active" : ""
+                  }`}
+                  onClick={() => setMyPageTab("FARM")}
+                >
+                  <span>내 농장 · 고양이 관리</span>
+                  <span>{user?.cats.length ?? 0}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`ga-rail-btn ${
+                    myPageTab === "README" ? "active" : ""
+                  }`}
+                  onClick={() => setMyPageTab("README")}
+                >
+                  <span>README 배지 설정</span>
+                  <span>SVG</span>
+                </button>
+                <button
+                  type="button"
+                  className="ga-rail-btn"
+                  onClick={() => navigateTo("SHOP")}
+                >
+                  <span>상점 · 경매장 이동</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </aside>
+
+            {/* Right Main Panel */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              {myPageTab === "FARM" ? (
+                <>
+                  <div className="gp-card">
+                    <div className="gp-section-head">
+                      <div>
+                        <h2 style={{ fontSize: 20 }}>내 식빵냥 농장 미리보기</h2>
+                        <p className="gp-section-sub">
+                          산책 배치 중 {visibleCount}/30마리 · 누적{" "}
+                          {(user?.contributions ?? 0).toLocaleString()} 커밋
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-lilac"
+                        onClick={() => setMyPageTab("README")}
+                      >
+                        README 임베드 코드 복사 →
+                      </button>
+                    </div>
+                    <div
+                      style={{
+                        borderRadius: 16,
+                        overflow: "hidden",
+                        border: "1px solid var(--border-subtle)",
+                      }}
+                    >
+                      <img
+                        src={`/api/render/farm/${encodeURIComponent(
+                          user?.username ?? "nyan-architect"
+                        )}?v=${farmCacheBust}`}
+                        alt="GitPet Sanctuary"
+                        style={{ width: "100%", height: "auto", display: "block" }}
+                      />
+                    </div>
+                  </div>
+
+                  <CatterySection
+                    user={user}
+                    catalogCats={boot.catalog.cats}
+                    onUserUpdated={handleUserUpdated}
+                    onRequireAuth={goHomeAndFocusLogin}
+                  />
+                </>
+              ) : (
+                <ReadmeStudioSection
+                  user={user}
+                  backgrounds={boot.catalog.backgrounds}
+                  farmCacheBust={farmCacheBust}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ROUTE: SHOP & AUCTION ================= */}
+      {route === "SHOP" && boot && (
+        <div className="ga-subpage-wrap">
+          <MarketGuildSection
+            mode="MARKET"
             user={user}
             catalogCats={boot.catalog.cats}
-            onUserUpdated={handleUserUpdated}
-            onRequireAuth={focusConnectInput}
-            farmCacheBust={farmCacheBust}
-          />
-        )}
-
-        {boot && activeTab === "README" && (
-          <ReadmeStudioSection
-            user={user}
             backgrounds={boot.catalog.backgrounds}
-            farmCacheBust={farmCacheBust}
+            shopItems={boot.catalog.shopItems}
+            initialAuctions={boot.auctions}
+            guilds={boot.guilds}
+            onUserUpdated={handleUserUpdated}
+            onGuildsUpdated={(nextGuilds: CatGuild[]) =>
+              setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
+            }
+            onRequireAuth={goHomeAndFocusLogin}
           />
-        )}
+        </div>
+      )}
 
-        {boot &&
-          (activeTab === "SHOP" ||
-            activeTab === "AUCTION" ||
-            activeTab === "GUILD") && (
-            <MarketGuildSection
-              subTab={activeTab}
-              user={user}
-              catalogCats={boot.catalog.cats}
-              backgrounds={boot.catalog.backgrounds}
-              shopItems={boot.catalog.shopItems}
-              initialAuctions={boot.auctions}
-              guilds={boot.guilds}
-              onUserUpdated={handleUserUpdated}
-              onGuildsUpdated={(nextGuilds: CatGuild[]) =>
-                setBoot((prev) =>
-                  prev ? { ...prev, guilds: nextGuilds } : prev
-                )
-              }
-              onRequireAuth={focusConnectInput}
-            />
-          )}
+      {/* ================= ROUTE: GUILD ================= */}
+      {route === "GUILD" && boot && (
+        <div className="ga-subpage-wrap">
+          <MarketGuildSection
+            mode="GUILD"
+            user={user}
+            catalogCats={boot.catalog.cats}
+            backgrounds={boot.catalog.backgrounds}
+            shopItems={boot.catalog.shopItems}
+            initialAuctions={boot.auctions}
+            guilds={boot.guilds}
+            onUserUpdated={handleUserUpdated}
+            onGuildsUpdated={(nextGuilds: CatGuild[]) =>
+              setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
+            }
+            onRequireAuth={goHomeAndFocusLogin}
+          />
+        </div>
+      )}
 
-        {boot && activeTab === "ARCADE" && (
+      {/* ================= ROUTE: OX QUIZ & RANKING ================= */}
+      {route === "QUIZ" && boot && (
+        <div className="ga-subpage-wrap">
           <ArcadeRankQuizSection
             user={user}
+            catalogCats={boot.catalog.cats}
+            backgrounds={boot.catalog.backgrounds}
+            shopItems={boot.catalog.shopItems}
+            auctions={boot.auctions}
+            guilds={boot.guilds}
             rankingsUser={boot.rankingsUser}
             rankingsGuild={boot.rankingsGuild}
             quizzes={boot.catalog.quizzes}
             onUserUpdated={handleUserUpdated}
-            onRequireAuth={focusConnectInput}
+            onGuildsUpdated={(nextGuilds: CatGuild[]) =>
+              setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
+            }
+            onRequireAuth={goHomeAndFocusLogin}
           />
-        )}
-      </main>
+        </div>
+      )}
+
+      {/* ================= 6. GITANIMALS-STYLE 2-ROW DARK FOOTER ================= */}
+      <footer className="ga-footer-band">
+        <div className="ga-footer-inner">
+          <div className="ga-footer-row">
+            <div className="ga-footer-label">Workspace</div>
+            <div className="ga-footer-cards-4">
+              <button
+                type="button"
+                className="ga-footer-mini-card"
+                onClick={() => {
+                  setMyPageTab("FARM");
+                  navigateTo("MYPAGE");
+                }}
+              >
+                <strong>마이페이지</strong>
+                <span style={{ fontSize: 12, opacity: 0.72 }}>
+                  농장 · 합성 · 진화
+                </span>
+              </button>
+              <button
+                type="button"
+                className="ga-footer-mini-card"
+                onClick={() => {
+                  setMyPageTab("README");
+                  navigateTo("MYPAGE");
+                }}
+              >
+                <strong>README 배지</strong>
+                <span style={{ fontSize: 12, opacity: 0.72 }}>
+                  Farm / Line SVG
+                </span>
+              </button>
+              <button
+                type="button"
+                className="ga-footer-mini-card"
+                onClick={() => navigateTo("SHOP")}
+              >
+                <strong>상점 · 경매장</strong>
+                <span style={{ fontSize: 12, opacity: 0.72 }}>
+                  입양 · 배경 · 거래
+                </span>
+              </button>
+              <button
+                type="button"
+                className="ga-footer-mini-card"
+                onClick={() => navigateTo("GUILD")}
+              >
+                <strong>길드 · 퀴즈</strong>
+                <span style={{ fontSize: 12, opacity: 0.72 }}>
+                  길드 타워 · OX 보상
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       {toast && (
         <div className="toast-banner">
-          <Sparkles size={16} color="#ffe747" />
+          <Sparkles size={15} color="#FBB489" />
           <span>{toast}</span>
         </div>
       )}

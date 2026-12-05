@@ -518,14 +518,14 @@ export interface FarmBackground {
 export const FARM_BACKGROUNDS: FarmBackground[] = [
   {
     id: "TWILIGHT_CLOUD",
-    nameKo: "트와일라잇 구름 서재",
-    description: "보랏빛에서 산호빛으로 물드는 석양 구름과 별빛 기본 테마",
+    nameKo: "피치 구름 캣라운지",
+    description: "따스한 복숭아빛 구름과 말랑 매트가 깔린 기본 놀이터",
     price: 0,
-    skyTop: "#190922",
-    skyBottom: "#532169",
-    groundFill: "#f29d8f",
-    accentCloud: "#b26bf5",
-    textColor: "#f8f7f2",
+    skyTop: "#FFF7F4",
+    skyBottom: "#FFEAE3",
+    groundFill: "#FCD8CB",
+    accentCloud: "#FF878B",
+    textColor: "#2D1F21",
   },
   {
     id: "PARCHMENT_LIBRARY",
@@ -591,21 +591,21 @@ export const SHOP_ITEMS: ShopItem[] = [
     nameKo: "유기농 캣닢 츄르 (+2 Lv)",
     description: "선택한 고양이의 레벨을 즉시 +2 올려줍니다.",
     price: 350,
-    badgeColor: "#58df8c",
+    badgeColor: "#FBB489",
   },
   {
     id: "ROYAL_SALMON_FEAST",
     nameKo: "특선 연어 정식 (+5 Lv)",
     description: "선택한 고양이의 레벨을 단숨에 +5 올려 진화에 가까워집니다.",
     price: 750,
-    badgeColor: "#ff9147",
+    badgeColor: "#FF878B",
   },
   {
     id: "PRISM_YARN_CAPSULE",
     nameKo: "프리즘 털실 캡슐 (희귀 A+ 이상 확정)",
     description: "A+, S+, 또는 전설 EX 등급 고양이를 100% 확정 입양합니다!",
     price: 1500,
-    badgeColor: "#b26bf5",
+    badgeColor: "#C45259",
   },
 ];
 

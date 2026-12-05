@@ -1,9 +1,9 @@
 {
-  "name": "git-glow",
+  "name": "git-pet",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "GitGlow — Raise pixel cats from GitHub commits, render animated README SVG badges, and trade in the cat auction house.",
+  "description": "GitPet — Raise hand-drawn mochi loaf cats from GitHub commits, render animated README SVG badges, and trade in the cat auction house.",
   "scripts": {
     "dev": "tsx server/index.ts",
     "build": "vite build",
