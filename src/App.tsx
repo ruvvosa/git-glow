@@ -524,12 +524,12 @@ export function App() {
             </div>
           </section>
 
-          {/* BAND 3: 18+ AVAILABLE PETS (3-COL STATS + 3X3 GRID CAROUSEL) */}
+          {/* BAND 3: CATALOG PETS (3-COL STATS + 3X3 GRID CAROUSEL) */}
           <section className="ga-pets-band">
             <div className="ga-band-center">
-              <h2 className="ga-band-title">18+ Available Pets</h2>
+              <h2 className="ga-band-title">{catalogCats.length || 27}+ Available Pets</h2>
               <p className="ga-band-sub">
-                각기 다른 무늬와 개성을 가진 18종 손그림 모찌 식빵냥 도감
+                각기 다른 무늬와 개성을 가진 {catalogCats.length || 27}종 손그림 모찌 식빵냥 도감
               </p>
 
               <div className="ga-stats-3bar">
@@ -806,7 +806,7 @@ export function App() {
             <div className="ga-band-center" style={{ gap: 22 }}>
               <CatAvatar type="CHEESE_CAT" size={140} />
               <h2 className="ga-band-title" style={{ maxWidth: 560 }}>
-                18종의 다양한 손그림 식빵냥을 입양하고
+                {catalogCats.length || 27}종의 다양한 손그림 식빵냥을 입양하고
                 <br />내 GitHub README에서 키워보세요
               </h2>
               <button

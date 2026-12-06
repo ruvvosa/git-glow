@@ -69,8 +69,9 @@ describe("GitHub username validation", () => {
 });
 
 describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
-  it("contains only cat species across all GitAnimals tier brackets", () => {
-    expect(CAT_CATALOG.length).toBeGreaterThanOrEqual(16);
+  it("contains only cat species across all GitAnimals tier brackets with unique SVG sprites", async () => {
+    const { renderStandaloneCatSvg } = await import("../shared/catSvg.js");
+    expect(CAT_CATALOG.length).toBeGreaterThanOrEqual(27);
     const tiers = new Set(
       CAT_CATALOG.map((c) => computeCatTier(c.dropRate, c.grade))
     );
@@ -79,6 +80,11 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     expect(tiers.has("S_PLUS")).toBe(true);
     expect(tiers.has("EX")).toBe(true);
     expect(tiers.has("EVOLUTION")).toBe(true);
+
+    const renderedSvgs = new Set(
+      CAT_CATALOG.map((c) => renderStandaloneCatSvg(c.type, 100))
+    );
+    expect(renderedSvgs.size).toBe(CAT_CATALOG.length);
   });
 
   it("syncs a GitHub user, grants starter/30-commit cats, and pulls 5x gacha with A+ guarantee", async () => {

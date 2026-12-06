@@ -124,11 +124,13 @@ const CARD_THEMES_BY_ACCENT: Record<string, CardColorTheme> = {
 
 function pickCardTheme(catType: string, tier: CatTier): CardColorTheme {
   if (tier === "EX" || tier === "EVOLUTION") {
+    if (catType === "SAKURA_EMPRESS_CAT") return CARD_THEMES_BY_ACCENT.holoSakura;
     return catType === "CYBER_NEON_CAT" || catType === "STARLIGHT_SPHYNX"
       ? CARD_THEMES_BY_ACCENT.holoSapphire
       : CARD_THEMES_BY_ACCENT.holoSunsetGold;
   }
   if (tier === "S_PLUS") {
+    if (catType === "AURORA_ANGEL_CAT") return CARD_THEMES_BY_ACCENT.holoSapphire;
     return catType === "ROYAL_PERSIAN_KING"
       ? CARD_THEMES_BY_ACCENT.holoSunsetGold
       : CARD_THEMES_BY_ACCENT.holoNebula;
@@ -136,14 +138,17 @@ function pickCardTheme(catType: string, tier: CatTier): CardColorTheme {
   if (tier === "A_PLUS") {
     switch (catType) {
       case "SAKURA_MUNCHKIN":
+      case "STRAWBERRY_MILK_CAT":
         return CARD_THEMES_BY_ACCENT.holoSakura;
       case "RUSSIAN_BLUE_TS":
       case "ODD_EYE_WHITE":
+      case "DOCKER_WHALE_CAT":
         return CARD_THEMES_BY_ACCENT.holoSapphire;
       case "BLACK_WITCH_CAT":
         return CARD_THEMES_BY_ACCENT.holoNebula;
       case "BENGAL_RUST":
       case "SCOTTISH_PYTHON":
+      case "COFFEE_ESPRESSO_CAT":
       default:
         return CARD_THEMES_BY_ACCENT.holoSunsetGold;
     }
@@ -154,11 +159,14 @@ function pickCardTheme(catType: string, tier: CatTier): CardColorTheme {
     case "CREAM_LOAF_CAT":
       return CARD_THEMES_BY_ACCENT.butterYellow;
     case "CALICO_CAT":
+    case "COW_OREO_CAT":
       return CARD_THEMES_BY_ACCENT.blushPink;
     case "SIAMESE_CAT":
       return CARD_THEMES_BY_ACCENT.skyBlue;
     case "MACKEREL_CAT":
+    case "MATCHA_CREAM_CAT":
       return CARD_THEMES_BY_ACCENT.freshMint;
+    case "CHOCO_BROWNIE_CAT":
     case "TUXEDO_CAT":
     default:
       return CARD_THEMES_BY_ACCENT.peachApricot;
