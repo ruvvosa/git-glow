@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Copy, Check, Code2, FileCode } from "lucide-react";
 import { CAT_BY_TYPE, FarmBackground } from "../../shared/cats";
-import { UserProfile } from "../types";
+import { renderFarmModeSvg, renderLineModeSvg } from "../../shared/catSvg";
+import { UserProfile, toSvgDataUri } from "../types";
 
 interface Props {
   user: UserProfile | null;
@@ -25,6 +26,12 @@ export function ReadmeStudioSection({
   );
   const [copiedKey, setCopiedKey] = useState<string>("");
 
+  useEffect(() => {
+    if (user?.equippedBackground) {
+      setPreviewTheme(user.equippedBackground);
+    }
+  }, [user?.equippedBackground]);
+
   const origin =
     typeof window !== "undefined"
       ? window.location.origin
@@ -38,15 +45,54 @@ export function ReadmeStudioSection({
   if (selectedPetId) {
     lineQuery.set("petId", selectedPetId);
   }
+  if (user?.renderToken) {
+    lineQuery.set("s", user.renderToken);
+  }
+
+  const farmQuery = new URLSearchParams({
+    theme: previewTheme,
+  });
+  if (user?.renderToken) {
+    farmQuery.set("s", user.renderToken);
+  }
 
   const relativeUrl =
     mode === "LINE"
       ? `/api/render/line/${encodeURIComponent(activeUsername)}?${lineQuery.toString()}`
-      : `/api/render/farm/${encodeURIComponent(activeUsername)}?theme=${encodeURIComponent(
-          previewTheme
-        )}`;
+      : `/api/render/farm/${encodeURIComponent(activeUsername)}?${farmQuery.toString()}`;
 
   const fullBadgeUrl = `${origin}${relativeUrl}`;
+
+  const livePreviewSrc = (() => {
+    if (!user) {
+      return `${relativeUrl}&cb=${farmCacheBust}`;
+    }
+    if (mode === "LINE") {
+      const selectedCat =
+        user.cats.find((c) => c.id === selectedPetId) ??
+        user.cats.find((c) => c.visible) ??
+        user.cats[0];
+      if (!selectedCat) return `${relativeUrl}&cb=${farmCacheBust}`;
+      return toSvgDataUri(
+        renderLineModeSvg({
+          username: user.username,
+          cat: selectedCat,
+          width: lineWidth,
+          height: lineHeight,
+          showLabel,
+        })
+      );
+    }
+    return toSvgDataUri(
+      renderFarmModeSvg({
+        username: user.username,
+        contributions: user.contributions,
+        points: user.points,
+        backgroundId: previewTheme,
+        cats: user.cats,
+      })
+    );
+  })();
 
   const htmlSnippet =
     mode === "LINE"
@@ -203,7 +249,7 @@ export function ReadmeStudioSection({
         }}
       >
         <img
-          src={`${relativeUrl}&cb=${farmCacheBust}`}
+          src={livePreviewSrc}
           alt="Live GitCat README SVG Preview"
           style={{ maxWidth: "100%", height: "auto", display: "block" }}
         />

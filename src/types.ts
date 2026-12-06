@@ -9,6 +9,7 @@ import { OwnedCatView } from "../shared/catSvg";
 export interface UserProfile {
   username: string;
   revision?: number;
+  renderToken?: string;
   avatarUrl: string;
   bio: string;
   contributions: number;
@@ -99,6 +100,10 @@ export interface BootstrapPayload {
   user: UserProfile | null;
   authenticated?: boolean;
   oauthConfigured?: boolean;
+}
+
+export function toSvgDataUri(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 export async function apiFetch<T>(

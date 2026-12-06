@@ -9,12 +9,14 @@ import {
   LogOut,
 } from "lucide-react";
 import { CatSpecies } from "../shared/cats";
+import { renderFarmModeSvg } from "../shared/catSvg";
 import {
   BootstrapPayload,
   CatGuild,
   RankEntry,
   UserProfile,
   apiFetch,
+  toSvgDataUri,
 } from "./types";
 import { CatAvatar, TierBadge } from "./components/CatAvatar";
 import { GitHubLoginMorphButton } from "./components/GitHubLoginMorphButton";
@@ -970,9 +972,19 @@ export function App() {
                       }}
                     >
                       <img
-                        src={`/api/render/farm/${encodeURIComponent(
-                          user?.username ?? "nyan-architect"
-                        )}?v=${farmCacheBust}`}
+                        src={
+                          user
+                            ? toSvgDataUri(
+                                renderFarmModeSvg({
+                                  username: user.username,
+                                  contributions: user.contributions,
+                                  points: user.points,
+                                  backgroundId: user.equippedBackground,
+                                  cats: user.cats,
+                                })
+                              )
+                            : `/api/render/farm/nyan-architect?v=${farmCacheBust}`
+                        }
                         alt="GitCat Sanctuary"
                         style={{ width: "100%", height: "auto", display: "block" }}
                       />

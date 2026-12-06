@@ -129,15 +129,19 @@ interface CompactProfilePayload {
   cats: CompactCatTuple[];
 }
 
-function packProfile(user: UserProfile, maxCats: number): string {
+function packProfile(
+  user: UserProfile,
+  maxCats: number,
+  minimalText = false
+): string {
   const selectedCats =
     user.cats.length <= maxCats ? user.cats : user.cats.slice(0, maxCats);
   const compact: CompactProfilePayload = {
     v: 1,
     u: user.username,
     r: user.revision ?? 1,
-    a: user.avatarUrl,
-    b: user.bio,
+    a: minimalText ? "" : user.avatarUrl,
+    b: minimalText ? "" : user.bio,
     c: user.contributions,
     w: user.weeklyContributions,
     m: user.claimedMilestones,
@@ -148,7 +152,7 @@ function packProfile(user: UserProfile, maxCats: number): string {
     pr: user.prismRewardClaimed ? 1 : 0,
     jg: user.joinedGuildId,
     gc: user.guildCatId,
-    ts: user.lastSyncedAt,
+    ts: minimalText ? "" : user.lastSyncedAt,
     cats: selectedCats.map((cat) => [
       cat.id,
       TYPE_TO_INDEX[cat.type] ?? cat.type,
@@ -167,13 +171,121 @@ function packProfile(user: UserProfile, maxCats: number): string {
 }
 
 export function encodeProfileSnapshot(user: UserProfile): string | null {
-  for (const limit of [user.cats.length, 100, 60, 35]) {
-    const token = packProfile(user, limit);
+  const attempts: Array<[number, boolean]> = [
+    [user.cats.length, false],
+    [120, false],
+    [80, true],
+    [50, true],
+    [30, true],
+  ];
+  for (const [limit, minimalText] of attempts) {
+    const token = packProfile(user, limit, minimalText);
     if (token.length <= 3600) {
       return token;
     }
   }
   return null;
+}
+
+type CompactRenderCatTuple = [string, number | string, number, number, number];
+
+interface CompactRenderPayload {
+  v: 1;
+  u: string;
+  r: number;
+  c: number;
+  eb: string;
+  cats: CompactRenderCatTuple[];
+}
+
+export function encodeRenderSnapshot(user: UserProfile): string | null {
+  const visibleFirst = [
+    ...user.cats.filter((c) => c.visible),
+    ...user.cats.filter((c) => !c.visible),
+  ];
+  for (const limit of [Math.min(visibleFirst.length, 32), 20, 12]) {
+    const compact: CompactRenderPayload = {
+      v: 1,
+      u: user.username,
+      r: user.revision ?? 1,
+      c: user.contributions,
+      eb: user.equippedBackground,
+      cats: visibleFirst.slice(0, limit).map((cat) => [
+        cat.id,
+        TYPE_TO_INDEX[cat.type] ?? cat.type,
+        cat.level,
+        cat.visible ? 1 : 0,
+        GRADE_TO_CODE[cat.grade] ?? 0,
+      ]),
+    };
+    const compressed = zlib.deflateRawSync(
+      Buffer.from(JSON.stringify(compact), "utf-8")
+    );
+    const encoded = base64UrlEncode(compressed);
+    const sig = signHmac(encoded);
+    const token = `${encoded}.${sig}`;
+    if (token.length <= 1600) {
+      return token;
+    }
+  }
+  return null;
+}
+
+export function decodeRenderSnapshot(
+  token: string | undefined
+): UserProfile | null {
+  const compressed = verifySignedBlob(token);
+  if (!compressed) return null;
+  try {
+    const inflated = zlib.inflateRawSync(compressed, {
+      maxOutputLength: 131072,
+    });
+    const d = JSON.parse(inflated.toString("utf-8")) as CompactRenderPayload;
+    if (!d || d.v !== 1 || typeof d.u !== "string" || !Array.isArray(d.cats)) {
+      return null;
+    }
+    const now = new Date().toISOString();
+    const cats: OwnedCatView[] = d.cats.map((tuple) => {
+      const [id, typeRef, level, vis, gradeCode] = tuple;
+      const resolvedType =
+        typeof typeRef === "number"
+          ? CAT_CATALOG[typeRef]?.type ?? "CHEESE_CAT"
+          : String(typeRef);
+      const sp = CAT_BY_TYPE[resolvedType] ?? CAT_CATALOG[0];
+      const grade = CODE_TO_GRADE[gradeCode] ?? sp.grade;
+      return {
+        id: String(id),
+        type: sp.type,
+        level: Math.max(1, Number(level) || 1),
+        exp: 0,
+        visible: vis === 1,
+        dropRate: sp.dropRate,
+        grade,
+        acquiredAt: now,
+      };
+    });
+
+    return {
+      username: d.u,
+      revision: Number(d.r) || 1,
+      avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(d.u)}`,
+      bio: "GitCat 고양이 집사",
+      contributions: Number(d.c) || 0,
+      weeklyContributions: 0,
+      claimedMilestones: 0,
+      points: 0,
+      equippedBackground: d.eb || "TWILIGHT_CLOUD",
+      ownedBackgrounds: [d.eb || "TWILIGHT_CLOUD"],
+      cats,
+      solvedQuizIds: [],
+      prismRewardClaimed: false,
+      joinedGuildId: null,
+      guildCatId: null,
+      lastSyncedAt: now,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function decodeProfileSnapshot(

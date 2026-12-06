@@ -10,7 +10,9 @@ import {
   SESSION_COOKIE_NAME,
   createSessionToken,
   decodeProfileSnapshot,
+  decodeRenderSnapshot,
   encodeProfileSnapshot,
+  encodeRenderSnapshot,
   getRequestOrigin,
   isHttpsRequest,
   isOAuthConfigured,
@@ -60,6 +62,21 @@ export function createApp(store: GitGlowStore, distDir?: string) {
               secure: isHttpsRequest(req),
             });
           }
+        }
+      }
+      if (
+        body &&
+        typeof body === "object" &&
+        "user" in body &&
+        (body as { user?: { username?: string } | null }).user?.username
+      ) {
+        const typedBody = body as { user: import("./store.js").UserProfile };
+        const rt = encodeRenderSnapshot(typedBody.user);
+        if (rt) {
+          return origJson({
+            ...typedBody,
+            user: { ...typedBody.user, renderToken: rt },
+          });
         }
       }
       return origJson(body);
@@ -218,9 +235,14 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   app.post("/api/auth/logout", (req, res) => {
+    const secure = isHttpsRequest(req);
     setCookieHeader(res, SESSION_COOKIE_NAME, "", {
       maxAge: 0,
-      secure: isHttpsRequest(req),
+      secure,
+    });
+    setCookieHeader(res, PROFILE_COOKIE_NAME, "", {
+      maxAge: 0,
+      secure,
     });
     res.json({ ok: true });
   });
@@ -590,9 +612,29 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     sendSvg(res, renderStandaloneCatSvg(req.params.type, size));
   });
 
-  app.get("/api/render/line/:username", (req, res) => {
+  async function pickRenderUser(req: express.Request, rawUsername: string) {
+    const storeUser = store.getUser(rawUsername);
+    const urlSnap =
+      typeof req.query.s === "string"
+        ? decodeRenderSnapshot(req.query.s)
+        : null;
+    const normalizedReq = rawUsername.trim().replace(/^@/, "").toLowerCase();
+    if (urlSnap && urlSnap.username.toLowerCase() === normalizedReq) {
+      if (
+        !storeUser ||
+        (urlSnap.revision ?? 0) >= (storeUser.revision ?? 0)
+      ) {
+        return urlSnap;
+      }
+      return storeUser;
+    }
+    if (storeUser) return storeUser;
+    return await store.resolveRenderUser(rawUsername);
+  }
+
+  app.get("/api/render/line/:username", async (req, res) => {
     try {
-      const user = store.getOrEnsureRenderUser(req.params.username);
+      const user = await pickRenderUser(req, req.params.username);
       const petId = typeof req.query.petId === "string" ? req.query.petId : "";
       const selectedCat =
         user.cats.find((c) => c.id === petId) ??
@@ -619,9 +661,9 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.get("/api/render/farm/:username", (req, res) => {
+  app.get("/api/render/farm/:username", async (req, res) => {
     try {
-      const user = store.getOrEnsureRenderUser(req.params.username);
+      const user = await pickRenderUser(req, req.params.username);
       const themeOverride =
         typeof req.query.theme === "string" && req.query.theme.length > 0
           ? req.query.theme

@@ -342,4 +342,78 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       refresh3.body.user.cats.map((c: { id: string; type: string }) => `${c.id}:${c.type}`)
     ).toEqual(afterGacha2Ids);
   });
+
+  it("renders identical Farm & Line SVG cats across cold serverless containers via signed renderToken and deterministic fallback", async () => {
+    const {
+      createSessionToken,
+      encodeRenderSnapshot,
+      decodeRenderSnapshot,
+      SESSION_COOKIE_NAME,
+    } = await import("../server/auth.js");
+    const sessionToken = createSessionToken({ username: "svg-holder" });
+
+    // 1. Warm container A: sync user + pull 5x gacha
+    const appA = createApp(new GitGlowStore(null));
+    const syncA = await request(appA)
+      .post("/api/users/sync")
+      .set("Cookie", [`${SESSION_COOKIE_NAME}=${sessionToken}`])
+      .send({ username: "svg-holder", simulateCommitsDelta: 90, skipNetwork: true });
+    expect(syncA.status).toBe(200);
+    const cookies = (syncA.headers["set-cookie"] as unknown as string[]) ?? [];
+
+    const gachaA = await request(appA)
+      .post("/api/gotchas")
+      .set("Cookie", [`${SESSION_COOKIE_NAME}=${sessionToken}`, ...cookies])
+      .send({ username: "svg-holder", count: 5 });
+    expect(gachaA.status).toBe(200);
+
+    const renderToken: string = gachaA.body.user.renderToken;
+    expect(typeof renderToken).toBe("string");
+    expect(decodeRenderSnapshot(renderToken)?.cats.length).toBe(
+      gachaA.body.user.cats.length
+    );
+
+    // 2. Render SVG from warm container A vs completely cold cookie-less container B (GitHub README Camo simulation!)
+    const warmFarmSvg = await request(appA)
+      .get(`/api/render/farm/svg-holder?s=${encodeURIComponent(renderToken)}`)
+      .set("Cookie", []);
+    const appB = createApp(new GitGlowStore(null));
+    const coldFarmSvg = await request(appB).get(
+      `/api/render/farm/svg-holder?s=${encodeURIComponent(renderToken)}`
+    );
+    expect(warmFarmSvg.status).toBe(200);
+    expect(coldFarmSvg.status).toBe(200);
+    const warmFarmSvgStr = Buffer.from(warmFarmSvg.body).toString("utf-8");
+    const coldFarmSvgStr = Buffer.from(coldFarmSvg.body).toString("utf-8");
+    expect(coldFarmSvgStr).toBe(warmFarmSvgStr);
+    expect(coldFarmSvgStr).toContain(
+      `Loaf Cats: ${Math.min(30, gachaA.body.user.cats.length)}/30`
+    );
+
+    // 3. Mismatched username with someone else's token must NOT impersonate svg-holder's gacha cats
+    const otherFarmSvg = await request(appB).get(
+      `/api/render/farm/other-user?s=${encodeURIComponent(renderToken)}`
+    );
+    expect(otherFarmSvg.status).toBe(200);
+    const otherFarmSvgStr = Buffer.from(otherFarmSvg.body).toString("utf-8");
+    expect(otherFarmSvgStr).not.toContain("svg-holder");
+
+    // 4. Token-less & cookie-less requests across multiple cold containers must produce identical deterministic SVGs
+    const appC = createApp(new GitGlowStore(null));
+    const bareSvgB = await request(appB).get("/api/render/farm/bare-consistent-cat");
+    const bareSvgC = await request(appC).get("/api/render/farm/bare-consistent-cat");
+    expect(bareSvgB.status).toBe(200);
+    expect(bareSvgC.status).toBe(200);
+    expect(Buffer.from(bareSvgB.body).toString("utf-8")).toBe(
+      Buffer.from(bareSvgC.body).toString("utf-8")
+    );
+    // And Line mode renders cleanly with token on cold container too
+    const coldLineSvg = await request(appB).get(
+      `/api/render/line/svg-holder?s=${encodeURIComponent(renderToken)}`
+    );
+    expect(coldLineSvg.status).toBe(200);
+    expect(Buffer.from(coldLineSvg.body).toString("utf-8")).toContain("svg-holder");
+    // encodeRenderSnapshot round-trip check
+    expect(encodeRenderSnapshot(gachaA.body.user)).toBeTruthy();
+  });
 });
