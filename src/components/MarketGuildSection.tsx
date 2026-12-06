@@ -14,11 +14,13 @@ import {
   FarmBackground,
   ShopItem,
 } from "../../shared/cats";
+import { OwnedCatView, renderFarmModeSvg } from "../../shared/catSvg";
 import {
   AuctionProduct,
   CatGuild,
   UserProfile,
   apiFetch,
+  toSvgDataUri,
 } from "../types";
 import { CatAvatar, TierBadge } from "./CatAvatar";
 import { CatGachaPanel } from "./CatGachaPanel";
@@ -69,7 +71,6 @@ export function MarketGuildSection({
   const [guildBody, setGuildBody] = useState("");
   const [guildIcon, setGuildIcon] = useState("NEBULA_SPACE_CAT");
   const [guildBg, setGuildBg] = useState("TWILIGHT_CLOUD");
-  const [guildBust, setGuildBust] = useState(1);
 
   async function refreshAuctions() {
     try {
@@ -253,7 +254,6 @@ export function MarketGuildSection({
       setGuildTitle("");
       setGuildBody("");
       onGuildsUpdated(res.guilds);
-      setGuildBust((b) => b + 1);
       onUserUpdated(res.user, "새 고양이 길드를 창설했습니다!");
     } catch (err) {
       alert(err instanceof Error ? err.message : "길드 창설 실패");
@@ -277,7 +277,6 @@ export function MarketGuildSection({
         }
       );
       onGuildsUpdated(res.guilds);
-      setGuildBust((b) => b + 1);
       onUserUpdated(res.user, "길드에 합류했습니다.");
     } catch (err) {
       alert(err instanceof Error ? err.message : "길드 가입 실패");
@@ -298,7 +297,6 @@ export function MarketGuildSection({
         }
       );
       onGuildsUpdated(res.guilds);
-      setGuildBust((b) => b + 1);
       onUserUpdated(res.user, "길드에서 탈퇴했습니다.");
     } catch (err) {
       alert(err instanceof Error ? err.message : "길드 탈퇴 실패");
@@ -451,7 +449,26 @@ export function MarketGuildSection({
                   }}
                 >
                   <img
-                    src={`/api/render/guild/${encodeURIComponent(g.id)}?v=${guildBust}`}
+                    src={toSvgDataUri(
+                      renderFarmModeSvg({
+                        username: g.leaderUsername,
+                        contributions: g.totalContributions,
+                        backgroundId: g.farmType,
+                        guildTitle: g.title,
+                        cats: g.members.map(
+                          (m): OwnedCatView => ({
+                            id: m.catId,
+                            type: m.catType,
+                            level: m.catLevel,
+                            exp: 0,
+                            visible: true,
+                            dropRate: "1%",
+                            grade: "DEFAULT",
+                            acquiredAt: g.createdAt,
+                          })
+                        ),
+                      })
+                    )}
                     alt={g.title}
                     style={{ width: "100%", height: "auto", display: "block" }}
                   />

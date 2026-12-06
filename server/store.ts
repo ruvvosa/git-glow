@@ -480,31 +480,78 @@ export class GitGlowStore {
     return this.data.users[this.normalizeKey(username)] ?? null;
   }
 
-  getOrEnsureRenderUser(username: string): UserProfile {
-    const existing = this.getUser(username);
-    const clean = this.validateUsername(username, Boolean(existing));
-    if (existing) return existing;
-    // IMPORTANT: Never write transient preview users into this.data.users on read-only SVG GETs!
-    const starter = makeCat("CHEESE_CAT", 3, true);
-    const second = makeCat("TUXEDO_CAT", 2, true);
+  private buildDeterministicRenderUser(
+    cleanUsername: string,
+    contributions = 60
+  ): UserProfile {
+    const key = this.normalizeKey(cleanUsername);
+    const totalCommits = Math.max(30, contributions);
+    const catCount = Math.min(8, Math.max(1, Math.floor(totalCommits / 30)));
+    const cats: OwnedCatView[] = [];
+    for (let i = 1; i <= catCount; i++) {
+      const rng = createSeededRng(`${key}:milestone:${i}`);
+      const species = rollWeightedCat(rng);
+      const cat = makeCat(species.type, 1, true, "1970-01-01T00:00:00.000Z");
+      cat.id = seededMilestoneCatId(key, i);
+      cats.push(cat);
+    }
     return {
-      username: clean,
+      username: cleanUsername,
       revision: 0,
-      avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(clean)}`,
+      avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(cleanUsername)}`,
       bio: "GitCat 고양이 집사",
-      contributions: 60,
+      contributions: totalCommits,
       weeklyContributions: 18,
-      claimedMilestones: 2,
-      points: 2000,
+      claimedMilestones: Math.floor(totalCommits / 30),
+      points: 1800,
       equippedBackground: "TWILIGHT_CLOUD",
       ownedBackgrounds: ["TWILIGHT_CLOUD"],
-      cats: [starter, second],
+      cats,
       solvedQuizIds: [],
       prismRewardClaimed: false,
       joinedGuildId: null,
       guildCatId: null,
-      lastSyncedAt: new Date().toISOString(),
+      lastSyncedAt: new Date(0).toISOString(),
     };
+  }
+
+  getOrEnsureRenderUser(username: string): UserProfile {
+    const existing = this.getUser(username);
+    const clean = this.validateUsername(username, Boolean(existing));
+    if (existing) return existing;
+    return this.buildDeterministicRenderUser(clean, 60);
+  }
+
+  async resolveRenderUser(username: string): Promise<UserProfile> {
+    const existing = this.getUser(username);
+    const clean = this.validateUsername(username, Boolean(existing));
+    if (existing) return existing;
+
+    let contributions = 60;
+    if (!process.env.VITEST) {
+      try {
+        const contribRes = await fetch(
+          `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(
+            clean
+          )}?y=last`,
+          { signal: AbortSignal.timeout(2500) }
+        );
+        if (contribRes.ok) {
+          const contribJson = (await contribRes.json()) as {
+            total?: { lastYear?: number };
+          };
+          if (
+            typeof contribJson.total?.lastYear === "number" &&
+            contribJson.total.lastYear >= 0
+          ) {
+            contributions = Math.max(30, contribJson.total.lastYear);
+          }
+        }
+      } catch {
+        // Offline or timeout fallback stays deterministic below
+      }
+    }
+    return this.buildDeterministicRenderUser(clean, contributions);
   }
 
   async syncGitHubUser(
