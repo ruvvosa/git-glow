@@ -1280,12 +1280,6 @@ button:disabled {
   padding: 18px 22px 0;
 }
 
-.gc-bonbon-top-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .gc-bonbon-pill {
   display: inline-flex;
   align-items: center;

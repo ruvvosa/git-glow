@@ -7,7 +7,6 @@ import {
   ShopItem,
 } from "../../shared/cats";
 import {
-  AuctionProduct,
   CatGuild,
   RankPayload,
   UserProfile,
@@ -21,7 +20,6 @@ interface Props {
   catalogCats: CatSpecies[];
   backgrounds: FarmBackground[];
   shopItems: ShopItem[];
-  auctions: AuctionProduct[];
   guilds: CatGuild[];
   rankingsUser: RankPayload;
   rankingsGuild: RankPayload;
@@ -39,7 +37,6 @@ export function ArcadeRankQuizSection({
   catalogCats,
   backgrounds,
   shopItems,
-  auctions,
   guilds,
   rankingsUser,
   rankingsGuild,
@@ -139,7 +136,6 @@ export function ArcadeRankQuizSection({
           catalogCats={catalogCats}
           backgrounds={backgrounds}
           shopItems={shopItems}
-          initialAuctions={auctions}
           guilds={guilds}
           onUserUpdated={onUserUpdated}
           onNotify={onNotify}

@@ -251,7 +251,7 @@ export function App() {
               className={`ga-nav-item ${route === "SHOP" ? "active" : ""}`}
               onClick={() => navigateTo("SHOP")}
             >
-              상점 · 경매장
+              상점
             </button>
             <button
               type="button"
@@ -576,9 +576,9 @@ export function App() {
                 </div>
                 <div>
                   <div className="ga-stat-num">
-                    {(boot?.statistics.activeAuctions ?? 4).toLocaleString()}+
+                    {(catalogCats.length || 27).toLocaleString()}종
                   </div>
-                  <div className="ga-stat-caption">경매장 등록 매물</div>
+                  <div className="ga-stat-caption">수집 가능 식빵냥</div>
                 </div>
               </div>
 
@@ -757,7 +757,7 @@ export function App() {
                       [2] Purchase Pets
                     </div>
                     <h3 style={{ fontSize: 26 }}>
-                      상점 뽑기 & 경매장에서 입양
+                      상점 카드팩 뽑기로 입양
                     </h3>
                     <p
                       style={{
@@ -767,7 +767,7 @@ export function App() {
                         fontWeight: 600,
                       }}
                     >
-                      적립한 커밋 포인트로 가챠 캡슐을 열거나, 유저 경매장에서 다른 집사의 고레벨 식빵냥을 바로 데려오세요.
+                      적립한 커밋 포인트로 카드팩과 희귀 프리즘 캡슐을 열어 홀로그램 식빵냥을 수집하세요.
                     </p>
                   </div>
 
@@ -819,7 +819,7 @@ export function App() {
                       style={{ marginTop: 4, width: "100%" }}
                       onClick={() => navigateTo("SHOP")}
                     >
-                      상점 · 경매장 바로가기 →
+                      상점 바로가기 →
                     </button>
                   </div>
                 </div>
@@ -964,7 +964,7 @@ export function App() {
                   className="ga-rail-btn"
                   onClick={() => navigateTo("SHOP")}
                 >
-                  <span>상점 · 경매장 이동</span>
+                  <span>상점 이동</span>
                   <span>→</span>
                 </button>
               </div>
@@ -1037,7 +1037,7 @@ export function App() {
         </div>
       )}
 
-      {/* ================= ROUTE: SHOP & AUCTION ================= */}
+      {/* ================= ROUTE: SHOP ================= */}
       {route === "SHOP" && boot && (
         <div className="ga-subpage-wrap">
           <MarketGuildSection
@@ -1046,7 +1046,6 @@ export function App() {
             catalogCats={boot.catalog.cats}
             backgrounds={boot.catalog.backgrounds}
             shopItems={boot.catalog.shopItems}
-            initialAuctions={boot.auctions}
             guilds={boot.guilds}
             onUserUpdated={handleUserUpdated}
             onNotify={showToast}
@@ -1067,7 +1066,6 @@ export function App() {
             catalogCats={boot.catalog.cats}
             backgrounds={boot.catalog.backgrounds}
             shopItems={boot.catalog.shopItems}
-            initialAuctions={boot.auctions}
             guilds={boot.guilds}
             onUserUpdated={handleUserUpdated}
             onNotify={showToast}
@@ -1087,7 +1085,6 @@ export function App() {
             catalogCats={boot.catalog.cats}
             backgrounds={boot.catalog.backgrounds}
             shopItems={boot.catalog.shopItems}
-            auctions={boot.auctions}
             guilds={boot.guilds}
             rankingsUser={boot.rankingsUser}
             rankingsGuild={boot.rankingsGuild}
@@ -1139,9 +1136,9 @@ export function App() {
                 className="ga-footer-mini-card"
                 onClick={() => navigateTo("SHOP")}
               >
-                <strong>상점 · 경매장</strong>
+                <strong>상점</strong>
                 <span style={{ fontSize: 12, opacity: 0.72 }}>
-                  입양 · 배경 · 거래
+                  카드팩 · 배경 · 특식
                 </span>
               </button>
               <button
