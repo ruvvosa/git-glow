@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Flame,
   Eye,
@@ -7,17 +7,21 @@ import {
   Crown,
   Heart,
   Plus,
+  BookOpen,
+  Lock,
 } from "lucide-react";
 import { CAT_BY_TYPE, CatSpecies } from "../../shared/cats";
 import { OwnedCatView } from "../../shared/catSvg";
 import { UserProfile, apiFetch } from "../types";
 import { CatAvatar, TierBadge } from "./CatAvatar";
+import { CatCollectibleCard } from "./CatCollectibleCard";
 import { CatGachaPanel } from "./CatGachaPanel";
 
 interface Props {
   user: UserProfile | null;
   catalogCats: CatSpecies[];
   onUserUpdated: (user: UserProfile, toast?: string) => void;
+  onNotify?: (msg: string, kind?: "success" | "error") => void;
   onRequireAuth: () => void;
 }
 
@@ -25,9 +29,11 @@ export function CatterySection({
   user,
   catalogCats,
   onUserUpdated,
+  onNotify,
   onRequireAuth,
 }: Props) {
-  const [subView, setSubView] = useState<"CARE" | "ADOPT">("CARE");
+  const [subView, setSubView] = useState<"CARE" | "DEX" | "ADOPT">("CARE");
+  const [dexFilter, setDexFilter] = useState<"ALL" | "OWNED" | "MISSING">("ALL");
   const [filterMode, setFilterMode] = useState<"ALL" | "WALKING" | "EVOLVABLE">(
     "ALL"
   );
@@ -49,7 +55,7 @@ export function CatterySection({
       );
       onUserUpdated(res.user, "츄르 급여 완료 · 레벨이 +1 올랐습니다.");
     } catch (e) {
-      alert(e instanceof Error ? e.message : "간식 주기 실패");
+      onNotify?.(e instanceof Error ? e.message : "간식 주기 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -68,7 +74,7 @@ export function CatterySection({
       );
       onUserUpdated(res.user, "놀이터 산책 배치를 변경했습니다.");
     } catch (e) {
-      alert(e instanceof Error ? e.message : "배치 변경 실패");
+      onNotify?.(e instanceof Error ? e.message : "배치 변경 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -89,7 +95,7 @@ export function CatterySection({
         CAT_BY_TYPE[res.evolvedCat.type]?.nameKo ?? res.evolvedCat.type;
       onUserUpdated(res.user, `${evolvedName}(EVO)으로 진화했습니다!`);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "진화 실패");
+      onNotify?.(e instanceof Error ? e.message : "진화 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -119,7 +125,7 @@ export function CatterySection({
         `합성 완료 · +${res.gainedLevels} 레벨 상승 (Lv.${res.upgradedCat.level})`
       );
     } catch (e) {
-      alert(e instanceof Error ? e.message : "합성 실패");
+      onNotify?.(e instanceof Error ? e.message : "합성 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -141,6 +147,35 @@ export function CatterySection({
   }
 
   const allCats = user?.cats ?? [];
+  const ownedByType = useMemo(() => {
+    const map = new Map<string, { count: number; topCat: OwnedCatView }>();
+    for (const c of allCats) {
+      const existing = map.get(c.type);
+      if (!existing) {
+        map.set(c.type, { count: 1, topCat: c });
+      } else {
+        existing.count += 1;
+        if (c.level > existing.topCat.level) {
+          existing.topCat = c;
+        }
+      }
+    }
+    return map;
+  }, [allCats]);
+
+  const dexPct =
+    catalogCats.length > 0
+      ? Math.round((ownedByType.size / catalogCats.length) * 100)
+      : 0;
+
+  const filteredDexEntries = catalogCats
+    .map((sp, idx) => ({ sp, idx, owned: ownedByType.get(sp.type) }))
+    .filter(({ owned }) => {
+      if (dexFilter === "OWNED") return Boolean(owned);
+      if (dexFilter === "MISSING") return !owned;
+      return true;
+    });
+
   const filteredCats = allCats.filter((c) => {
     if (filterMode === "WALKING") return c.visible;
     if (filterMode === "EVOLVABLE")
@@ -159,6 +194,13 @@ export function CatterySection({
             onClick={() => setSubView("CARE")}
           >
             내 고양이 돌보기 ({allCats.length})
+          </button>
+          <button
+            type="button"
+            className={`gp-seg-btn ${subView === "DEX" ? "active" : ""}`}
+            onClick={() => setSubView("DEX")}
+          >
+            <BookOpen size={14} /> 수집 도감 ({ownedByType.size}/{catalogCats.length})
           </button>
           <button
             type="button"
@@ -455,11 +497,128 @@ export function CatterySection({
         </>
       )}
 
+      {/* SUBVIEW C: 27-SPECIES COLLECTIBLE POKEDEX */}
+      {subView === "DEX" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="gp-card">
+            <div className="gp-section-head">
+              <div>
+                <h2 style={{ fontSize: 20 }}>식빵냥 수집 도감</h2>
+                <p className="gp-section-sub">
+                  전체 {catalogCats.length}종 중{" "}
+                  <strong style={{ color: "var(--deep-rose)" }}>
+                    {ownedByType.size}종
+                  </strong>{" "}
+                  수집 완료 ({dexPct}%) · 보유한 고양이는 홀로그램 수집 카드로 감상할 수 있어요
+                </p>
+              </div>
+
+              <div className="gp-segmented">
+                <button
+                  type="button"
+                  className={`gp-seg-btn ${dexFilter === "ALL" ? "active" : ""}`}
+                  style={{ padding: "6px 12px", fontSize: 12.5 }}
+                  onClick={() => setDexFilter("ALL")}
+                >
+                  전체 ({catalogCats.length})
+                </button>
+                <button
+                  type="button"
+                  className={`gp-seg-btn ${dexFilter === "OWNED" ? "active" : ""}`}
+                  style={{ padding: "6px 12px", fontSize: 12.5 }}
+                  onClick={() => setDexFilter("OWNED")}
+                >
+                  보유 중 ({ownedByType.size})
+                </button>
+                <button
+                  type="button"
+                  className={`gp-seg-btn ${dexFilter === "MISSING" ? "active" : ""}`}
+                  style={{ padding: "6px 12px", fontSize: 12.5 }}
+                  onClick={() => setDexFilter("MISSING")}
+                >
+                  미보유 ({Math.max(0, catalogCats.length - ownedByType.size)})
+                </button>
+              </div>
+            </div>
+
+            <div className="gp-progress-track" style={{ height: 10, marginTop: 0 }}>
+              <div
+                className="gp-progress-fill"
+                style={{ width: `${dexPct}%`, transition: "width 0.3s ease" }}
+              />
+            </div>
+          </div>
+
+          {filteredDexEntries.length === 0 ? (
+            <div
+              className="gp-card tinted"
+              style={{ textAlign: "center", padding: "32px 20px" }}
+            >
+              <p style={{ fontSize: 14, color: "var(--ink-muted)", fontWeight: 600 }}>
+                {dexFilter === "MISSING"
+                  ? "모든 식빵냥 도감을 100% 완성했어요!"
+                  : "조건에 해당하는 도감 항목이 없습니다."}
+              </p>
+            </div>
+          ) : (
+            <div className="gc-dex-grid">
+              {filteredDexEntries.map(({ sp, idx, owned }) => {
+                const cardNo = String(idx + 1).padStart(2, "0");
+                if (owned) {
+                  return (
+                    <div key={sp.type} className="gc-dex-owned-wrap">
+                      <span className="gc-dex-count-badge">×{owned.count}</span>
+                      <CatCollectibleCard
+                        item={{
+                          cat: owned.topCat,
+                          nameKo: sp.nameKo,
+                          dropRate: sp.dropRate,
+                        }}
+                        index={idx}
+                        size="sm"
+                      />
+                    </div>
+                  );
+                }
+
+                const hint =
+                  sp.grade === "EVOLUTION"
+                    ? "Lv.10 궁극 진화"
+                    : sp.type === "NYAN_PRISM_CAT"
+                    ? "OX 퀴즈 올클리어"
+                    : sp.grade === "COLLABORATOR"
+                    ? "프리즘 캡슐 / 스페셜"
+                    : `뽑기 · ${sp.dropRate}`;
+
+                return (
+                  <div key={sp.type} className="gc-dex-locked-card">
+                    <div className="gc-dex-locked-head">
+                      <span className="gc-dex-locked-num">#{cardNo}</span>
+                      <TierBadge dropRate={sp.dropRate} grade={sp.grade} />
+                    </div>
+                    <div className="gc-dex-silhouette">
+                      <CatAvatar type={sp.type} size={84} animated={false} />
+                    </div>
+                    <div className="gc-dex-locked-foot">
+                      <div className="gc-dex-locked-title">
+                        <Lock size={12} /> ???
+                      </div>
+                      <div className="gc-dex-locked-hint">{hint}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* SUBVIEW B: ADOPTION PACKS (Bonbon Pack Modal + Holo Collectible Cards) */}
       {subView === "ADOPT" && (
         <CatGachaPanel
           user={user}
           onUserUpdated={onUserUpdated}
+          onNotify={onNotify}
           onRequireAuth={onRequireAuth}
         />
       )}

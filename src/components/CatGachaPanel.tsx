@@ -10,6 +10,7 @@ import { CatGachaModal, GachaPackKind } from "./CatGachaModal";
 interface Props {
   user: UserProfile | null;
   onUserUpdated: (user: UserProfile, toast?: string) => void;
+  onNotify?: (msg: string, kind?: "success" | "error") => void;
   onRequireAuth: () => void;
 }
 
@@ -19,13 +20,17 @@ const PACK_COST: Record<GachaPackKind, number> = {
   PRISM_CAPSULE: 1500,
 };
 
-export function CatGachaPanel({ user, onUserUpdated, onRequireAuth }: Props) {
+export function CatGachaPanel({
+  user,
+  onUserUpdated,
+  onNotify,
+  onRequireAuth,
+}: Props) {
   const [busy, setBusy] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [packKind, setPackKind] = useState<GachaPackKind>("SINGLE_1");
   const [recentCards, setRecentCards] = useState<CollectibleCardData[]>([]);
   const pendingToastRef = useRef<string>("");
-  const lastPulledUserRef = useRef<UserProfile | null>(null);
 
   async function pullPack(kind: GachaPackKind) {
     if (!user) {
@@ -58,7 +63,6 @@ export function CatGachaPanel({ user, onUserUpdated, onRequireAuth }: Props) {
           : [];
         setPackKind("PRISM_CAPSULE");
         setRecentCards(drawn);
-        lastPulledUserRef.current = res.user;
         pendingToastRef.current = res.message;
         onUserUpdated(res.user);
         if (drawn.length > 0) setModalOpen(true);
@@ -87,25 +91,26 @@ export function CatGachaPanel({ user, onUserUpdated, onRequireAuth }: Props) {
       }));
       setPackKind(kind);
       setRecentCards(drawn);
-      lastPulledUserRef.current = res.user;
       pendingToastRef.current = `${count}회 입양 완료 · ${res.gotchaResults
         .map((r) => r.nameKo)
         .join(", ")}`;
       onUserUpdated(res.user);
       setModalOpen(true);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "고양이 뽑기 실패");
+      onNotify?.(
+        e instanceof Error ? e.message : "고양이 뽑기 실패",
+        "error"
+      );
     } finally {
       setBusy(false);
     }
   }
 
   function handleRevealComplete() {
-    const nextUser = lastPulledUserRef.current ?? user;
-    if (pendingToastRef.current && nextUser) {
+    if (pendingToastRef.current) {
       const msg = pendingToastRef.current;
       pendingToastRef.current = "";
-      onUserUpdated(nextUser, msg);
+      onNotify?.(msg, "success");
     }
   }
 
@@ -247,7 +252,10 @@ export function CatGachaPanel({ user, onUserUpdated, onRequireAuth }: Props) {
         canPullAgain={canPullAgain}
         onPullAgain={() => pullPack(packKind)}
         onRevealComplete={handleRevealComplete}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          pendingToastRef.current = "";
+          setModalOpen(false);
+        }}
       />
     </div>
   );

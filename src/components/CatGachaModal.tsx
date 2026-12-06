@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { RotateCcw, Sparkles, X } from "lucide-react";
+import { RotateCcw, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { computeCatTier } from "../../shared/cats";
+import {
+  isSfxMuted,
+  playBurstSound,
+  playTearSound,
+  setSfxMuted,
+} from "../utils/gachaAudio";
 import {
   CatCollectibleCard,
   CollectibleCardData,
@@ -115,6 +121,7 @@ export function CatGachaModal({
   const [dragging, setDragging] = useState(false);
   const [hoverCorner, setHoverCorner] = useState(false);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+  const [muted, setMuted] = useState<boolean>(() => isSfxMuted());
   const stripRef = useRef<HTMLDivElement>(null);
   const revealFiredRef = useRef(false);
   const timersRef = useRef<number[]>([]);
@@ -177,6 +184,10 @@ export function CatGachaModal({
     setPhase("TEARING");
     setDragging(false);
 
+    if (!muted) {
+      playTearSound();
+    }
+
     const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (rm) {
       setTearPct(1);
@@ -191,6 +202,9 @@ export function CatGachaModal({
     setTearPct(1);
     const t1 = window.setTimeout(() => {
       setPhase("BURSTING");
+      if (!muted) {
+        playBurstSound(rareCount > 0);
+      }
     }, 340);
     const t2 = window.setTimeout(() => {
       setPhase("REVEALED");
@@ -241,6 +255,28 @@ export function CatGachaModal({
     }
   }
 
+  function handleStripPointerCancel(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging) return;
+    setDragging(false);
+    if (phase === "TEARING") {
+      setTearPct(0);
+      setPhase("SEALED");
+    }
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore if already released
+    }
+  }
+
+  function toggleMute() {
+    setMuted((prev) => {
+      const next = !prev;
+      setSfxMuted(next);
+      return next;
+    });
+  }
+
   function handleReplayAnimation() {
     clearTimers();
     setPhase("SEALED");
@@ -269,14 +305,25 @@ export function CatGachaModal({
         {/* Top Floating Controls matching Bonbon */}
         <div className="gc-bonbon-top-bar">
           <span className="gc-bonbon-pill">{meta.badge}</span>
-          <button
-            type="button"
-            className="gc-bonbon-close-btn"
-            onClick={onClose}
-            aria-label="모달 닫기"
-          >
-            <X size={18} />
-          </button>
+          <div className="gc-bonbon-top-actions">
+            <button
+              type="button"
+              className="gc-bonbon-close-btn"
+              onClick={toggleMute}
+              aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
+              title={muted ? "효과음 켜기" : "효과음 끄기"}
+            >
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+            <button
+              type="button"
+              className="gc-bonbon-close-btn"
+              onClick={onClose}
+              aria-label="모달 닫기"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Interactive Warm Studio Stage */}
@@ -357,6 +404,7 @@ export function CatGachaModal({
                   onPointerDown={handleStripPointerDown}
                   onPointerMove={handleStripPointerMove}
                   onPointerUp={handleStripPointerUp}
+                  onPointerCancel={handleStripPointerCancel}
                   role="button"
                   tabIndex={0}
                   aria-label="카드팩 뜯기 (클릭 또는 오른쪽으로 드래그)"

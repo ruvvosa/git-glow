@@ -27,6 +27,7 @@ interface Props {
   rankingsGuild: RankPayload;
   quizzes: Omit<DevQuizQuestion, "expectedAnswer">[];
   onUserUpdated: (user: UserProfile, toast?: string) => void;
+  onNotify?: (msg: string, kind?: "success" | "error") => void;
   onGuildsUpdated: (guilds: CatGuild[]) => void;
   onRequireAuth: () => void;
 }
@@ -44,6 +45,7 @@ export function ArcadeRankQuizSection({
   rankingsGuild,
   quizzes,
   onUserUpdated,
+  onNotify,
   onGuildsUpdated,
   onRequireAuth,
 }: Props) {
@@ -91,7 +93,10 @@ export function ArcadeRankQuizSection({
         onUserUpdated(res.user, `정답입니다 · +${res.awardedPoints}P 획득!`);
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "퀴즈 제출 오류");
+      onNotify?.(
+        err instanceof Error ? err.message : "퀴즈 제출 오류",
+        "error"
+      );
     } finally {
       setBusyQuiz("");
     }
@@ -137,6 +142,7 @@ export function ArcadeRankQuizSection({
           initialAuctions={auctions}
           guilds={guilds}
           onUserUpdated={onUserUpdated}
+          onNotify={onNotify}
           onGuildsUpdated={onGuildsUpdated}
           onRequireAuth={onRequireAuth}
         />
