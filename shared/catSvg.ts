@@ -66,7 +66,10 @@ interface LoafStyleSpec {
     | "cap"
     | "star"
     | "mane"
-    | "antenna";
+    | "antenna"
+    | "beret"
+    | "halo"
+    | "sakura-crown";
 }
 
 const LOAF_SPECS: Record<string, LoafStyleSpec> = {
@@ -213,6 +216,86 @@ const LOAF_SPECS: Record<string, LoafStyleSpec> = {
     tailTip: "#4B4D50",
     marking: "charcoal-fleck",
     doodleProp: "antenna",
+  },
+  // Wave 2 #19: Chocolate Brownie Loaf
+  CHOCO_BROWNIE_CAT: {
+    base: "#9B6244",
+    patch1: "#5B3222",
+    earInner: "#F5B8C4",
+    tailTip: "#5B3222",
+    marking: "siamese-mask",
+    doodleProp: "none",
+  },
+  // Wave 2 #20: Pastel Matcha Cream Loaf
+  MATCHA_CREAM_CAT: {
+    base: "#BAE8B8",
+    patch1: "#FFFDF6",
+    tailTip: "#78BF7B",
+    marking: "butter-bib",
+    doodleProp: "sprout",
+  },
+  // Wave 2 #21: Oreo Cow-Patch Loaf
+  COW_OREO_CAT: {
+    base: "#FFFFFF",
+    patch1: "#2E2D33",
+    tailTip: "#2E2D33",
+    earInner: "#FFB5C5",
+    marking: "cow-patch",
+    doodleProp: "none",
+  },
+  // Wave 2 #22: Strawberry Milk Loaf with Beret
+  STRAWBERRY_MILK_CAT: {
+    base: "#FFC7DC",
+    patch1: "#FFF9FB",
+    earInner: "#FF78A8",
+    tailTip: "#FF82AE",
+    marking: "peach-bib",
+    doodleProp: "beret",
+  },
+  // Wave 2 #23: Docker Sailor Whale-Blue Loaf with Scarf
+  DOCKER_WHALE_CAT: {
+    base: "#8AD0FF",
+    patch1: "#FFFFFF",
+    tailTip: "#4D9BE6",
+    marking: "tuxedo-blaze",
+    doodleProp: "scarf",
+  },
+  // Wave 2 #24: Caramel Espresso Barista Tabby Loaf
+  COFFEE_ESPRESSO_CAT: {
+    base: "#C88E5E",
+    stripes: "#6E3F24",
+    tailTip: "#6E3F24",
+    marking: "ginger-tabby",
+    doodleProp: "cap",
+  },
+  // Wave 2 #25: Moonlight Silver Pointed Loaf
+  MOON_RABBIT_CAT: {
+    base: "#ECE7FA",
+    patch1: "#C0B2E8",
+    eyeColor: "#FFD64D",
+    eyeStroke: true,
+    tailTip: "#C0B2E8",
+    marking: "ragdoll-bicolor",
+    doodleProp: "star",
+  },
+  // Wave 2 #26: Seraph Angel Cloud Loaf with Halo
+  AURORA_ANGEL_CAT: {
+    base: "#FFFFFF",
+    patch1: "#FFE8F0",
+    earInner: "#FFB8CE",
+    eyeColor: "#5AA3FA",
+    eyeStroke: true,
+    marking: "pure-white",
+    doodleProp: "halo",
+  },
+  // Wave 2 #27: Evo 3 - Sakura Blossom Empress Loaf
+  SAKURA_EMPRESS_CAT: {
+    base: "#FFBDD7",
+    patch1: "#FFF9FC",
+    earInner: "#FF649B",
+    tailTip: "#FF78A8",
+    marking: "peach-bib",
+    doodleProp: "sakura-crown",
   },
 };
 
@@ -449,6 +532,30 @@ export function renderCatSpriteInnerMarkup(
         <g stroke="${INK}" stroke-width="2.2" stroke-linecap="round">
           <line x1="39.5" y1="28" x2="39.5" y2="16" />
           <circle cx="39.5" cy="13.5" r="3.4" fill="#7CFFB2" />
+        </g>
+      `;
+      break;
+    case "beret":
+      propFront = `
+        <g stroke="${INK}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="41" cy="25" rx="13" ry="5.5" transform="rotate(-12 41 25)" fill="#FF6E9A" />
+          <path d="M 40 19 L 41 16" />
+        </g>
+      `;
+      break;
+    case "halo":
+      propFront = `
+        <ellipse cx="39" cy="14" rx="12" ry="3.8" fill="none" stroke="#FFE066" stroke-width="3.6" />
+        <ellipse cx="39" cy="14" rx="12" ry="3.8" fill="none" stroke="${INK}" stroke-width="1.5" />
+      `;
+      break;
+    case "sakura-crown":
+      propFront = `
+        <g stroke="${INK}" stroke-width="2.0" stroke-linejoin="round">
+          <path d="M 31 28 L 32.5 17.5 L 36.8 22.5 L 40 16.5 L 43.2 22.5 L 47.5 17.5 L 49 28 Z" fill="#FFE066" />
+          <circle cx="40" cy="24" r="2.3" fill="#FF6E9A" />
+          <circle cx="55.5" cy="24" r="2.7" fill="#FFB3C6" />
+          <circle cx="58.5" cy="26.5" r="2.7" fill="#FFB3C6" />
         </g>
       `;
       break;
