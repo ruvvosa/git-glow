@@ -21,6 +21,7 @@ import {
   apiFetch,
 } from "../types";
 import { CatAvatar, TierBadge } from "./CatAvatar";
+import { CatGachaPanel } from "./CatGachaPanel";
 
 interface Props {
   mode: "MARKET" | "GUILD";
@@ -491,6 +492,12 @@ export function MarketGuildSection({
 
       {marketTab === "SHOP" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <CatGachaPanel
+            user={user}
+            onUserUpdated={onUserUpdated}
+            onRequireAuth={onRequireAuth}
+          />
+
           <div className="gp-card">
             <div className="gp-section-head">
               <div>
@@ -551,7 +558,7 @@ export function MarketGuildSection({
           <div className="gp-card">
             <div className="gp-section-head">
               <div>
-                <h2 style={{ fontSize: 20 }}>성장 특식 & 희귀 캡슐</h2>
+                <h2 style={{ fontSize: 20 }}>성장 특식 아이템</h2>
                 <p className="gp-section-sub">
                   선택한 고양이의 레벨을 빠르게 올려 Lv.10 진화를 앞당길 수 있습니다.
                 </p>
@@ -576,8 +583,10 @@ export function MarketGuildSection({
               )}
             </div>
 
-            <div className="packs-3-grid">
-              {shopItems.map((item) => (
+            <div className="two-col-grid">
+              {shopItems
+                .filter((item) => item.id !== "PRISM_YARN_CAPSULE")
+                .map((item) => (
                 <div key={item.id} className="gp-card tinted" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <span className="mention-chip" style={{ width: "fit-content" }}>
                     스페셜 아이템
