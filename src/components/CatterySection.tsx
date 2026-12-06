@@ -1,18 +1,18 @@
 import React, { useState } from "react";
 import {
-  Sparkles,
-  Heart,
   Flame,
   Eye,
   EyeOff,
   Check,
   Crown,
+  Heart,
   Plus,
 } from "lucide-react";
 import { CAT_BY_TYPE, CatSpecies } from "../../shared/cats";
 import { OwnedCatView } from "../../shared/catSvg";
 import { UserProfile, apiFetch } from "../types";
 import { CatAvatar, TierBadge } from "./CatAvatar";
+import { CatGachaPanel } from "./CatGachaPanel";
 
 interface Props {
   user: UserProfile | null;
@@ -33,75 +33,8 @@ export function CatterySection({
   );
   const [mergeMode, setMergeMode] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [gachaDrops, setGachaDrops] = useState<
-    Array<{ cat: OwnedCatView; tier: string; nameKo: string; dropRate: string }>
-  >([]);
   const [mergeTargetId, setMergeTargetId] = useState<string>("");
   const [mergeMaterialIds, setMergeMaterialIds] = useState<string[]>([]);
-
-  async function handleGacha(count: 1 | 5) {
-    if (!user) return onRequireAuth();
-    setBusy(true);
-    try {
-      const res = await apiFetch<{
-        user: UserProfile;
-        gotchaResults: Array<{
-          cat: OwnedCatView;
-          tier: string;
-          nameKo: string;
-          dropRate: string;
-        }>;
-      }>("/api/gotchas", {
-        method: "POST",
-        body: JSON.stringify({ username: user.username, count }),
-      });
-      setGachaDrops(res.gotchaResults);
-      onUserUpdated(
-        res.user,
-        `${count}회 입양 완료 · ${res.gotchaResults
-          .map((r) => r.nameKo)
-          .join(", ")}`
-      );
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "뽑기 오류");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handlePrismPack() {
-    if (!user) return onRequireAuth();
-    setBusy(true);
-    try {
-      const res = await apiFetch<{
-        user: UserProfile;
-        bonusCat?: OwnedCatView;
-        message: string;
-      }>("/api/shops/items", {
-        method: "POST",
-        body: JSON.stringify({
-          username: user.username,
-          itemId: "PRISM_YARN_CAPSULE",
-        }),
-      });
-      if (res.bonusCat) {
-        const sp = CAT_BY_TYPE[res.bonusCat.type];
-        setGachaDrops([
-          {
-            cat: res.bonusCat,
-            tier: "A_PLUS",
-            nameKo: sp?.nameKo ?? res.bonusCat.type,
-            dropRate: res.bonusCat.dropRate,
-          },
-        ]);
-      }
-      onUserUpdated(res.user, res.message);
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "캡슐 구매 실패");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function handleGroom(catId: string) {
     if (!user) return;
@@ -522,111 +455,13 @@ export function CatterySection({
         </>
       )}
 
-      {/* SUBVIEW B: ADOPTION PACKS */}
+      {/* SUBVIEW B: ADOPTION PACKS (Bonbon Pack Modal + Holo Collectible Cards) */}
       {subView === "ADOPT" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div className="packs-3-grid">
-            <div className="gp-pack-card">
-              <span className="mention-chip">데일리 단품</span>
-              <h3 style={{ fontSize: 20 }}>1회 랜덤 입양</h3>
-              <CatAvatar type="CHEESE_CAT" size={82} />
-              <p style={{ fontSize: 13, color: "var(--ink-muted)", flex: 1 }}>
-                일상 식빵냥(B-)부터 우주냥(S+)까지 1마리를 랜덤으로 맞이합니다.
-              </p>
-              <div style={{ fontSize: 22, fontWeight: 800, color: "var(--ink-primary)" }}>
-                500P
-              </div>
-              <button
-                type="button"
-                className="btn-outline"
-                style={{ width: "100%" }}
-                disabled={busy}
-                onClick={() => handleGacha(1)}
-              >
-                1회 입양하기
-              </button>
-            </div>
-
-            <div className="gp-pack-card best">
-              <span className="tier-pill tier-EVO">BEST · 300P 할인</span>
-              <h3 style={{ fontSize: 21 }}>스페셜 5연속 입양팩</h3>
-              <CatAvatar type="SAKURA_MUNCHKIN" size={90} />
-              <p style={{ fontSize: 13, color: "var(--ink-secondary)", flex: 1 }}>
-                5마리 연속 입양 + <strong>A+ 희귀 코딩냥 이상 최소 1마리 100% 확정!</strong>
-              </p>
-              <div style={{ fontSize: 24, fontWeight: 900, color: "var(--deep-rose)" }}>
-                2,200P
-              </div>
-              <button
-                type="button"
-                className="btn-coral"
-                style={{ width: "100%" }}
-                disabled={busy}
-                onClick={() => handleGacha(5)}
-              >
-                <Sparkles size={14} /> 5연속 입양하기
-              </button>
-            </div>
-
-            <div className="gp-pack-card">
-              <span className="mention-chip">희귀 확정 캡슐</span>
-              <h3 style={{ fontSize: 20 }}>프리즘 털실 캡슐</h3>
-              <CatAvatar type="NEBULA_SPACE_CAT" size={82} />
-              <p style={{ fontSize: 13, color: "var(--ink-muted)", flex: 1 }}>
-                Lv.3 상태의 A+, S+, 또는 전설 EX 고양이를 100% 확정 입양합니다.
-              </p>
-              <div style={{ fontSize: 22, fontWeight: 800, color: "var(--ink-primary)" }}>
-                1,500P
-              </div>
-              <button
-                type="button"
-                className="btn-lime"
-                style={{ width: "100%" }}
-                disabled={busy}
-                onClick={handlePrismPack}
-              >
-                희귀 확정 입양하기
-              </button>
-            </div>
-          </div>
-
-          {gachaDrops.length > 0 && (
-            <div className="gp-card tinted" style={{ textAlign: "center" }}>
-              <div
-                style={{
-                  fontSize: 13.5,
-                  fontWeight: 800,
-                  color: "var(--deep-rose)",
-                  marginBottom: 12,
-                }}
-              >
-                방금 새로 합류한 식빵냥 ({gachaDrops.length}마리)
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  gap: 12,
-                  flexWrap: "wrap",
-                }}
-              >
-                {gachaDrops.map((item) => (
-                  <div
-                    key={item.cat.id}
-                    className="gp-card"
-                    style={{ width: 132, padding: 12, textAlign: "center" }}
-                  >
-                    <CatAvatar type={item.cat.type} size={64} />
-                    <div style={{ fontSize: 13, fontWeight: 800, margin: "6px 0 4px" }}>
-                      {item.nameKo}
-                    </div>
-                    <TierBadge dropRate={item.dropRate} grade={item.cat.grade} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <CatGachaPanel
+          user={user}
+          onUserUpdated={onUserUpdated}
+          onRequireAuth={onRequireAuth}
+        />
       )}
     </div>
   );

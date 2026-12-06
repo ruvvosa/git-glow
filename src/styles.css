@@ -1213,3 +1213,1025 @@ button:disabled {
     position: static;
   }
 }
+
+/* ================= 8. BONBON GACHA MODAL & TICKET-CUT HOLO CAT CARDS ================= */
+.gc-recent-cards-flex {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(34, 21, 24, 0.58);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: gcFadeIn 0.22s ease;
+}
+
+@keyframes gcFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.gc-bonbon-modal {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  min-height: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 26px;
+  border: 2px solid rgba(45, 31, 33, 0.14);
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    #fffdf9 0%,
+    #f7eee7 58%,
+    #e6d7ce 100%
+  );
+  box-shadow: 0 32px 72px rgba(27, 14, 18, 0.36);
+  display: flex;
+  flex-direction: column;
+}
+
+.gc-bonbon-top-bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 0;
+}
+
+.gc-bonbon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(45, 31, 33, 0.08);
+  color: var(--ink-primary);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.gc-bonbon-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(45, 31, 33, 0.14);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.gc-bonbon-close-btn:hover {
+  background: #ffffff;
+  transform: scale(1.06);
+}
+
+.gc-bonbon-stage {
+  position: relative;
+  flex: 1;
+  min-height: 468px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px 32px;
+  overflow: hidden;
+}
+
+/* Sealed Foil Pack Pouch */
+.gc-foil-pack-wrap {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+}
+
+.gc-foil-pack-wrap.is-dropping {
+  transform: translateY(150px) scale(0.86);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gc-foil-pack {
+  position: relative;
+  width: 232px;
+  height: 312px;
+  animation: gcPackBob 3.1s ease-in-out infinite;
+  user-select: none;
+}
+
+@keyframes gcPackBob {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(0.8deg);
+  }
+}
+
+.gc-pack-shadow {
+  width: 170px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(64, 38, 42, 0.28) 0%,
+    rgba(64, 38, 42, 0) 72%
+  );
+  margin-top: -10px;
+  animation: gcShadowPulse 3.1s ease-in-out infinite;
+}
+
+@keyframes gcShadowPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(0.86);
+    opacity: 0.45;
+  }
+}
+
+.gc-pack-seam-glow {
+  position: absolute;
+  top: 40px;
+  left: 6px;
+  right: 6px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #ff7ac6,
+    #ffe066,
+    #7ee87a,
+    #68c9ff,
+    #b98cff,
+    #ff878b
+  );
+  filter: blur(8px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.gc-foil-tear-strip {
+  position: relative;
+  z-index: 4;
+  height: 46px;
+  margin-top: 10px;
+  background: linear-gradient(180deg, var(--pouch-top), var(--pouch-top));
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 8px 16px 0;
+  cursor: grab;
+  touch-action: none;
+  transform-origin: right bottom;
+  transform: translate(var(--tear-x, 0px), var(--tear-y, 0px))
+    rotate(var(--tear-rot, 0deg));
+  transition: transform 0.2s cubic-bezier(0.22, 1.35, 0.36, 1);
+  box-shadow: 0 4px 12px rgba(45, 31, 33, 0.14);
+}
+
+.gc-foil-tear-strip:active {
+  cursor: grabbing;
+}
+
+.gc-foil-tear-strip.is-corner-curled {
+  transform: translate(4px, -4px) rotate(-3deg);
+}
+
+.gc-foil-tear-strip.is-severed {
+  animation: gcStripFly 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gcStripFly {
+  0% {
+    transform: translate(26px, -24px) rotate(-24deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(170px, -90px) rotate(48deg) scale(0.65);
+    opacity: 0;
+  }
+}
+
+.gc-strip-corner-cue {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 0 0 0;
+  border-color: transparent transparent #ffe680 transparent;
+  transition: border-width 0.18s ease;
+  pointer-events: none;
+}
+
+.gc-foil-tear-strip.is-corner-curled .gc-strip-corner-cue {
+  border-width: 0 0 18px 18px;
+}
+
+.gc-teeth-top {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  display: block;
+}
+
+.gc-teeth-bottom {
+  position: absolute;
+  bottom: -10px;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  display: block;
+}
+
+.gc-tear-guide {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.gc-foil-body {
+  position: relative;
+  z-index: 3;
+  height: 244px;
+  background: linear-gradient(155deg, var(--pouch-top), var(--pouch-bottom));
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -10px 24px rgba(45, 16, 24, 0.22),
+    0 20px 36px rgba(62, 24, 34, 0.25);
+}
+
+.gc-foil-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.32) 18%,
+    rgba(255, 255, 255, 0.02) 34%,
+    rgba(255, 255, 255, 0.18) 72%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+}
+
+.gc-foil-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: #ffffff;
+}
+
+.gc-foil-brand {
+  font-family: var(--font-brand);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.gc-foil-edition {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+}
+
+.gc-foil-emblem {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gc-foil-medallion {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 25deg,
+    #ff878b,
+    #ffe066,
+    #7ef396,
+    #68d4ff,
+    #c18eff,
+    #ff878b
+  );
+  border: 2.5px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 6px 12px rgba(255, 255, 255, 0.65),
+    0 10px 22px rgba(38, 13, 20, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gc-foil-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.gc-pack-hint-pill {
+  background: #ffffff;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(45, 31, 33, 0.09);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.gc-pack-hint-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--deep-rose);
+}
+
+/* Rainbow Burst Wave + Confetti */
+.gc-rainbow-burst {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  width: 960px;
+  height: 360px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    ellipse at 50% 88%,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 118, 178, 0.72) 22%,
+    rgba(255, 224, 102, 0.68) 38%,
+    rgba(116, 240, 148, 0.62) 52%,
+    rgba(96, 205, 255, 0.56) 66%,
+    rgba(182, 132, 255, 0.42) 78%,
+    rgba(255, 255, 255, 0) 92%
+  );
+  filter: blur(10px);
+  animation: gcRainbowWave 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gc-rainbow-burst.is-fading {
+  opacity: 0;
+  transition: opacity 0.65s ease;
+}
+
+@keyframes gcRainbowWave {
+  0% {
+    transform: translateX(-50%) scale(0.25, 0.15);
+    opacity: 0.98;
+  }
+  55% {
+    transform: translateX(-50%) scale(1.08, 1.05);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateX(-50%) scale(1.32, 1.12);
+    opacity: 0;
+  }
+}
+
+.gc-confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+
+.gc-confetti-piece {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  border-radius: 2px;
+  opacity: 0;
+  animation: gcConfettiExplosion var(--dur, 1400ms) cubic-bezier(0.15, 0.85, 0.35, 1)
+    var(--delay, 0ms) forwards;
+}
+
+@keyframes gcConfettiExplosion {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+  28% {
+    transform: translate(calc(-50% + var(--dx) * 0.7), calc(-50% + var(--dy)))
+      scale(1.05) rotate(calc(var(--rot) * 0.5));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 280px))
+      scale(0.85) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+/* Revealed Stage */
+.gc-revealed-stage {
+  position: relative;
+  z-index: 6;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.gc-revealed-headline {
+  text-align: center;
+}
+
+.gc-rare-announce {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(90deg, #fff3da, #ffe5ec, #eee4ff);
+  border: 1.5px solid var(--coral-rose);
+  border-radius: var(--radius-pill);
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--deep-rose);
+  box-shadow: 0 6px 20px rgba(196, 82, 89, 0.16);
+}
+
+.gc-normal-announce {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.gc-cards-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: nowrap;
+  padding: 8px 6px 14px;
+}
+
+.gc-cards-row.is-fan {
+  gap: 12px;
+}
+
+.gc-revealed-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ================= TICKET-NOTCHED COLLECTIBLE CARD (ATTACHED REF LAYOUT) ================= */
+.gc-ticket-slot {
+  position: relative;
+  flex: 0 0 auto;
+  transform: translateY(var(--rest-y, 0px)) rotate(var(--rest-rot, 0deg));
+  transition: transform 0.36s cubic-bezier(0.22, 1.35, 0.36, 1);
+  z-index: 1;
+}
+
+.gc-ticket-slot:hover {
+  z-index: 10;
+  transform: translateY(-10px) rotate(0deg) scale(1.04);
+}
+
+.gc-ticket-slot.is-launching {
+  animation: gcCardLaunch 0.72s cubic-bezier(0.22, 1.38, 0.36, 1)
+    var(--launch-delay, 0ms) both;
+}
+
+@keyframes gcCardLaunch {
+  0% {
+    opacity: 0;
+    transform: translateY(190px) scale(0.45) rotate(-14deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1.04) rotate(calc(var(--rest-rot, 0deg) * -0.5));
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(var(--rest-y, 0px)) scale(1) rotate(var(--rest-rot, 0deg));
+  }
+}
+
+.gc-ticket-slot.size-sm {
+  width: 184px;
+  height: 268px;
+}
+.gc-ticket-slot.size-md {
+  width: 216px;
+  height: 312px;
+}
+.gc-ticket-slot.size-lg {
+  width: 256px;
+  height: 368px;
+}
+
+.gc-ticket-card {
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  transform: perspective(920px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.25s ease;
+  filter: drop-shadow(0 12px 20px rgba(45, 31, 33, 0.16));
+  cursor: pointer;
+}
+
+.gc-ticket-card.is-tilting {
+  transition: transform 0.06s linear;
+}
+
+.gc-ticket-card.gc-holo-A_PLUS {
+  filter: drop-shadow(0 12px 24px rgba(196, 82, 89, 0.24));
+}
+.gc-ticket-card.gc-holo-S_PLUS,
+.gc-ticket-card.gc-holo-EX,
+.gc-ticket-card.gc-holo-EVOLUTION {
+  filter: drop-shadow(0 14px 28px rgba(154, 92, 232, 0.32))
+    drop-shadow(0 0 12px rgba(255, 214, 102, 0.38));
+}
+
+/* Semi-circular ticket die-cut notches at 22% horizontal top & bottom without webkit mask-composite quirks */
+.gc-ticket-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 22% 78%;
+  color: var(--card-ink);
+  border: 1.5px solid rgba(45, 31, 33, 0.12);
+  -webkit-mask-image:
+    radial-gradient(circle 8.5px at 22% 0%, transparent 96%, #000 100%),
+    radial-gradient(circle 8.5px at 22% 100%, transparent 96%, #000 100%);
+  -webkit-mask-size: 100% 51%, 100% 51%;
+  -webkit-mask-position: top center, bottom center;
+  -webkit-mask-repeat: no-repeat;
+  mask-image:
+    radial-gradient(circle 8.5px at 22% 0%, transparent 96%, #000 100%),
+    radial-gradient(circle 8.5px at 22% 100%, transparent 96%, #000 100%);
+  mask-size: 100% 51%, 100% 51%;
+  mask-position: top center, bottom center;
+  mask-repeat: no-repeat;
+}
+
+/* Left Ticket Stub (~22%) */
+.gc-ticket-stub {
+  position: relative;
+  z-index: 6;
+  background: var(--card-stub);
+  color: #23191b;
+  border-right: 1px dashed rgba(45, 31, 33, 0.2);
+  padding: 10px 4px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.gc-stub-num {
+  width: 100%;
+  max-width: 28px;
+  border: 1.3px solid rgba(45, 31, 33, 0.72);
+  border-radius: 4px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.gc-stub-kanji {
+  width: 100%;
+  max-width: 24px;
+  border: 1.3px solid rgba(45, 31, 33, 0.65);
+  border-radius: 4px;
+  padding: 3px 1px;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gc-stub-stamps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 1px;
+}
+
+.gc-stub-stamp-pill {
+  width: 18px;
+  height: 15px;
+  border-radius: 999px;
+  background: #23191b;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gc-stub-vertical-copy {
+  margin-top: auto;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  opacity: 0.72;
+  max-height: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right Main Card Canvas (~78%) */
+.gc-ticket-body {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(158deg, var(--card-bg-start), var(--card-bg-end));
+  color: var(--card-ink);
+  padding: 12px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.gc-ticket-sunburst {
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(
+    from -8deg at 52% 52%,
+    rgba(255, 255, 255, 0.22) 0deg 14deg,
+    transparent 14deg 28deg
+  );
+  pointer-events: none;
+}
+
+.gc-ticket-oval {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 78%;
+  height: 62%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--card-oval);
+  opacity: 0.44;
+  pointer-events: none;
+}
+
+.gc-ticket-head {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gc-ticket-title-stack {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  min-width: 0;
+}
+
+.gc-ticket-kicker {
+  font-family: var(--font-brand);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  opacity: 0.88;
+}
+
+.gc-ticket-title {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.gc-ticket-slot.size-lg .gc-ticket-title {
+  font-size: 19px;
+}
+
+.gc-ticket-doodle {
+  width: 30px;
+  height: 20px;
+  color: var(--card-doodle);
+  flex-shrink: 0;
+}
+
+.gc-ticket-art {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 8px 12px rgba(27, 15, 22, 0.22));
+}
+
+.gc-ticket-foot {
+  position: relative;
+  z-index: 5;
+  text-align: left;
+}
+
+.gc-ticket-foot-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gc-ticket-hash {
+  font-family: var(--font-brand);
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.gc-ticket-slot.size-lg .gc-ticket-hash {
+  font-size: 24px;
+}
+
+.gc-ticket-tier-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--card-pill-bg);
+  color: var(--card-pill-ink);
+}
+
+.gc-ticket-tier-tag.is-rare {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.gc-ticket-caption {
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  opacity: 0.9;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Pointer Paper Glare & Top Holographic Diagonal Ribbon Streak */
+.gc-ticket-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.06) 38%,
+    transparent 68%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0.4;
+  transition: opacity 0.22s ease;
+}
+
+.gc-ticket-glare.is-holo-streak {
+  background:
+    radial-gradient(
+      circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(255, 255, 255, 0.08) 38%,
+      transparent 66%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 24%,
+      rgba(255, 118, 200, 0.24) 38%,
+      rgba(255, 236, 110, 0.28) 46%,
+      rgba(104, 245, 212, 0.26) 54%,
+      rgba(122, 186, 255, 0.24) 62%,
+      transparent 76%
+    );
+  background-size: 100% 100%, 240% 240%;
+  mix-blend-mode: screen;
+  opacity: 0.65;
+  animation: gcHoloSweep 3.8s ease-in-out infinite;
+}
+
+.gc-ticket-card.is-tilting .gc-ticket-glare {
+  opacity: 0.95;
+  animation: none;
+  background-position: 0 0, var(--mx, 50%) var(--my, 50%);
+}
+
+/* Pokemon Card Holographic Prism Layers (behind hero text/art for high readability) */
+.gc-holo-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image: linear-gradient(
+    122deg,
+    transparent 12%,
+    rgba(255, 92, 178, 0.48) 26%,
+    rgba(255, 234, 94, 0.52) 38%,
+    rgba(104, 245, 198, 0.52) 50%,
+    rgba(102, 189, 255, 0.56) 62%,
+    rgba(196, 128, 255, 0.5) 74%,
+    transparent 88%
+  );
+  background-size: 240% 240%;
+  mix-blend-mode: screen;
+  opacity: 0.58;
+  animation: gcHoloSweep 3.8s ease-in-out infinite;
+}
+
+.gc-ticket-card.is-tilting .gc-holo-foil {
+  animation: none;
+  background-position: var(--mx, 50%) var(--my, 50%);
+  opacity: 0.82;
+}
+
+.gc-holo-A_PLUS .gc-holo-foil {
+  opacity: 0.44;
+}
+
+.gc-holo-cosmos {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 2px,
+      transparent 2px,
+      transparent 7px
+    ),
+    radial-gradient(circle at 24% 30%, rgba(255, 255, 255, 0.72) 1.1px, transparent 2.4px),
+    radial-gradient(circle at 72% 62%, rgba(255, 255, 255, 0.68) 1.1px, transparent 2.4px),
+    radial-gradient(circle at 52% 22%, rgba(255, 232, 130, 0.78) 1.4px, transparent 2.8px);
+  background-size: auto, 34px 34px, 46px 46px, 52px 52px;
+  mix-blend-mode: overlay;
+  opacity: 0.68;
+  animation: gcCosmosDrift 6s linear infinite;
+}
+
+.gc-holo-A_PLUS .gc-ticket-body,
+.gc-holo-S_PLUS .gc-ticket-body,
+.gc-holo-EX .gc-ticket-body,
+.gc-holo-EVOLUTION .gc-ticket-body {
+  text-shadow: 0 1px 5px rgba(35, 16, 30, 0.34);
+}
+
+.gc-holo-S_PLUS .gc-holo-cosmos,
+.gc-holo-EX .gc-holo-cosmos,
+.gc-holo-EVOLUTION .gc-holo-cosmos {
+  opacity: 0.92;
+}
+
+@keyframes gcHoloSweep {
+  0%,
+  100% {
+    background-position: 15% 20%;
+  }
+  50% {
+    background-position: 85% 80%;
+  }
+}
+
+@keyframes gcCosmosDrift {
+  0% {
+    background-position: 0 0, 0 0, 0 0, 0 0;
+  }
+  100% {
+    background-position: 0 0, 34px 68px, -46px 46px, 26px -52px;
+  }
+}
+
+.gc-holo-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.gc-holo-star {
+  position: absolute;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95))
+    drop-shadow(0 0 10px rgba(255, 224, 118, 0.78));
+  animation: gcStarTwinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes gcStarTwinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.45) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(22deg);
+  }
+}
+
+@media (max-width: 960px) {
+  .gc-cards-row.is-fan {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .gc-ticket-slot.is-launching {
+    --rest-rot: 0deg;
+    --rest-y: 0px;
+  }
+  .gc-ticket-slot {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-foil-pack,
+  .gc-pack-shadow,
+  .gc-holo-foil,
+  .gc-holo-cosmos,
+  .gc-holo-star,
+  .gc-confetti-piece,
+  .gc-rainbow-burst,
+  .gc-ticket-slot.is-launching {
+    animation: none !important;
+  }
+  .gc-holo-star {
+    opacity: 0.75;
+  }
+}
