@@ -34,6 +34,7 @@ interface Props {
   initialAuctions: AuctionProduct[];
   guilds: CatGuild[];
   onUserUpdated: (user: UserProfile, toast?: string) => void;
+  onNotify?: (msg: string, kind?: "success" | "error") => void;
   onGuildsUpdated: (guilds: CatGuild[]) => void;
   onRequireAuth: () => void;
 }
@@ -47,6 +48,7 @@ export function MarketGuildSection({
   initialAuctions,
   guilds,
   onUserUpdated,
+  onNotify,
   onGuildsUpdated,
   onRequireAuth,
 }: Props) {
@@ -90,6 +92,16 @@ export function MarketGuildSection({
   }
 
   useEffect(() => {
+    const ownedIds = new Set(user?.cats.map((c) => c.id) ?? []);
+    if (targetCatId && !ownedIds.has(targetCatId)) {
+      setTargetCatId("");
+    }
+    if (sellCatId && !ownedIds.has(sellCatId)) {
+      setSellCatId("");
+    }
+  }, [user?.cats, targetCatId, sellCatId]);
+
+  useEffect(() => {
     if (mode === "MARKET" && marketTab === "AUCTION") {
       refreshAuctions();
     }
@@ -114,7 +126,7 @@ export function MarketGuildSection({
           : "새 놀이터 배경을 구매 및 적용했습니다."
       );
     } catch (e) {
-      alert(e instanceof Error ? e.message : "배경 처리 실패");
+      onNotify?.(e instanceof Error ? e.message : "배경 처리 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -137,7 +149,7 @@ export function MarketGuildSection({
       );
       onUserUpdated(res.user, res.message);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "구매 실패");
+      onNotify?.(e instanceof Error ? e.message : "구매 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -159,7 +171,7 @@ export function MarketGuildSection({
         `고양이를 분양 보내고 +${res.givenPoint.toLocaleString()}P를 환급받았습니다.`
       );
     } catch (e) {
-      alert(e instanceof Error ? e.message : "분양 실패");
+      onNotify?.(e instanceof Error ? e.message : "분양 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -187,7 +199,7 @@ export function MarketGuildSection({
       onUserUpdated(res.user, "고양이를 경매장에 출품했습니다.");
       await refreshAuctions();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "등록 실패");
+      onNotify?.(err instanceof Error ? err.message : "등록 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -207,7 +219,7 @@ export function MarketGuildSection({
       onUserUpdated(res.user, "경매장에서 새 고양이를 입양했습니다!");
       await refreshAuctions();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "구매 실패");
+      onNotify?.(err instanceof Error ? err.message : "구매 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -226,7 +238,7 @@ export function MarketGuildSection({
       onUserUpdated(res.user, "경매 등록을 취소하고 놀이터로 데려왔습니다.");
       await refreshAuctions();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "취소 실패");
+      onNotify?.(err instanceof Error ? err.message : "취소 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -256,7 +268,7 @@ export function MarketGuildSection({
       onGuildsUpdated(res.guilds);
       onUserUpdated(res.user, "새 고양이 길드를 창설했습니다!");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "길드 창설 실패");
+      onNotify?.(err instanceof Error ? err.message : "길드 창설 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -279,7 +291,7 @@ export function MarketGuildSection({
       onGuildsUpdated(res.guilds);
       onUserUpdated(res.user, "길드에 합류했습니다.");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "길드 가입 실패");
+      onNotify?.(err instanceof Error ? err.message : "길드 가입 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -299,7 +311,7 @@ export function MarketGuildSection({
       onGuildsUpdated(res.guilds);
       onUserUpdated(res.user, "길드에서 탈퇴했습니다.");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "길드 탈퇴 실패");
+      onNotify?.(err instanceof Error ? err.message : "길드 탈퇴 실패", "error");
     } finally {
       setBusy(false);
     }
@@ -512,6 +524,7 @@ export function MarketGuildSection({
           <CatGachaPanel
             user={user}
             onUserUpdated={onUserUpdated}
+            onNotify={onNotify}
             onRequireAuth={onRequireAuth}
           />
 

@@ -422,4 +422,103 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     // encodeRenderSnapshot round-trip check
     expect(encodeRenderSnapshot(gachaA.body.user)).toBeTruthy();
   });
+
+  it("enforces session auth on write endpoints when OAuth is configured, heals ghost guilds, and detects KV env config", async () => {
+    const {
+      createSessionToken,
+      encodeProfileSnapshot,
+      PROFILE_COOKIE_NAME,
+      SESSION_COOKIE_NAME,
+    } = await import("../server/auth.js");
+    const { isRemoteKvConfigured } = await import("../server/kv.js");
+
+    const prevCid = process.env.GITHUB_CLIENT_ID;
+    const prevCsec = process.env.GITHUB_CLIENT_SECRET;
+    const prevUpUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const prevUpTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const prevKvUrl = process.env.KV_REST_API_URL;
+    const prevKvTok = process.env.KV_REST_API_TOKEN;
+
+    try {
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      delete process.env.KV_REST_API_URL;
+      delete process.env.KV_REST_API_TOKEN;
+      expect(isRemoteKvConfigured()).toBe(false);
+
+      process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io";
+      process.env.UPSTASH_REDIS_REST_TOKEN = "token-123";
+      expect(isRemoteKvConfigured()).toBe(true);
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+
+      process.env.GITHUB_CLIENT_ID = "client-id";
+      process.env.GITHUB_CLIENT_SECRET = "client-secret";
+
+      const store = new GitGlowStore(null);
+      await store.syncGitHubUser("oauth-cat", {
+        overrideContributions: 90,
+        skipNetwork: true,
+      });
+      const app = createApp(store);
+
+      // Unauthenticated write attempts must fail with 401 when OAuth is configured
+      const unauthGacha = await request(app)
+        .post("/api/gotchas")
+        .send({ username: "oauth-cat", count: 1 });
+      expect(unauthGacha.status).toBe(401);
+
+      const unauthDrop = await request(app)
+        .post(`/api/shops/drop/${store.getUser("oauth-cat")!.cats[0].id}`)
+        .send({ username: "oauth-cat" });
+      expect(unauthDrop.status).toBe(401);
+
+      const unauthMerge = await request(app)
+        .put("/api/personas/merges")
+        .send({
+          username: "oauth-cat",
+          increasePersonaId: store.getUser("oauth-cat")!.cats[0].id,
+          deletePersonaIds: [store.getUser("oauth-cat")!.cats[1].id],
+        });
+      expect(unauthMerge.status).toBe(401);
+
+      // Valid session succeeds with 200
+      const sessionToken = createSessionToken({ username: "oauth-cat" });
+      const authGacha = await request(app)
+        .post("/api/gotchas")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${sessionToken}`])
+        .send({ username: "oauth-cat", count: 1 });
+      expect(authGacha.status).toBe(200);
+
+      // Ghost guild healing: user snapshot references a guild that doesn't exist in cold container
+      const ghostUser = store.getUser("oauth-cat")!;
+      ghostUser.joinedGuildId = "guild_missing_cold_container";
+      ghostUser.guildCatId = ghostUser.cats[0].id;
+      const ghostSnap = encodeProfileSnapshot(ghostUser)!;
+
+      const coldApp = createApp(new GitGlowStore(null));
+      const joinRealGuild = await request(coldApp)
+        .post("/api/guilds/guild_twilight/join")
+        .set("Cookie", [
+          `${SESSION_COOKIE_NAME}=${sessionToken}`,
+          `${PROFILE_COOKIE_NAME}=${ghostSnap}`,
+        ])
+        .send({ username: "oauth-cat", catId: ghostUser.cats[0].id });
+      expect(joinRealGuild.status).toBe(200);
+      expect(joinRealGuild.body.user.joinedGuildId).toBe("guild_twilight");
+    } finally {
+      if (prevCid === undefined) delete process.env.GITHUB_CLIENT_ID;
+      else process.env.GITHUB_CLIENT_ID = prevCid;
+      if (prevCsec === undefined) delete process.env.GITHUB_CLIENT_SECRET;
+      else process.env.GITHUB_CLIENT_SECRET = prevCsec;
+      if (prevUpUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+      else process.env.UPSTASH_REDIS_REST_URL = prevUpUrl;
+      if (prevUpTok === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      else process.env.UPSTASH_REDIS_REST_TOKEN = prevUpTok;
+      if (prevKvUrl === undefined) delete process.env.KV_REST_API_URL;
+      else process.env.KV_REST_API_URL = prevKvUrl;
+      if (prevKvTok === undefined) delete process.env.KV_REST_API_TOKEN;
+      else process.env.KV_REST_API_TOKEN = prevKvTok;
+    }
+  });
 });

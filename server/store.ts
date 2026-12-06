@@ -12,6 +12,11 @@ import {
   rollWeightedCat,
 } from "../shared/cats.js";
 import { OwnedCatView } from "../shared/catSvg.js";
+import {
+  isRemoteKvConfigured,
+  loadRemoteDatabase,
+  saveRemoteDatabase,
+} from "./kv.js";
 
 export interface UserProfile {
   username: string;
@@ -391,29 +396,92 @@ function createInitialSeed(): DatabaseSchema {
 export class GitGlowStore {
   private dbPath: string | null;
   private data: DatabaseSchema;
+  private remoteEnabled: boolean;
+  private remoteLoaded = false;
+  private lastRemoteSyncMs = 0;
+  private dirtyRemote = false;
 
   constructor(dbPath: string | null = null) {
     this.dbPath = dbPath;
+    this.remoteEnabled = Boolean(dbPath) && isRemoteKvConfigured();
     if (dbPath && fs.existsSync(dbPath)) {
       try {
         this.data = JSON.parse(fs.readFileSync(dbPath, "utf-8"));
       } catch {
         this.data = createInitialSeed();
-        this.persist();
+        this.writeLocalFile();
       }
     } else {
       this.data = createInitialSeed();
-      this.persist();
+      this.writeLocalFile();
     }
   }
 
-  private persist(): void {
+  private writeLocalFile(): void {
     if (!this.dbPath) return;
     const dir = path.dirname(this.dbPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
     fs.writeFileSync(this.dbPath, JSON.stringify(this.data, null, 2), "utf-8");
+  }
+
+  private persist(): void {
+    this.writeLocalFile();
+    if (this.remoteEnabled) {
+      this.dirtyRemote = true;
+    }
+  }
+
+  private healGhostGuild(user: UserProfile): boolean {
+    if (
+      user.joinedGuildId &&
+      !this.data.guilds.some((g) => g.id === user.joinedGuildId)
+    ) {
+      user.joinedGuildId = null;
+      user.guildCatId = null;
+      return true;
+    }
+    return false;
+  }
+
+  async syncFromRemote(force = false): Promise<void> {
+    if (!this.remoteEnabled) return;
+    if (
+      !force &&
+      this.remoteLoaded &&
+      Date.now() - this.lastRemoteSyncMs < 4000
+    ) {
+      return;
+    }
+    const remote = await loadRemoteDatabase();
+    if (remote) {
+      for (const [key, remoteUser] of Object.entries(remote.users)) {
+        const localUser = this.data.users[key];
+        const localRev = localUser?.revision ?? 0;
+        const remoteRev = remoteUser?.revision ?? 0;
+        if (!localUser || remoteRev >= localRev) {
+          this.data.users[key] = remoteUser;
+        }
+      }
+      this.data.auctions = remote.auctions;
+      this.data.guilds = remote.guilds;
+      if (Array.isArray(remote.lastWeekWinners)) {
+        this.data.lastWeekWinners = remote.lastWeekWinners;
+      }
+      this.writeLocalFile();
+    }
+    this.remoteLoaded = true;
+    this.lastRemoteSyncMs = Date.now();
+  }
+
+  async flushRemote(): Promise<void> {
+    if (!this.remoteEnabled || !this.dirtyRemote) return;
+    const ok = await saveRemoteDatabase(this.data);
+    if (ok) {
+      this.dirtyRemote = false;
+      this.lastRemoteSyncMs = Date.now();
+    }
   }
 
   private normalizeKey(username: string): string {
@@ -431,13 +499,17 @@ export class GitGlowStore {
     const incomingRev = snapshot.revision ?? 1;
     const currentRev = existing?.revision ?? 0;
     if (!existing || currentRev < incomingRev) {
-      this.data.users[key] = {
+      const nextUser: UserProfile = {
         ...snapshot,
         revision: incomingRev,
         ownedBackgrounds: [...snapshot.ownedBackgrounds],
         solvedQuizIds: [...snapshot.solvedQuizIds],
         cats: snapshot.cats.map((c) => ({ ...c })),
       };
+      this.healGhostGuild(nextUser);
+      this.data.users[key] = nextUser;
+      this.persist();
+    } else if (existing && this.healGhostGuild(existing)) {
       this.persist();
     }
   }
@@ -477,7 +549,11 @@ export class GitGlowStore {
   }
 
   getUser(username: string): UserProfile | null {
-    return this.data.users[this.normalizeKey(username)] ?? null;
+    const user = this.data.users[this.normalizeKey(username)] ?? null;
+    if (user) {
+      this.healGhostGuild(user);
+    }
+    return user;
   }
 
   private buildDeterministicRenderUser(
@@ -1264,6 +1340,7 @@ export class GitGlowStore {
   }): { user: UserProfile; guild: CatGuild } {
     const user = this.getUser(params.username);
     if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    this.healGhostGuild(user);
     if (user.joinedGuildId) {
       throw new Error("이미 소속된 길드가 있습니다. 탈퇴 후 새 길드를 창설할 수 있습니다.");
     }
@@ -1317,6 +1394,7 @@ export class GitGlowStore {
   ): { user: UserProfile; guild: CatGuild } {
     const user = this.getUser(username);
     if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    this.healGhostGuild(user);
     if (user.joinedGuildId) {
       throw new Error("이미 가입된 길드가 있습니다.");
     }
@@ -1343,6 +1421,11 @@ export class GitGlowStore {
     const user = this.getUser(username);
     if (!user || !user.joinedGuildId) {
       throw new Error("가입된 길드가 없습니다.");
+    }
+    if (this.healGhostGuild(user)) {
+      this.bumpUser(user);
+      this.persist();
+      return user;
     }
     const guildIdx = this.data.guilds.findIndex(
       (g) => g.id === user.joinedGuildId

@@ -1174,7 +1174,7 @@ button:disabled {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  z-index: 60;
+  z-index: 140;
   max-width: 400px;
   background: var(--ink-primary);
   color: #ffffff;
@@ -1186,6 +1186,11 @@ button:disabled {
   gap: 8px;
   font-size: 13.5px;
   font-weight: 700;
+}
+
+.toast-banner.is-error {
+  background: #5c1922;
+  border: 1.5px solid #ff878b;
 }
 
 @media (max-width: 920px) {
@@ -1273,6 +1278,12 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   padding: 18px 22px 0;
+}
+
+.gc-bonbon-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .gc-bonbon-pill {
@@ -2234,4 +2245,92 @@ button:disabled {
   .gc-holo-star {
     opacity: 0.75;
   }
+}
+
+/* ================= 9. 27-SPECIES COLLECTIBLE POKEDEX GRID ================= */
+.gc-dex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: 16px;
+  justify-items: center;
+}
+
+.gc-dex-owned-wrap {
+  position: relative;
+}
+
+.gc-dex-count-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 12;
+  background: var(--deep-rose);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  box-shadow: 0 4px 10px rgba(45, 31, 33, 0.22);
+}
+
+.gc-dex-locked-card {
+  width: 184px;
+  height: 268px;
+  border-radius: 15px;
+  background: linear-gradient(160deg, #fffaf8 0%, #f5e9e4 100%);
+  border: 1.5px dashed var(--border-strong);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--ink-muted);
+}
+
+.gc-dex-locked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gc-dex-locked-num {
+  font-family: var(--font-brand);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
+.gc-dex-silhouette {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: brightness(0) opacity(0.18);
+  pointer-events: none;
+  user-select: none;
+}
+
+.gc-dex-locked-foot {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 7px 9px;
+  text-align: center;
+}
+
+.gc-dex-locked-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
+.gc-dex-locked-hint {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
 }

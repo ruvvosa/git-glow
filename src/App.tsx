@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
+  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Github,
@@ -49,16 +50,32 @@ export function App() {
   const [petSlide, setPetSlide] = useState<number>(0);
 
   const [syncing, setSyncing] = useState(false);
-  const [toast, setToast] = useState<string>("");
+  const [toast, setToast] = useState<{
+    message: string;
+    kind: "success" | "error";
+  } | null>(null);
   const [farmCacheBust, setFarmCacheBust] = useState(1);
   const bootstrapSeqRef = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
 
-  function showToast(msg: string) {
-    setToast(msg);
-    setTimeout(() => {
-      setToast((cur) => (cur === msg ? "" : cur));
+  function showToast(msg: string, kind: "success" | "error" = "success") {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message: msg, kind });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((cur) => (cur?.message === msg ? null : cur));
+      toastTimerRef.current = null;
     }, 4500);
   }
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   async function loadBootstrap() {
     const seq = ++bootstrapSeqRef.current;
@@ -94,13 +111,19 @@ export function App() {
           showToast("GitHub 계정 로그인 및 커밋 동기화가 완료되었습니다!");
         } else if (authError === "oauth_not_configured") {
           showToast(
-            "Vercel 환경변수에 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET을 등록해 주세요."
+            "Vercel 환경변수에 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET을 등록해 주세요.",
+            "error"
           );
         } else if (authError) {
-          showToast("GitHub 로그인 중 오류가 발생했습니다. 다시 시도해 주세요.");
+          showToast(
+            "GitHub 로그인 중 오류가 발생했습니다. 다시 시도해 주세요.",
+            "error"
+          );
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        showToast("초기 데이터를 불러오지 못했습니다. 새로고침해 주세요.", "error");
+      });
   }, []);
 
   function startGitHubLogin() {
@@ -143,7 +166,10 @@ export function App() {
         );
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "GitHub 동기화 실패");
+      showToast(
+        err instanceof Error ? err.message : "GitHub 동기화 실패",
+        "error"
+      );
     } finally {
       setSyncing(false);
     }
@@ -995,6 +1021,7 @@ export function App() {
                     user={user}
                     catalogCats={boot.catalog.cats}
                     onUserUpdated={handleUserUpdated}
+                    onNotify={showToast}
                     onRequireAuth={startGitHubLogin}
                   />
                 </>
@@ -1022,6 +1049,7 @@ export function App() {
             initialAuctions={boot.auctions}
             guilds={boot.guilds}
             onUserUpdated={handleUserUpdated}
+            onNotify={showToast}
             onGuildsUpdated={(nextGuilds: CatGuild[]) =>
               setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
             }
@@ -1042,6 +1070,7 @@ export function App() {
             initialAuctions={boot.auctions}
             guilds={boot.guilds}
             onUserUpdated={handleUserUpdated}
+            onNotify={showToast}
             onGuildsUpdated={(nextGuilds: CatGuild[]) =>
               setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
             }
@@ -1064,6 +1093,7 @@ export function App() {
             rankingsGuild={boot.rankingsGuild}
             quizzes={boot.catalog.quizzes}
             onUserUpdated={handleUserUpdated}
+            onNotify={showToast}
             onGuildsUpdated={(nextGuilds: CatGuild[]) =>
               setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
             }
@@ -1130,9 +1160,16 @@ export function App() {
       </footer>
 
       {toast && (
-        <div className="toast-banner">
-          <Sparkles size={15} color="#FBB489" />
-          <span>{toast}</span>
+        <div
+          className={`toast-banner ${toast.kind === "error" ? "is-error" : ""}`}
+          role={toast.kind === "error" ? "alert" : "status"}
+        >
+          {toast.kind === "error" ? (
+            <AlertCircle size={15} color="#FF878B" />
+          ) : (
+            <Sparkles size={15} color="#FBB489" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
     </div>

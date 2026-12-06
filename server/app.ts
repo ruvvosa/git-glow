@@ -32,8 +32,19 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   app.use(cors());
   app.use(express.json());
 
-  // Hydrate user profile across stateless serverless containers via HMAC-signed snapshot cookie
-  app.use((req, res, next) => {
+  // Hydrate user profile from remote KV (if configured) and HMAC-signed snapshot cookie
+  app.use(async (req, res, next) => {
+    if (
+      req.path.startsWith("/api/") &&
+      !req.path.startsWith("/api/render/persona/")
+    ) {
+      try {
+        await store.syncFromRemote(req.method !== "GET");
+      } catch {
+        // Continue with local/cookie snapshot fallback if remote KV is unreachable
+      }
+    }
+
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
     const profileSnap = decodeProfileSnapshot(cookies[PROFILE_COOKIE_NAME]);
@@ -85,10 +96,28 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     next();
   });
 
-  function resolveActor(req: express.Request, fallback: unknown): string {
+  function resolveActorOrReject(
+    req: express.Request,
+    res: express.Response,
+    fallback: unknown
+  ): string | null {
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    if (isOAuthConfigured() && !session) {
+      res.status(401).json({
+        error: "로그인이 필요합니다. 먼저 GitHub 계정으로 로그인해 주세요.",
+      });
+      return null;
+    }
     return session?.username || String(fallback ?? "");
+  }
+
+  async function replyMutation(
+    res: express.Response,
+    payload: unknown
+  ): Promise<void> {
+    await store.flushRemote();
+    res.json(payload);
   }
 
   // 0. GitHub OAuth Authentication Routes
@@ -199,6 +228,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         avatarUrl: ghUser.avatar_url,
         bio: ghUser.bio ?? undefined,
       });
+      await store.flushRemote();
 
       const sessionToken = createSessionToken({
         username: ghUser.login,
@@ -281,6 +311,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const cookies = parseCookies(req);
       const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+      if (isOAuthConfigured() && !session) {
+        res.status(401).json({
+          error: "로그인이 필요합니다. 먼저 GitHub 계정으로 로그인해 주세요.",
+        });
+        return;
+      }
       const { username, simulateCommitsDelta, skipNetwork } = req.body ?? {};
       const targetUsername = session?.username || String(username ?? "");
       const isProdRuntime =
@@ -295,7 +331,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         skipNetwork: Boolean(skipNetwork),
         accessToken: session?.accessToken,
       });
-      res.json({
+      await replyMutation(res, {
         ...result,
         statistics: store.getStatistics(),
       });
@@ -307,12 +343,14 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   // 3. Cat Gacha & Raising (Visibility, Groom, Merge, Evolution)
-  app.post("/api/gotchas", (req, res) => {
+  app.post("/api/gotchas", async (req, res) => {
     try {
       const { username, count } = req.body ?? {};
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
       const pullCount = count === 5 ? 5 : 1;
-      const result = store.pullGacha(resolveActor(req, username), pullCount);
-      res.json({
+      const result = store.pullGacha(actor, pullCount);
+      await replyMutation(res, {
         ...result,
         statistics: store.getStatistics(),
       });
@@ -323,13 +361,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/cats/:catId/visibility", (req, res) => {
+  app.post("/api/cats/:catId/visibility", async (req, res) => {
     try {
-      const user = store.toggleCatVisibility(
-        resolveActor(req, req.body?.username),
-        req.params.catId
-      );
-      res.json({ user });
+      const actor = resolveActorOrReject(req, res, req.body?.username);
+      if (actor === null) return;
+      const user = store.toggleCatVisibility(actor, req.params.catId);
+      await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "배치 변경에 실패했습니다.",
@@ -337,13 +374,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/cats/:catId/groom", (req, res) => {
+  app.post("/api/cats/:catId/groom", async (req, res) => {
     try {
-      const user = store.groomCat(
-        resolveActor(req, req.body?.username),
-        req.params.catId
-      );
-      res.json({ user });
+      const actor = resolveActorOrReject(req, res, req.body?.username);
+      if (actor === null) return;
+      const user = store.groomCat(actor, req.params.catId);
+      await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "간식 주기에 실패했습니다.",
@@ -351,15 +387,17 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.put("/api/personas/merges", (req, res) => {
+  app.put("/api/personas/merges", async (req, res) => {
     try {
       const { username, increasePersonaId, deletePersonaIds } = req.body ?? {};
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
       const result = store.mergeCats(
-        resolveActor(req, username),
+        actor,
         String(increasePersonaId ?? ""),
         Array.isArray(deletePersonaIds) ? deletePersonaIds.map(String) : []
       );
-      res.json(result);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "고양이 합성에 실패했습니다.",
@@ -367,13 +405,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/personas/:catId/evolution", (req, res) => {
+  app.post("/api/personas/:catId/evolution", async (req, res) => {
     try {
-      const result = store.evolveCat(
-        resolveActor(req, req.body?.username),
-        req.params.catId
-      );
-      res.json(result);
+      const actor = resolveActorOrReject(req, res, req.body?.username);
+      if (actor === null) return;
+      const result = store.evolveCat(actor, req.params.catId);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "고양이 진화에 실패했습니다.",
@@ -382,14 +419,13 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   // 4. Point Shop & Pet Adoption Drop (Sell)
-  app.post("/api/shops/backgrounds", (req, res) => {
+  app.post("/api/shops/backgrounds", async (req, res) => {
     try {
       const { username, backgroundId } = req.body ?? {};
-      const user = store.buyBackground(
-        resolveActor(req, username),
-        String(backgroundId ?? "")
-      );
-      res.json({ user });
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
+      const user = store.buyBackground(actor, String(backgroundId ?? ""));
+      await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "배경 구매에 실패했습니다.",
@@ -397,14 +433,13 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.put("/api/users/backgrounds", (req, res) => {
+  app.put("/api/users/backgrounds", async (req, res) => {
     try {
       const { username, backgroundId } = req.body ?? {};
-      const user = store.equipBackground(
-        resolveActor(req, username),
-        String(backgroundId ?? "")
-      );
-      res.json({ user });
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
+      const user = store.equipBackground(actor, String(backgroundId ?? ""));
+      await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "배경 장착에 실패했습니다.",
@@ -412,15 +447,17 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/shops/items", (req, res) => {
+  app.post("/api/shops/items", async (req, res) => {
     try {
       const { username, itemId, targetCatId } = req.body ?? {};
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
       const result = store.buyShopItem(
-        resolveActor(req, username),
+        actor,
         String(itemId ?? ""),
         targetCatId ? String(targetCatId) : undefined
       );
-      res.json(result);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "아이템 구매에 실패했습니다.",
@@ -428,13 +465,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/shops/drop/:catId", (req, res) => {
+  app.post("/api/shops/drop/:catId", async (req, res) => {
     try {
-      const result = store.dropCatForPoints(
-        resolveActor(req, req.body?.username),
-        req.params.catId
-      );
-      res.json(result);
+      const actor = resolveActorOrReject(req, res, req.body?.username);
+      if (actor === null) return;
+      const result = store.dropCatForPoints(actor, req.params.catId);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "분양 보내기에 실패했습니다.",
@@ -468,15 +504,17 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     });
   });
 
-  app.post("/api/auctions/products", (req, res) => {
+  app.post("/api/auctions/products", async (req, res) => {
     try {
       const { username, catId, price } = req.body ?? {};
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
       const result = store.listCatOnAuction(
-        resolveActor(req, username),
+        actor,
         String(catId ?? ""),
         Number(price)
       );
-      res.json(result);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "경매 등록에 실패했습니다.",
@@ -484,13 +522,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/auctions/products/:productId/buy", (req, res) => {
+  app.post("/api/auctions/products/:productId/buy", async (req, res) => {
     try {
-      const result = store.buyAuctionProduct(
-        resolveActor(req, req.body?.username),
-        req.params.productId
-      );
-      res.json(result);
+      const actor = resolveActorOrReject(req, res, req.body?.username);
+      if (actor === null) return;
+      const result = store.buyAuctionProduct(actor, req.params.productId);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "경매 구매에 실패했습니다.",
@@ -498,17 +535,16 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.delete("/api/auctions/products/:productId", (req, res) => {
+  app.delete("/api/auctions/products/:productId", async (req, res) => {
     try {
       const fallback =
         typeof req.query.username === "string"
           ? req.query.username
           : String(req.body?.username ?? "");
-      const result = store.cancelAuctionProduct(
-        resolveActor(req, fallback),
-        req.params.productId
-      );
-      res.json(result);
+      const actor = resolveActorOrReject(req, res, fallback);
+      if (actor === null) return;
+      const result = store.cancelAuctionProduct(actor, req.params.productId);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "경매 취소에 실패했습니다.",
@@ -521,19 +557,21 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     res.json({ guilds: store.getGuilds() });
   });
 
-  app.post("/api/guilds", (req, res) => {
+  app.post("/api/guilds", async (req, res) => {
     try {
       const { username, title, body, guildIcon, farmType, catId } =
         req.body ?? {};
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
       const result = store.createGuild({
-        username: resolveActor(req, username),
+        username: actor,
         title: String(title ?? ""),
         body: String(body ?? ""),
         guildIcon: String(guildIcon ?? ""),
         farmType: String(farmType ?? "TWILIGHT_CLOUD"),
         catId: String(catId ?? ""),
       });
-      res.json({ ...result, guilds: store.getGuilds() });
+      await replyMutation(res, { ...result, guilds: store.getGuilds() });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "길드 창설에 실패했습니다.",
@@ -541,15 +579,17 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/guilds/:guildId/join", (req, res) => {
+  app.post("/api/guilds/:guildId/join", async (req, res) => {
     try {
       const { username, catId } = req.body ?? {};
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
       const result = store.joinGuild(
-        resolveActor(req, username),
+        actor,
         req.params.guildId,
         String(catId ?? "")
       );
-      res.json({ ...result, guilds: store.getGuilds() });
+      await replyMutation(res, { ...result, guilds: store.getGuilds() });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "길드 가입에 실패했습니다.",
@@ -557,10 +597,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.post("/api/guilds/leave", (req, res) => {
+  app.post("/api/guilds/leave", async (req, res) => {
     try {
-      const user = store.leaveGuild(resolveActor(req, req.body?.username));
-      res.json({ user, guilds: store.getGuilds() });
+      const actor = resolveActorOrReject(req, res, req.body?.username);
+      if (actor === null) return;
+      const user = store.leaveGuild(actor);
+      await replyMutation(res, { user, guilds: store.getGuilds() });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "길드 탈퇴에 실패했습니다.",
@@ -569,19 +611,17 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   // 7. Daily Dev OX Quiz & Rankings
-  app.post("/api/quizs/:quizId/answer", (req, res) => {
+  app.post("/api/quizs/:quizId/answer", async (req, res) => {
     try {
       const { username, answer } = req.body ?? {};
+      const actor = resolveActorOrReject(req, res, username);
+      if (actor === null) return;
       if (answer !== "YES" && answer !== "NO") {
         res.status(400).json({ error: "YES 또는 NO로 응답해 주세요." });
         return;
       }
-      const result = store.submitQuizAnswer(
-        resolveActor(req, username),
-        req.params.quizId,
-        answer
-      );
-      res.json(result);
+      const result = store.submitQuizAnswer(actor, req.params.quizId, answer);
+      await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "퀴즈 채점에 실패했습니다.",
