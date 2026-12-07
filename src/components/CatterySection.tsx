@@ -6,7 +6,6 @@ import {
   Check,
   Crown,
   Heart,
-  Plus,
   BookOpen,
   Lock,
 } from "lucide-react";
@@ -254,14 +253,6 @@ export function CatterySection({
                 {mergeMode ? "합성 모드 닫기" : "합성 레벨업 모드"}
               </button>
             )}
-
-            <button
-              type="button"
-              className="btn-lilac"
-              onClick={() => setSubView("ADOPT")}
-            >
-              <Plus size={14} /> 새 냥이 입양
-            </button>
           </div>
         )}
       </div>
