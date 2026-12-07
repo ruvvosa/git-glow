@@ -338,25 +338,13 @@ export function App() {
 
                 <div className="ga-hero-sync-row">
                   {user ? (
-                    <>
-                      <button
-                        type="button"
-                        className="ga-hero-cta"
-                        onClick={() => navigateTo("MYPAGE")}
-                      >
-                        내 식빵냥 농장 열기
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-lilac"
-                        onClick={() => {
-                          setMyPageTab("README");
-                          navigateTo("MYPAGE");
-                        }}
-                      >
-                        README 배지 복사하기 →
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      className="ga-hero-cta"
+                      onClick={() => navigateTo("MYPAGE")}
+                    >
+                      내 식빵냥 농장 열기
+                    </button>
                   ) : (
                     <GitHubLoginMorphButton onLogin={startGitHubLogin} />
                   )}
@@ -984,13 +972,6 @@ export function App() {
                           {(user?.contributions ?? 0).toLocaleString()} 커밋
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        className="btn-lilac"
-                        onClick={() => setMyPageTab("README")}
-                      >
-                        README 임베드 코드 복사 →
-                      </button>
                     </div>
                     <div className="ga-farm-preview-stage">
                       <img
