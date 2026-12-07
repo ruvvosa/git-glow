@@ -949,14 +949,6 @@ export function App() {
                   <span>README 배지 설정</span>
                   <span>SVG</span>
                 </button>
-                <button
-                  type="button"
-                  className="ga-rail-btn"
-                  onClick={() => navigateTo("SHOP")}
-                >
-                  <span>상점 이동</span>
-                  <span>→</span>
-                </button>
               </div>
             </aside>
 
