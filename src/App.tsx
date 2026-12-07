@@ -25,6 +25,7 @@ import { CatterySection } from "./components/CatterySection";
 import { ReadmeStudioSection } from "./components/ReadmeStudioSection";
 import { MarketGuildSection } from "./components/MarketGuildSection";
 import { ArcadeRankQuizSection } from "./components/ArcadeRankQuizSection";
+import { GitHubQuickUseModal } from "./components/GitHubQuickUseModal";
 
 type AppRoute = "HOME" | "MYPAGE" | "SHOP" | "GUILD" | "QUIZ";
 type MyPageTab = "FARM" | "README";
@@ -55,6 +56,7 @@ export function App() {
     kind: "success" | "error";
   } | null>(null);
   const [farmCacheBust, setFarmCacheBust] = useState(1);
+  const [githubModalOpen, setGithubModalOpen] = useState(false);
   const bootstrapSeqRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -990,13 +992,7 @@ export function App() {
                         README 임베드 코드 복사 →
                       </button>
                     </div>
-                    <div
-                      style={{
-                        borderRadius: 16,
-                        overflow: "hidden",
-                        border: "1px solid var(--border-subtle)",
-                      }}
-                    >
+                    <div className="ga-farm-preview-stage">
                       <img
                         src={
                           user
@@ -1014,6 +1010,13 @@ export function App() {
                         alt="GitCat Sanctuary"
                         style={{ width: "100%", height: "auto", display: "block" }}
                       />
+                      <button
+                        type="button"
+                        className="ga-farm-quickuse-btn"
+                        onClick={() => setGithubModalOpen(true)}
+                      >
+                        <Github size={14} /> 깃허브에서 바로 사용하기
+                      </button>
                     </div>
                   </div>
 
@@ -1169,6 +1172,19 @@ export function App() {
           <span>{toast.message}</span>
         </div>
       )}
+
+      <GitHubQuickUseModal
+        open={githubModalOpen}
+        user={user}
+        farmCacheBust={farmCacheBust}
+        onRequireAuth={startGitHubLogin}
+        onOpenStudio={() => {
+          setMyPageTab("README");
+          navigateTo("MYPAGE");
+        }}
+        onNotify={showToast}
+        onClose={() => setGithubModalOpen(false)}
+      />
     </div>
   );
 }

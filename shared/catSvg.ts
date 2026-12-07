@@ -684,13 +684,16 @@ export function renderLineModeSvg(params: {
   const duration = Math.max(8, Math.round(width / 52));
 
   // Notice our loaf cat naturally faces LEFT! So scaleX(-1) makes it face RIGHT on the outbound leg!
+  const labelText = `${species.nameKo} · Lv.${params.cat.level}`;
+  const labelWidth = Math.max(98, Math.round(labelText.length * 8.2 + 20));
+  const labelOffsetX = Math.round((spriteW - labelWidth) / 2);
   const labelMarkup =
     params.showLabel !== false
       ? `
-      <g transform="translate(2, -14)">
-        <rect x="0" y="0" width="98" height="18" rx="9" fill="#FFFDFB" stroke="#2B2523" stroke-width="1.8" />
-        <text x="49" y="12.5" text-anchor="middle" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="9.5" font-weight="800">
-          ${escapeXml(species.nameKo)} · Lv.${params.cat.level}
+      <g transform="translate(${labelOffsetX}, -14)">
+        <rect x="0" y="0" width="${labelWidth}" height="18" rx="9" fill="#FFFDFB" stroke="#2B2523" stroke-width="1.8" />
+        <text x="${Math.round(labelWidth / 2)}" y="12.5" text-anchor="middle" fill="#2B2523" font-family="Nunito, system-ui, sans-serif" font-size="9.5" font-weight="800">
+          ${escapeXml(labelText)}
         </text>
       </g>`
       : "";

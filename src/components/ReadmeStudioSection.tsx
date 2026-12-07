@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Copy, Check, Code2, FileCode } from "lucide-react";
 import { CAT_BY_TYPE, FarmBackground } from "../../shared/cats";
-import { renderFarmModeSvg, renderLineModeSvg } from "../../shared/catSvg";
-import { UserProfile, toSvgDataUri } from "../types";
+import { UserProfile } from "../types";
+import { buildReadmeBadgeBundle } from "../utils/readmeBadge";
 
 interface Props {
   user: UserProfile | null;
@@ -32,74 +32,19 @@ export function ReadmeStudioSection({
     }
   }, [user?.equippedBackground]);
 
-  const origin =
-    typeof window !== "undefined"
-      ? window.location.origin
-      : "http://localhost:3000";
-
-  const lineQuery = new URLSearchParams({
-    width: String(lineWidth),
-    height: String(lineHeight),
-    label: String(showLabel),
+  const {
+    livePreviewSrc,
+    htmlSnippet,
+    markdownSnippet,
+  } = buildReadmeBadgeBundle(user, {
+    mode,
+    previewTheme,
+    selectedPetId,
+    lineWidth,
+    lineHeight,
+    showLabel,
+    farmCacheBust,
   });
-  if (selectedPetId) {
-    lineQuery.set("petId", selectedPetId);
-  }
-  if (user?.renderToken) {
-    lineQuery.set("s", user.renderToken);
-  }
-
-  const farmQuery = new URLSearchParams({
-    theme: previewTheme,
-  });
-  if (user?.renderToken) {
-    farmQuery.set("s", user.renderToken);
-  }
-
-  const relativeUrl =
-    mode === "LINE"
-      ? `/api/render/line/${encodeURIComponent(activeUsername)}?${lineQuery.toString()}`
-      : `/api/render/farm/${encodeURIComponent(activeUsername)}?${farmQuery.toString()}`;
-
-  const fullBadgeUrl = `${origin}${relativeUrl}`;
-
-  const livePreviewSrc = (() => {
-    if (!user) {
-      return `${relativeUrl}&cb=${farmCacheBust}`;
-    }
-    if (mode === "LINE") {
-      const selectedCat =
-        user.cats.find((c) => c.id === selectedPetId) ??
-        user.cats.find((c) => c.visible) ??
-        user.cats[0];
-      if (!selectedCat) return `${relativeUrl}&cb=${farmCacheBust}`;
-      return toSvgDataUri(
-        renderLineModeSvg({
-          username: user.username,
-          cat: selectedCat,
-          width: lineWidth,
-          height: lineHeight,
-          showLabel,
-        })
-      );
-    }
-    return toSvgDataUri(
-      renderFarmModeSvg({
-        username: user.username,
-        contributions: user.contributions,
-        points: user.points,
-        backgroundId: previewTheme,
-        cats: user.cats,
-      })
-    );
-  })();
-
-  const htmlSnippet =
-    mode === "LINE"
-      ? `<a href="${origin}">\n  <img src="${fullBadgeUrl}" width="${lineWidth}" height="${lineHeight}" alt="${activeUsername}'s GitCat Line" />\n</a>`
-      : `<a href="${origin}">\n  <img src="${fullBadgeUrl}" width="760" height="300" alt="${activeUsername}'s GitCat Sanctuary" />\n</a>`;
-
-  const markdownSnippet = `[![${activeUsername}'s GitCat](${fullBadgeUrl})](${origin})`;
 
   function copyText(key: string, value: string) {
     navigator.clipboard.writeText(value);
