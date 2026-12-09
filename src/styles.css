@@ -3069,3 +3069,160 @@ button:disabled {
     height: 256px;
   }
 }
+
+/* ================= 12. ADMIN USER OVERVIEW PANEL ================= */
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-kpi-card {
+  background: var(--bg-hero-blush);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.admin-kpi-value {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--deep-rose);
+  line-height: 1.2;
+}
+
+.admin-kpi-label {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.admin-search-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg-hero-blush);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  min-width: 220px;
+}
+
+.admin-search-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-user-card {
+  background: var(--bg-hero-blush);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-user-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-user-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-user-meta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.admin-user-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.admin-stat-chip {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-stat-chip span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.admin-stat-chip strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.admin-cats-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.admin-cat-mini {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 920px) {
+  .admin-kpi-grid,
+  .admin-user-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-search-wrap {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-user-card {
+    padding: 13px 12px;
+  }
+
+  .admin-cats-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-kpi-grid,
+  .admin-user-stats {
+    grid-template-columns: 1fr;
+  }
+}

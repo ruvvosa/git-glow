@@ -99,7 +99,55 @@ export interface BootstrapPayload {
   auctions: AuctionProduct[];
   user: UserProfile | null;
   authenticated?: boolean;
+  isAdmin?: boolean;
   oauthConfigured?: boolean;
+}
+
+export interface AdminUserCatItem {
+  id: string;
+  type: string;
+  level: number;
+  grade: "DEFAULT" | "COLLABORATOR" | "EVOLUTION";
+  visible: boolean;
+  dropRate: string;
+}
+
+export interface AdminUserEntry {
+  username: string;
+  avatarUrl: string;
+  bio: string;
+  isSeed: boolean;
+  contributions: number;
+  weeklyContributions: number;
+  points: number;
+  catCount: number;
+  visibleCatCount: number;
+  evoCount: number;
+  rareCount: number;
+  topCat: {
+    type: string;
+    level: number;
+    grade: "DEFAULT" | "COLLABORATOR" | "EVOLUTION";
+  } | null;
+  cats: AdminUserCatItem[];
+  equippedBackground: string;
+  joinedGuildTitle: string | null;
+  solvedQuizCount: number;
+  lastSyncedAt: string;
+  revision: number;
+}
+
+export interface AdminOverviewPayload {
+  summary: {
+    totalUsers: number;
+    realUsersCount: number;
+    seedUsersCount: number;
+    totalCats: number;
+    realCatsCount: number;
+    totalRealCommits: number;
+    kvConnected: boolean;
+  };
+  users: AdminUserEntry[];
 }
 
 export function toSvgDataUri(svg: string): string {

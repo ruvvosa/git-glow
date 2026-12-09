@@ -26,9 +26,10 @@ import { ReadmeStudioSection } from "./components/ReadmeStudioSection";
 import { MarketGuildSection } from "./components/MarketGuildSection";
 import { ArcadeRankQuizSection } from "./components/ArcadeRankQuizSection";
 import { GitHubQuickUseModal } from "./components/GitHubQuickUseModal";
+import { AdminUsersSection } from "./components/AdminUsersSection";
 
 type AppRoute = "HOME" | "MYPAGE" | "SHOP" | "GUILD" | "QUIZ";
-type MyPageTab = "FARM" | "README";
+type MyPageTab = "FARM" | "README" | "ADMIN";
 
 const GRASS_LEVELS = [
   0, 1, 2, 0, 3, 2, 1, 3, 2, 3, 1, 2,
@@ -182,6 +183,7 @@ export function App() {
       bootstrapSeqRef.current++;
       await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
       setUser(null);
+      setMyPageTab("FARM");
       setRoute("HOME");
       await loadBootstrap();
       showToast("로그아웃되었습니다.");
@@ -954,6 +956,18 @@ export function App() {
                   <span>README 배지 설정</span>
                   <span>SVG</span>
                 </button>
+                {boot.isAdmin && (
+                  <button
+                    type="button"
+                    className={`ga-rail-btn ${
+                      myPageTab === "ADMIN" ? "active" : ""
+                    }`}
+                    onClick={() => setMyPageTab("ADMIN")}
+                  >
+                    <span>운영자 유저 현황</span>
+                    <span>ADMIN</span>
+                  </button>
+                )}
               </div>
             </aside>
 
@@ -1006,6 +1020,8 @@ export function App() {
                     onRequireAuth={startGitHubLogin}
                   />
                 </>
+              ) : myPageTab === "ADMIN" && boot.isAdmin ? (
+                <AdminUsersSection onNotify={showToast} />
               ) : (
                 <ReadmeStudioSection
                   user={user}

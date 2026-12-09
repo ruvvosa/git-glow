@@ -92,6 +92,14 @@ export const GITHUB_USERNAME_PATTERN =
 /** Legacy persisted keys may contain underscores/dots from pre-rollout data, but never path/control/markup chars. */
 const SAFE_LEGACY_KEY_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
 
+const SEED_USERNAMES = new Set([
+  "nyan-architect",
+  "calico-hacker",
+  "tuxedo-reviewer",
+  "munchkin-ui",
+  "siamese-ops",
+]);
+
 function uid(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(5).toString("hex")}`;
 }
@@ -1548,6 +1556,67 @@ export class GitGlowStore {
       backgrounds: FARM_BACKGROUNDS,
       shopItems: SHOP_ITEMS,
       quizzes: DEV_QUIZ_BANK.map(({ expectedAnswer: _ans, ...publicQuiz }) => publicQuiz),
+    };
+  }
+
+  getAdminOverview() {
+    const guildMap = new Map(this.data.guilds.map((g) => [g.id, g.title]));
+    const users = Object.values(this.data.users)
+      .map((u) => {
+        const isSeed = SEED_USERNAMES.has(this.normalizeKey(u.username));
+        const sortedCats = [...u.cats].sort((a, b) => b.level - a.level);
+        const topCat = sortedCats[0] ?? null;
+        return {
+          username: u.username,
+          avatarUrl: u.avatarUrl,
+          bio: u.bio,
+          isSeed,
+          contributions: u.contributions,
+          weeklyContributions: u.weeklyContributions,
+          points: u.points,
+          catCount: u.cats.length,
+          visibleCatCount: u.cats.filter((c) => c.visible).length,
+          evoCount: u.cats.filter((c) => c.grade === "EVOLUTION").length,
+          rareCount: u.cats.filter(
+            (c) => computeCatTier(c.dropRate, c.grade) !== "B_MINUS"
+          ).length,
+          topCat: topCat
+            ? { type: topCat.type, level: topCat.level, grade: topCat.grade }
+            : null,
+          cats: u.cats.map((c) => ({
+            id: c.id,
+            type: c.type,
+            level: c.level,
+            grade: c.grade,
+            visible: c.visible,
+            dropRate: c.dropRate,
+          })),
+          equippedBackground: u.equippedBackground,
+          joinedGuildTitle: u.joinedGuildId
+            ? guildMap.get(u.joinedGuildId) ?? u.joinedGuildId
+            : null,
+          solvedQuizCount: u.solvedQuizIds.length,
+          lastSyncedAt: u.lastSyncedAt,
+          revision: u.revision ?? 0,
+        };
+      })
+      .sort((a, b) => {
+        if (a.isSeed !== b.isSeed) return a.isSeed ? 1 : -1;
+        return b.lastSyncedAt.localeCompare(a.lastSyncedAt);
+      });
+
+    const realUsers = users.filter((u) => !u.isSeed);
+    return {
+      summary: {
+        totalUsers: users.length,
+        realUsersCount: realUsers.length,
+        seedUsersCount: users.length - realUsers.length,
+        totalCats: users.reduce((s, u) => s + u.catCount, 0),
+        realCatsCount: realUsers.reduce((s, u) => s + u.catCount, 0),
+        totalRealCommits: realUsers.reduce((s, u) => s + u.contributions, 0),
+        kvConnected: isRemoteKvConfigured(),
+      },
+      users,
     };
   }
 }
