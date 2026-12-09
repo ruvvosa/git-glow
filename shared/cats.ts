@@ -959,12 +959,56 @@ export const MINIGAME_BY_ID: Record<MinigameId, MinigameMeta> = {
   CARD_MATCH: MINIGAME_CATALOG[3],
 };
 
+export type GachaPackId =
+  | "PRISM_CAPSULE"
+  | "SINGLE_1"
+  | "PACK_5"
+  | "DESSERT_PACK"
+  | "DEV_COSMIC_PACK";
+
+export type GachaThemePool = "ALL" | "DESSERT_BAKERY" | "DEV_COSMIC";
+
+export const GACHA_THEME_CAT_TYPES: Record<
+  Exclude<GachaThemePool, "ALL">,
+  ReadonlySet<string>
+> = {
+  DESSERT_BAKERY: new Set([
+    "CHEESE_CAT",
+    "CREAM_LOAF_CAT",
+    "CHOCO_BROWNIE_CAT",
+    "MATCHA_CREAM_CAT",
+    "COW_OREO_CAT",
+    "SAKURA_MUNCHKIN",
+    "STRAWBERRY_MILK_CAT",
+    "COFFEE_ESPRESSO_CAT",
+    "MOON_RABBIT_CAT",
+  ]),
+  DEV_COSMIC: new Set([
+    "TUXEDO_CAT",
+    "MACKEREL_CAT",
+    "SIAMESE_CAT",
+    "RUSSIAN_BLUE_TS",
+    "BLACK_WITCH_CAT",
+    "SCOTTISH_PYTHON",
+    "BENGAL_RUST",
+    "ODD_EYE_WHITE",
+    "DOCKER_WHALE_CAT",
+    "NEBULA_SPACE_CAT",
+    "MOON_RABBIT_CAT",
+    "AURORA_ANGEL_CAT",
+  ]),
+};
+
 export function rollWeightedCat(
   rng: () => number = Math.random,
-  rareOnly = false
+  rareOnly = false,
+  theme: GachaThemePool = "ALL",
+  rareBoost = 1
 ): CatSpecies {
+  const themeSet = theme === "ALL" ? null : GACHA_THEME_CAT_TYPES[theme];
   const pool = CAT_CATALOG.filter((cat) => {
     if (cat.adminOnly || cat.secretOnly) return false;
+    if (themeSet && !themeSet.has(cat.type)) return false;
     if (rareOnly) {
       const tier = computeCatTier(cat.dropRate, cat.grade);
       return tier === "A_PLUS" || tier === "S_PLUS" || tier === "EX";
@@ -972,15 +1016,29 @@ export function rollWeightedCat(
     return cat.gachaWeight > 0;
   });
 
-  const weights = pool.map((cat) => (cat.gachaWeight > 0 ? cat.gachaWeight : 5));
+  const resolvedPool =
+    pool.length > 0
+      ? pool
+      : CAT_CATALOG.filter(
+          (cat) => !cat.adminOnly && !cat.secretOnly && cat.gachaWeight > 0
+        );
+
+  const weights = resolvedPool.map((cat) => {
+    const base = cat.gachaWeight > 0 ? cat.gachaWeight : 5;
+    if (rareBoost <= 1) return base;
+    const tier = computeCatTier(cat.dropRate, cat.grade);
+    return tier === "A_PLUS" || tier === "S_PLUS" || tier === "EX"
+      ? base * rareBoost
+      : base;
+  });
   const total = weights.reduce((acc, w) => acc + w, 0);
   let cursor = rng() * total;
 
-  for (let i = 0; i < pool.length; i++) {
+  for (let i = 0; i < resolvedPool.length; i++) {
     cursor -= weights[i];
     if (cursor <= 0) {
-      return pool[i];
+      return resolvedPool[i];
     }
   }
-  return pool[pool.length - 1];
+  return resolvedPool[resolvedPool.length - 1];
 }

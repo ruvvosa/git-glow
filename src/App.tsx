@@ -1099,24 +1099,22 @@ export function App() {
         </div>
       )}
 
-      {/* ================= ROUTE: SHOP ================= */}
+      {/* ================= ROUTE: SHOP (Full-bleed Fan Showcase + Subsections) ================= */}
       {route === "SHOP" && boot && (
-        <div className="ga-subpage-wrap">
-          <MarketGuildSection
-            mode="MARKET"
-            user={user}
-            catalogCats={catalogCats}
-            backgrounds={boot.catalog.backgrounds}
-            shopItems={boot.catalog.shopItems}
-            guilds={boot.guilds}
-            onUserUpdated={handleUserUpdated}
-            onNotify={showToast}
-            onGuildsUpdated={(nextGuilds: CatGuild[]) =>
-              setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
-            }
-            onRequireAuth={startGitHubLogin}
-          />
-        </div>
+        <MarketGuildSection
+          mode="MARKET"
+          user={user}
+          catalogCats={catalogCats}
+          backgrounds={boot.catalog.backgrounds}
+          shopItems={boot.catalog.shopItems}
+          guilds={boot.guilds}
+          onUserUpdated={handleUserUpdated}
+          onNotify={showToast}
+          onGuildsUpdated={(nextGuilds: CatGuild[]) =>
+            setBoot((prev) => (prev ? { ...prev, guilds: nextGuilds } : prev))
+          }
+          onRequireAuth={startGitHubLogin}
+        />
       )}
 
       {/* ================= ROUTE: GUILD ================= */}

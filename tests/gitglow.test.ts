@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { GitGlowStore } from "../server/store.js";
 import { createApp } from "../server/app.js";
-import { CAT_CATALOG, computeCatTier } from "../shared/cats.js";
+import {
+  CAT_CATALOG,
+  GACHA_THEME_CAT_TYPES,
+  computeCatTier,
+} from "../shared/cats.js";
 
 describe("GitHub username validation", () => {
   it("rejects malformed usernames across sync and badge render routes without persisting invalid profiles", async () => {
@@ -114,6 +118,29 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       .send({ username: "catlover-dev", count: 5 });
     expect(gachaRes.status).toBe(200);
     expect(gachaRes.body.gotchaResults).toHaveLength(5);
+
+    // Pull Dessert Bakery 2-card themed pack (900P) & Dev & Cosmic 2-card themed pack (1100P)
+    const devUser = store.getUser("catlover-dev")!;
+    devUser.points = 5000;
+    const dessertRes = await request(app)
+      .post("/api/gotchas")
+      .send({ username: "catlover-dev", packId: "DESSERT_PACK" });
+    expect(dessertRes.status).toBe(200);
+    expect(dessertRes.body.spentPoints).toBe(900);
+    expect(dessertRes.body.gotchaResults).toHaveLength(2);
+    for (const r of dessertRes.body.gotchaResults as Array<{ cat: { type: string } }>) {
+      expect(GACHA_THEME_CAT_TYPES.DESSERT_BAKERY.has(r.cat.type)).toBe(true);
+    }
+
+    const cosmicRes = await request(app)
+      .post("/api/gotchas")
+      .send({ username: "catlover-dev", packId: "DEV_COSMIC_PACK" });
+    expect(cosmicRes.status).toBe(200);
+    expect(cosmicRes.body.spentPoints).toBe(1100);
+    expect(cosmicRes.body.gotchaResults).toHaveLength(2);
+    for (const r of cosmicRes.body.gotchaResults as Array<{ cat: { type: string } }>) {
+      expect(GACHA_THEME_CAT_TYPES.DEV_COSMIC.has(r.cat.type)).toBe(true);
+    }
   });
 
   it("merges duplicate cats to level up and evolves a Lv.10+ cat into EVOLUTION grade", async () => {

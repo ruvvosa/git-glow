@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw, Sparkles, X } from "lucide-react";
-import { computeCatTier } from "../../shared/cats";
+import { computeCatTier, type GachaPackId } from "../../shared/cats";
 import {
   CatCollectibleCard,
   CollectibleCardData,
   isHoloTier,
 } from "./CatCollectibleCard";
 
-export type GachaPackKind = "SINGLE_1" | "PACK_5" | "PRISM_CAPSULE";
+export type GachaPackKind = GachaPackId;
 
 interface ConfettiSpec {
   id: number;
@@ -55,8 +55,24 @@ const PACK_META: Record<
     label: "스페셜 5연속팩",
     sublabel: "A+ Holo Guaranteed",
     cardCountLabel: "5 cards",
-    pouchTop: "#FF7894",
-    pouchBottom: "#B8405C",
+    pouchTop: "#6EDDFC",
+    pouchBottom: "#1EA5DB",
+  },
+  DESSERT_PACK: {
+    badge: "DESSERT PICKUP · 2 CARDS",
+    label: "디저트 베이커리팩",
+    sublabel: "Sweet Cafe Collection",
+    cardCountLabel: "2 cards",
+    pouchTop: "#7AE582",
+    pouchBottom: "#25B874",
+  },
+  DEV_COSMIC_PACK: {
+    badge: "DEV & COSMIC · 2 CARDS",
+    label: "데브 & 코스믹팩",
+    sublabel: "Rare Coder & Astro Boost",
+    cardCountLabel: "2 cards",
+    pouchTop: "#75A5FF",
+    pouchBottom: "#3860E6",
   },
   PRISM_CAPSULE: {
     badge: "RARE CAPSULE · LV.3",
@@ -263,9 +279,10 @@ export function CatGachaModal({
     setFocusedIdx(null);
   }
 
-  const cardSize: "sm" | "md" | "lg" = cards.length === 1 ? "lg" : "sm";
-  const archTilts = [-4, -1.8, 0, 1.8, 4];
-  const archOffsets = [10, 3, 0, 3, 10];
+  const cardSize: "sm" | "md" | "lg" =
+    cards.length === 1 ? "lg" : cards.length === 2 ? "md" : "sm";
+  const archTilts = cards.length === 2 ? [-3, 3] : [-4, -1.8, 0, 1.8, 4];
+  const archOffsets = cards.length === 2 ? [4, 4] : [10, 3, 0, 3, 10];
 
   return (
     <div
@@ -469,8 +486,10 @@ export function CatGachaModal({
               >
                 {cards.map((item, idx) => {
                   const total = cards.length;
-                  const rot = total === 5 ? archTilts[idx] ?? 0 : 0;
-                  const offY = total === 5 ? archOffsets[idx] ?? 0 : 0;
+                  const rot =
+                    total === 5 || total === 2 ? archTilts[idx] ?? 0 : 0;
+                  const offY =
+                    total === 5 || total === 2 ? archOffsets[idx] ?? 0 : 0;
                   return (
                     <CatCollectibleCard
                       key={`${item.cat.id}-${idx}`}
