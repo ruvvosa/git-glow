@@ -357,9 +357,6 @@ export function CatGachaPanel({
 
         {/* Center Title & Dynamic Selected Pack Controls */}
         <div className="gc-fan-header">
-          <div className="gc-fan-kicker">
-            카드를 탭하거나 좌우로 스와이프해 원하는 팩을 골라보세요
-          </div>
           <h2 className="gc-fan-title">{selectedPack.titleKo}</h2>
           <p className="gc-fan-desc">{selectedPack.description}</p>
 

@@ -4084,13 +4084,7 @@ button:disabled {
   min-height: calc(100vh - 60px);
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
-  background:
-    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 245, 239, 0.9) 55%, #ffe6dc 100%);
-  background-image:
-    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 244, 238, 0.92) 58%, #ffe4d9 100%),
-    linear-gradient(rgba(196, 82, 89, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(196, 82, 89, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
+  background: linear-gradient(to right, #ffdde1, #ee9ca7);
   padding: 52px 28px 0;
   display: flex;
   flex-direction: column;
@@ -4164,7 +4158,7 @@ button:disabled {
   font-weight: 900;
   line-height: 1.12;
   letter-spacing: -0.025em;
-  color: var(--deep-rose);
+  color: var(--ink-primary);
 }
 
 .gc-fan-desc {
@@ -4184,24 +4178,23 @@ button:disabled {
 }
 
 .gc-fan-arrow-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-subtle);
-  background: #ffffff;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
   color: var(--ink-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  transition: transform 140ms ease, color 140ms ease;
 }
 
 .gc-fan-arrow-btn:hover {
-  border-color: var(--coral-rose);
-  background: var(--bg-soft-peach);
+  border: none;
+  background: transparent;
   color: var(--deep-rose);
-  transform: scale(1.06);
+  transform: scale(1.16);
 }
 
 .gc-fan-buy-cta {
