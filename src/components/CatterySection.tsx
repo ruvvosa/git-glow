@@ -163,7 +163,10 @@ export function CatterySection({
   }, [allCats]);
 
   const visiblePokedexCats = useMemo(
-    () => catalogCats.filter((sp) => !sp.adminOnly || ownedByType.has(sp.type)),
+    () =>
+      catalogCats.filter(
+        (sp) => (!sp.adminOnly && !sp.secretOnly) || ownedByType.has(sp.type)
+      ),
     [catalogCats, ownedByType]
   );
 

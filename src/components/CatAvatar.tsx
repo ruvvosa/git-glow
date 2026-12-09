@@ -23,14 +23,16 @@ export function CatAvatar({
     uid: `ui${rawId}`,
   });
 
+  const isLong = species.type === "LONG_CALICO_CAT";
+
   return (
     <svg
       width={size}
-      height={Math.round(size * 0.84)}
-      viewBox="0 0 100 84"
+      height={Math.round(size * (isLong ? 0.5 : 0.84))}
+      viewBox={isLong ? "0 0 168 84" : "0 0 100 84"}
       fill="none"
       aria-label={species.nameKo}
-      style={{ flexShrink: 0, overflow: "visible" }}
+      style={{ flexShrink: 0, overflow: "visible", maxWidth: "100%" }}
       dangerouslySetInnerHTML={{ __html: inner }}
     />
   );

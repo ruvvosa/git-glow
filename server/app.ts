@@ -463,6 +463,19 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
+  app.post("/api/easter-egg/long-cat", async (req, res) => {
+    try {
+      const actor = resolveActorOrReject(req, res, req.body?.username);
+      if (actor === null) return;
+      const result = store.claimLongCatEasterEgg(actor);
+      await replyMutation(res, result);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "이스터에그 처리에 실패했습니다.",
+      });
+    }
+  });
+
   // 4. Point Shop & Pet Adoption Drop (Sell)
   app.post("/api/shops/backgrounds", async (req, res) => {
     try {

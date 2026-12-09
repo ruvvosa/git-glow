@@ -55,7 +55,8 @@ interface LoafStyleSpec {
     | "butter-bib"
     | "grey-eye-patch"
     | "prism-calico"
-    | "aurora-veil";
+    | "aurora-veil"
+    | "long-calico";
   doodleProp?:
     | "none"
     | "sprout"
@@ -311,6 +312,15 @@ const LOAF_SPECS: Record<string, LoafStyleSpec> = {
     marking: "aurora-veil",
     doodleProp: "aurora-crown",
   },
+  // Easter Egg: Stretched Long Calico Baguette Loaf Cat
+  LONG_CALICO_CAT: {
+    base: "#FFFFFF",
+    patch1: "#4E4D52",
+    patch2: "#FAC07A",
+    tailTip: "#4E4D52",
+    marking: "long-calico",
+    doodleProp: "none",
+  },
 };
 
 const INK = "#2B2523";
@@ -336,22 +346,37 @@ export function renderCatSpriteInnerMarkup(
     ""
   );
 
-  // Signature organic 3/4 sitting Mochi Loaf silhouette path
-  const bodyPath =
-    "M 23 73 " +
-    "C 16.5 73, 15.2 67.2, 18.2 62.2 " +
-    "C 12.8 58.2, 12.8 46.5, 17.6 40.5 " +
-    "C 18.0 32.5, 19.2 21.5, 23.8 18.2 " +
-    "C 27.2 18.2, 30.8 24.8, 33.2 29.2 " +
-    "C 37.2 28.5, 41.8 28.5, 45.8 29.2 " +
-    "C 48.2 24.8, 51.8 18.2, 55.2 18.2 " +
-    "C 59.8 21.5, 61.2 32.2, 61.6 40.2 " +
-    "C 71.8 42.8, 78.2 52.2, 78.6 64.5 " +
-    "C 79.0 71.8, 74.8 73.8, 67.5 73.8 " +
-    "C 52.0 74.2, 35.0 74.0, 23 73 Z";
+  const isLong = spec.marking === "long-calico";
 
-  const tailPath =
-    "M 75 63.5 C 84.5 63.0, 92.5 63.2, 93.2 68.5 C 93.8 73.6, 85.8 74.0, 73.5 73.5 Z";
+  // Signature organic 3/4 sitting Mochi Loaf silhouette path (or 2x stretched LongCat baguette!)
+  const bodyPath = isLong
+    ? "M 14 74 " +
+      "C 7.5 74, 6.2 68.5, 9.2 63.2 " +
+      "C 5.8 58.2, 6.2 49.0, 10.2 43.2 " +
+      "C 10.6 34.5, 11.8 27.0, 15.2 24.2 " +
+      "C 18.2 24.2, 20.6 29.8, 22.6 34.0 " +
+      "C 25.2 33.4, 28.6 33.4, 31.2 34.0 " +
+      "C 33.2 29.8, 35.6 24.2, 38.6 24.2 " +
+      "C 41.6 27.0, 42.6 35.2, 43.0 44.8 " +
+      "C 43.3 46.6, 44.6 47.6, 48.2 47.6 " +
+      "L 146.0 47.6 " +
+      "C 153.2 47.6, 156.2 53.8, 156.4 64.2 " +
+      "C 156.6 71.2, 152.8 74.0, 145.8 74.0 Z"
+    : "M 23 73 " +
+      "C 16.5 73, 15.2 67.2, 18.2 62.2 " +
+      "C 12.8 58.2, 12.8 46.5, 17.6 40.5 " +
+      "C 18.0 32.5, 19.2 21.5, 23.8 18.2 " +
+      "C 27.2 18.2, 30.8 24.8, 33.2 29.2 " +
+      "C 37.2 28.5, 41.8 28.5, 45.8 29.2 " +
+      "C 48.2 24.8, 51.8 18.2, 55.2 18.2 " +
+      "C 59.8 21.5, 61.2 32.2, 61.6 40.2 " +
+      "C 71.8 42.8, 78.2 52.2, 78.6 64.5 " +
+      "C 79.0 71.8, 74.8 73.8, 67.5 73.8 " +
+      "C 52.0 74.2, 35.0 74.0, 23 73 Z";
+
+  const tailPath = isLong
+    ? "M 153.5 66.2 C 159.5 65.8, 164.5 66.8, 164.5 69.8 C 164.5 72.8, 159.5 73.5, 153.2 73.2 Z"
+    : "M 75 63.5 C 84.5 63.0, 92.5 63.2, 93.2 68.5 C 93.8 73.6, 85.8 74.0, 73.5 73.5 Z";
 
   // Coat markings clipped cleanly inside the loaf body
   let bodyMarkings = "";
@@ -472,6 +497,20 @@ export function renderCatSpriteInnerMarkup(
       tailMarkings = `
         <rect x="72" y="61" width="24" height="15" fill="url(#auroraCoat-${uid})" />
         <rect x="85" y="61" width="10" height="15" fill="#8C74FF" opacity="0.78" />
+      `;
+      break;
+
+    case "long-calico":
+      bodyMarkings = `
+        <circle cx="15" cy="31" r="9.8" fill="${spec.patch1}" />
+        <circle cx="38" cy="31" r="9.4" fill="${spec.patch2}" />
+        <ellipse cx="75" cy="48.5" rx="16" ry="8.4" fill="${spec.patch1}" />
+        <ellipse cx="122" cy="48.5" rx="17" ry="8.8" fill="${spec.patch2}" />
+      `;
+      tailMarkings = `
+        <rect x="156.5" y="64" width="2.6" height="11" fill="${spec.patch2}" />
+        <rect x="159.2" y="64" width="2.6" height="11" fill="${spec.patch1}" />
+        <rect x="161.9" y="64" width="2.8" height="11" fill="${spec.patch2}" />
       `;
       break;
   }
@@ -621,30 +660,52 @@ export function renderCatSpriteInnerMarkup(
       ? `stroke="${INK}" stroke-width="1.1"`
       : eyeExtra;
 
+  const bodyCls = anim ? `class="mochi-body-${uid}"` : "";
+  const tailCls = anim ? `class="mochi-tail-${uid}"` : "";
+  const blinkCls = anim ? `class="mochi-blink-${uid}"` : "";
+
+  const shadowCx = isLong ? 85 : 48;
+  const shadowRx = isLong ? 75 : 31;
+  const bodyOrigin = isLong ? "85px 74px" : "48px 74px";
+  const tailOrigin = isLong ? "154px 69px" : "75px 69px";
+  const blinkOrigin = isLong ? "24px 54px" : "36px 48px";
+  const cheekContour = isLong
+    ? "M 41.2 44.5 C 42.6 51.5, 41.6 59.5, 38.4 64.8"
+    : "M 61.5 40.2 C 63.2 47.5, 62.2 54.5, 58.8 59.8";
+  const faceMarkup = isLong
+    ? `
+      <g ${blinkCls}>
+        <rect x="17.8" y="50.5" width="2.9" height="6.8" rx="1.45" fill="${leftEyeX}" ${oddStroke} />
+        <rect x="29.0" y="50.5" width="2.9" height="6.8" rx="1.45" fill="${rightEyeX}" ${oddStroke} />
+      </g>
+      <ellipse cx="24.8" cy="55.6" rx="1.45" ry="1.2" fill="${INK}" />`
+    : `
+      <g ${blinkCls}>
+        <rect x="28.2" y="44.2" width="3.2" height="7.8" rx="1.6" fill="${leftEyeX}" ${oddStroke} />
+        <rect x="42.2" y="44.2" width="3.2" height="7.8" rx="1.6" fill="${rightEyeX}" ${oddStroke} />
+      </g>
+      <ellipse cx="35.4" cy="50.2" rx="1.65" ry="1.35" fill="${INK}" />`;
+
   const animStyles = anim
     ? `
     <style>
       @keyframes mochi-squish-${uid} {
-        0%, 100% { transform: translateY(0px) scale(1, 1); transform-origin: 48px 74px; }
-        50% { transform: translateY(0.8px) scale(1.025, 0.975); transform-origin: 48px 74px; }
+        0%, 100% { transform: translateY(0px) scale(1, 1); transform-origin: ${bodyOrigin}; }
+        50% { transform: translateY(0.8px) scale(1.025, 0.975); transform-origin: ${bodyOrigin}; }
       }
       @keyframes mochi-tail-${uid} {
-        0%, 100% { transform: rotate(0deg); transform-origin: 75px 69px; }
-        50% { transform: rotate(-7deg); transform-origin: 75px 69px; }
+        0%, 100% { transform: rotate(0deg); transform-origin: ${tailOrigin}; }
+        50% { transform: rotate(-7deg); transform-origin: ${tailOrigin}; }
       }
       @keyframes mochi-blink-${uid} {
-        0%, 92%, 100% { transform: scaleY(1); transform-origin: 36px 48px; }
-        95% { transform: scaleY(0.12); transform-origin: 36px 48px; }
+        0%, 92%, 100% { transform: scaleY(1); transform-origin: ${blinkOrigin}; }
+        95% { transform: scaleY(0.12); transform-origin: ${blinkOrigin}; }
       }
       .mochi-body-${uid} { animation: mochi-squish-${uid} 2.2s ease-in-out infinite; }
       .mochi-tail-${uid} { animation: mochi-tail-${uid} 1.8s ease-in-out infinite; }
       .mochi-blink-${uid} { animation: mochi-blink-${uid} 4.2s ease-in-out infinite; }
     </style>`
     : "";
-
-  const bodyCls = anim ? `class="mochi-body-${uid}"` : "";
-  const tailCls = anim ? `class="mochi-tail-${uid}"` : "";
-  const blinkCls = anim ? `class="mochi-blink-${uid}"` : "";
 
   const auroraDefs =
     spec.marking === "aurora-veil"
@@ -673,7 +734,7 @@ export function renderCatSpriteInnerMarkup(
         <path d="${tailPath}" />
       </clipPath>
     </defs>
-    <ellipse cx="48" cy="75.5" rx="31" ry="3.6" fill="#E8C9B8" opacity="0.38" />
+    <ellipse cx="${shadowCx}" cy="75.5" rx="${shadowRx}" ry="3.6" fill="#E8C9B8" opacity="0.38" />
     <g ${bodyCls}>
       ${propBack}
       <!-- Loaf Tail -->
@@ -696,14 +757,10 @@ export function renderCatSpriteInnerMarkup(
       <path d="${bodyPath}" fill="none" stroke="${INK}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
 
       <!-- Signature 3/4 Cheek-to-Loaf Inner Contour Line -->
-      <path d="M 61.5 40.2 C 63.2 47.5, 62.2 54.5, 58.8 59.8" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" />
+      <path d="${cheekContour}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" />
 
       <!-- Minimalist "|  .  |" Loaf Face -->
-      <g ${blinkCls}>
-        <rect x="28.2" y="44.2" width="3.2" height="7.8" rx="1.6" fill="${leftEyeX}" ${oddStroke} />
-        <rect x="42.2" y="44.2" width="3.2" height="7.8" rx="1.6" fill="${rightEyeX}" ${oddStroke} />
-      </g>
-      <ellipse cx="35.4" cy="50.2" rx="1.65" ry="1.35" fill="${INK}" />
+      ${faceMarkup}
 
       ${propFront}
     </g>
@@ -714,13 +771,19 @@ export function renderStandaloneCatSvg(
   speciesOrType: CatSpecies | string,
   size = 128
 ): string {
-  const inner = renderCatSpriteInnerMarkup(speciesOrType, {
+  const species =
+    typeof speciesOrType === "string"
+      ? CAT_BY_TYPE[speciesOrType] ?? CAT_CATALOG[0]
+      : speciesOrType;
+  const isLong = species.type === "LONG_CALICO_CAT";
+  const vbWidth = isLong ? 168 : 100;
+  const renderWidth = isLong ? Math.round(size * 1.68) : size;
+  const renderHeight = Math.round(size * 0.84);
+  const inner = renderCatSpriteInnerMarkup(species, {
     animated: true,
     uid: "solo",
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${Math.round(
-    size * 0.84
-  )}" viewBox="0 0 100 84" fill="none">${inner}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${renderWidth}" height="${renderHeight}" viewBox="0 0 ${vbWidth} 84" fill="none">${inner}</svg>`;
 }
 
 /**
@@ -739,7 +802,8 @@ export function renderLineModeSvg(params: {
   const species = CAT_BY_TYPE[params.cat.type] ?? CAT_CATALOG[0];
   const tier = computeCatTier(params.cat.dropRate, params.cat.grade);
   const scale = Math.max(0.68, Math.min(1.25, (height - 28) / 84));
-  const spriteW = Math.round(100 * scale);
+  const isLong = species.type === "LONG_CALICO_CAT";
+  const spriteW = Math.round((isLong ? 168 : 100) * scale);
   const spriteH = Math.round(84 * scale);
   const maxTravel = Math.max(40, width - spriteW - 36);
   const yPos = Math.max(10, height - spriteH - 8);
@@ -823,14 +887,17 @@ export function renderFarmModeSvg(params: {
   const catWalkers = visibleCats
     .map((cat, idx) => {
       const species = CAT_BY_TYPE[cat.type] ?? CAT_CATALOG[0];
+      const isLongCat = species.type === "LONG_CALICO_CAT";
       const lane = idx % 3;
       const yBase = 166 + lane * 26;
-      const startX = 48 + ((idx * 137) % 490);
+      const spriteW = isLongCat ? 124 : 74; // scale(0.74) of 168x84 (long) or 100x84
+      const startX = 48 + ((idx * 137) % (isLongCat ? 430 : 490));
       const travel = 85 + ((idx * 61) % 115);
-      const endX = Math.min(width - 105, startX + travel);
+      const endX = Math.min(width - spriteW - 28, startX + travel);
       const dur = (7.5 + (idx % 6) * 1.7).toFixed(1);
       const uid = `f${idx}`;
-      const spriteW = 74; // scale(0.74) of 100x84
+      const tagRightX = isLongCat ? 42 : spriteW - 6;
+      const tagLeftX = isLongCat ? 0 : 8;
 
       return `
       <g>
@@ -843,8 +910,8 @@ export function renderFarmModeSvg(params: {
             100% { transform: translate(${startX + spriteW}px, ${yBase}px) scaleX(-1); }
           }
           @keyframes farm-tag-${uid} {
-            0%, 49.9% { transform: translate(${spriteW - 6}px, -4px) scaleX(-1); }
-            50%, 100% { transform: translate(8px, -4px) scaleX(1); }
+            0%, 49.9% { transform: translate(${tagRightX}px, -4px) scaleX(-1); }
+            50%, 100% { transform: translate(${tagLeftX}px, -4px) scaleX(1); }
           }
           .roam-${uid} { animation: farm-roam-${uid} ${dur}s ease-in-out infinite; }
           .tag-${uid} { animation: farm-tag-${uid} ${dur}s steps(1, end) infinite; }

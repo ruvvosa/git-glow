@@ -715,15 +715,40 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
         .send({ username: "ruvvosa" });
       expect(dropAdminRes.status).toBe(400);
 
-      // Non-admin user never receives or pulls AURORA_ADMIN_CAT even in rareOnly rolls
+      // Non-admin user never receives or pulls AURORA_ADMIN_CAT or LONG_CALICO_CAT even in rareOnly rolls
       const { rollWeightedCat } = await import("../shared/cats.js");
       for (let i = 0; i < 60; i++) {
-        expect(rollWeightedCat(Math.random, false).type).not.toBe("AURORA_ADMIN_CAT");
-        expect(rollWeightedCat(Math.random, true).type).not.toBe("AURORA_ADMIN_CAT");
+        const normalType = rollWeightedCat(Math.random, false).type;
+        const rareType = rollWeightedCat(Math.random, true).type;
+        expect(normalType).not.toBe("AURORA_ADMIN_CAT");
+        expect(normalType).not.toBe("LONG_CALICO_CAT");
+        expect(rareType).not.toBe("AURORA_ADMIN_CAT");
+        expect(rareType).not.toBe("LONG_CALICO_CAT");
       }
       expect(
         bootRes.body.user.cats.some((c: { type: string }) => c.type === "AURORA_ADMIN_CAT")
       ).toBe(false);
+
+      // Easter egg endpoint grants LONG_CALICO_CAT once idempotently and rejects unauthenticated writes
+      const eggClaim1 = await request(coldKvApp)
+        .post("/api/easter-egg/long-cat")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${visitorSession}`])
+        .send({ username: "visitor-cat" });
+      expect(eggClaim1.status).toBe(200);
+      expect(eggClaim1.body.alreadyOwned).toBe(false);
+      expect(
+        eggClaim1.body.user.cats.filter((c: { type: string }) => c.type === "LONG_CALICO_CAT")
+      ).toHaveLength(1);
+
+      const eggClaim2 = await request(coldKvApp)
+        .post("/api/easter-egg/long-cat")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${visitorSession}`])
+        .send({ username: "visitor-cat" });
+      expect(eggClaim2.status).toBe(200);
+      expect(eggClaim2.body.alreadyOwned).toBe(true);
+      expect(
+        eggClaim2.body.user.cats.filter((c: { type: string }) => c.type === "LONG_CALICO_CAT")
+      ).toHaveLength(1);
     } finally {
       if (prevUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
       else process.env.UPSTASH_REDIS_REST_URL = prevUrl;
