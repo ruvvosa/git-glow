@@ -53,10 +53,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const isSessionMatch =
         session &&
         profileSnap.username.toLowerCase() === session.username.toLowerCase();
-      const isSameOriginBadgeRender =
-        req.path.startsWith("/api/render/farm/") ||
-        req.path.startsWith("/api/render/line/");
-      if (isSessionMatch || isSameOriginBadgeRender) {
+      if (isSessionMatch) {
         store.restoreUserSnapshot(profileSnap);
       }
     }
@@ -266,11 +263,9 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
   app.post("/api/auth/logout", (req, res) => {
     const secure = isHttpsRequest(req);
+    // Only clear the login session cookie; preserve the signed profile snapshot cookie
+    // so re-logging in on stateless serverless instances restores saved cats and points.
     setCookieHeader(res, SESSION_COOKIE_NAME, "", {
-      maxAge: 0,
-      secure,
-    });
-    setCookieHeader(res, PROFILE_COOKIE_NAME, "", {
       maxAge: 0,
       secure,
     });
@@ -654,21 +649,25 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
   async function pickRenderUser(req: express.Request, rawUsername: string) {
     const storeUser = store.getUser(rawUsername);
+    const normalizedReq = rawUsername.trim().replace(/^@/, "").toLowerCase();
     const urlSnap =
       typeof req.query.s === "string"
         ? decodeRenderSnapshot(req.query.s)
         : null;
-    const normalizedReq = rawUsername.trim().replace(/^@/, "").toLowerCase();
-    if (urlSnap && urlSnap.username.toLowerCase() === normalizedReq) {
+    const cookies = parseCookies(req);
+    const cookieSnap = decodeProfileSnapshot(cookies[PROFILE_COOKIE_NAME]);
+
+    let best = storeUser;
+    for (const candidate of [urlSnap, cookieSnap]) {
       if (
-        !storeUser ||
-        (urlSnap.revision ?? 0) >= (storeUser.revision ?? 0)
+        candidate &&
+        candidate.username.toLowerCase() === normalizedReq &&
+        (!best || (candidate.revision ?? 0) >= (best.revision ?? 0))
       ) {
-        return urlSnap;
+        best = candidate;
       }
-      return storeUser;
     }
-    if (storeUser) return storeUser;
+    if (best) return best;
     return await store.resolveRenderUser(rawUsername);
   }
 

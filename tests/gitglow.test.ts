@@ -506,6 +506,63 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
         .send({ username: "oauth-cat", catId: ghostUser.cats[0].id });
       expect(joinRealGuild.status).toBe(200);
       expect(joinRealGuild.body.user.joinedGuildId).toBe("guild_twilight");
+
+      // Logout clears ONLY session cookie and preserves signed profile snapshot cookie
+      const logoutRes = await request(coldApp)
+        .post("/api/auth/logout")
+        .set("Cookie", [
+          `${SESSION_COOKIE_NAME}=${sessionToken}`,
+          `${PROFILE_COOKIE_NAME}=${ghostSnap}`,
+        ]);
+      expect(logoutRes.status).toBe(200);
+      const logoutCookies =
+        (logoutRes.headers["set-cookie"] as unknown as string[]) ?? [];
+      expect(
+        logoutCookies.some(
+          (c) => c.startsWith(`${SESSION_COOKIE_NAME}=`) && c.includes("Max-Age=0")
+        )
+      ).toBe(true);
+      expect(
+        logoutCookies.some((c) => c.startsWith(`${PROFILE_COOKIE_NAME}=`))
+      ).toBe(false);
+
+      // While logged out (even with preserved profile cookie), auth state remains unauthenticated
+      // and session-free badge rendering must not mutate the shared store
+      const loggedOutStore = new GitGlowStore(null);
+      const loggedOutApp = createApp(loggedOutStore);
+      const loggedOutRenderOther = await request(loggedOutApp)
+        .get("/api/render/farm/nyan-architect")
+        .set("Cookie", [`${PROFILE_COOKIE_NAME}=${ghostSnap}`]);
+      expect(loggedOutRenderOther.status).toBe(200);
+      expect(loggedOutStore.getUser("oauth-cat")).toBeNull();
+
+      const loggedOutRenderSelf = await request(loggedOutApp)
+        .get("/api/render/farm/oauth-cat")
+        .set("Cookie", [`${PROFILE_COOKIE_NAME}=${ghostSnap}`]);
+      expect(loggedOutRenderSelf.status).toBe(200);
+      expect(Buffer.from(loggedOutRenderSelf.body).toString("utf-8")).toContain(
+        `Loaf Cats: ${Math.min(30, ghostUser.cats.length)}/30`
+      );
+      expect(loggedOutStore.getUser("oauth-cat")).toBeNull();
+
+      const loggedOutMe = await request(loggedOutApp)
+        .get("/api/auth/me")
+        .set("Cookie", [`${PROFILE_COOKIE_NAME}=${ghostSnap}`]);
+      expect(loggedOutMe.status).toBe(200);
+      expect(loggedOutMe.body.authenticated).toBe(false);
+      expect(loggedOutMe.body.user).toBeNull();
+
+      // Re-logging in on another cold container still restores cats via preserved profile cookie
+      const freshColdApp = createApp(new GitGlowStore(null));
+      const reloginMe = await request(freshColdApp)
+        .get("/api/auth/me")
+        .set("Cookie", [
+          `${SESSION_COOKIE_NAME}=${sessionToken}`,
+          `${PROFILE_COOKIE_NAME}=${ghostSnap}`,
+        ]);
+      expect(reloginMe.status).toBe(200);
+      expect(reloginMe.body.authenticated).toBe(true);
+      expect(reloginMe.body.user.cats.length).toBe(ghostUser.cats.length);
     } finally {
       if (prevCid === undefined) delete process.env.GITHUB_CLIENT_ID;
       else process.env.GITHUB_CLIENT_ID = prevCid;
