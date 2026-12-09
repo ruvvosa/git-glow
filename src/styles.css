@@ -4070,3 +4070,440 @@ button:disabled {
     font-size: 9.5px;
   }
 }
+
+
+/* =========================================================
+   14. SHOP 5-CARD FAN SHOWCASE (LIGHT PEACH-CREAM)
+   ========================================================= */
+.gc-fan-showcase {
+  --fan-x-step: 152px;
+  --fan-card-w: 222px;
+  --fan-card-h: 274px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1.5px solid var(--border-subtle);
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 245, 239, 0.9) 55%, #ffe6dc 100%);
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 244, 238, 0.92) 58%, #ffe4d9 100%),
+    linear-gradient(rgba(196, 82, 89, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(196, 82, 89, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+  padding: 20px 24px 0;
+  box-shadow: 0 18px 46px rgba(196, 82, 89, 0.1);
+}
+
+.gc-fan-bg-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gc-fan-float-badge {
+  position: absolute;
+  top: 76px;
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(255, 135, 139, 0.25);
+  box-shadow: 0 10px 24px rgba(196, 82, 89, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.78;
+}
+
+.gc-fan-float-badge.is-left {
+  left: 34px;
+  transform: rotate(-10deg);
+}
+
+.gc-fan-float-badge.is-right {
+  right: 34px;
+  transform: rotate(10deg);
+}
+
+.gc-fan-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gc-fan-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  border: 1.5px solid var(--border-subtle);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--deep-rose);
+}
+
+.gc-fan-header {
+  position: relative;
+  z-index: 4;
+  max-width: 640px;
+  margin: 14px auto 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.gc-fan-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.gc-fan-title {
+  font-size: clamp(26px, 3.6vw, 36px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.gc-fan-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+  max-width: 520px;
+  min-height: 42px;
+}
+
+.gc-fan-cta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.gc-fan-arrow-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-subtle);
+  background: #ffffff;
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.gc-fan-arrow-btn:hover {
+  border-color: var(--coral-rose);
+  background: var(--bg-soft-peach);
+  color: var(--deep-rose);
+  transform: scale(1.06);
+}
+
+.gc-fan-buy-cta {
+  padding: 10px 22px;
+  font-size: 14px;
+  box-shadow: 0 8px 20px rgba(196, 82, 89, 0.24);
+}
+
+.gc-fan-meta-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.gc-fan-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
+/* Fanned 5-Card Deck Container */
+.gc-fan-stage {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 292px;
+  margin-top: 10px;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.gc-fan-card {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  width: var(--fan-card-w);
+  height: var(--fan-card-h);
+  padding: 18px 16px 28px;
+  border-radius: 24px 24px 14px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  background: var(--card-bg);
+  color: #ffffff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transform-origin: center 125%;
+  box-shadow:
+    0 18px 34px rgba(45, 31, 33, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52);
+  transition:
+    transform 700ms cubic-bezier(0.22, 1.24, 0.36, 1) calc(var(--fan-order, 0) * 50ms),
+    opacity 400ms ease calc(var(--fan-order, 0) * 35ms),
+    box-shadow 240ms ease,
+    filter 240ms ease;
+}
+
+/* Initial Stacked State Before Entrance Fan-Out */
+.gc-fan-stage.is-stacked .gc-fan-card {
+  transform: translateX(-50%) translateY(108px) rotate(0deg) scale(0.76);
+  opacity: 0;
+}
+
+.gc-fan-stage.is-stacked .gc-fan-card.is-center {
+  opacity: 1;
+  transform: translateX(-50%) translateY(68px) rotate(0deg) scale(0.86);
+}
+
+/* Fanned Out Arch State */
+.gc-fan-stage.is-fanned .gc-fan-card {
+  opacity: 1;
+  transform:
+    translateX(calc(-50% + var(--slot, 0) * var(--fan-x-step)))
+    translateY(calc(var(--abs-slot, 0) * var(--abs-slot, 0) * 11px))
+    rotate(calc(var(--slot, 0) * 7.6deg))
+    scale(calc(1.06 - var(--abs-slot, 0) * 0.11));
+}
+
+.gc-fan-stage.is-fanned .gc-fan-card.is-center {
+  box-shadow:
+    0 24px 44px rgba(45, 31, 33, 0.28),
+    0 0 0 3px rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.gc-fan-stage.is-fanned .gc-fan-card:not(.is-center) {
+  filter: saturate(0.95) brightness(0.97);
+}
+
+.gc-fan-stage.is-fanned .gc-fan-card:hover:not(:disabled) {
+  filter: saturate(1.05) brightness(1.03);
+}
+
+.gc-fan-stage.is-fanned .gc-fan-card.is-center:hover:not(:disabled) {
+  transform:
+    translateX(-50%)
+    translateY(-10px)
+    rotate(0deg)
+    scale(1.09);
+}
+
+.gc-fan-stage.is-fanned .gc-fan-card:not(.is-center):hover:not(:disabled) {
+  transform:
+    translateX(calc(-50% + var(--slot, 0) * var(--fan-x-step)))
+    translateY(calc(var(--abs-slot, 0) * var(--abs-slot, 0) * 11px - 12px))
+    rotate(calc(var(--slot, 0) * 6.5deg))
+    scale(calc(1.09 - var(--abs-slot, 0) * 0.1));
+}
+
+.gc-fan-card-glow {
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  left: 50%;
+  bottom: -24px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow-tint, rgba(255, 255, 255, 0.28)) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.gc-fan-card-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gc-fan-card-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gc-fan-card-sub {
+  font-size: 10.5px;
+  font-weight: 800;
+  opacity: 0.9;
+  letter-spacing: 0.02em;
+}
+
+.gc-fan-card-name {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.gc-fan-price-pill {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(4px);
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.gc-fan-card-badge-row {
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
+}
+
+.gc-fan-tag {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(25, 16, 20, 0.22);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.gc-fan-card-cat {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16));
+}
+
+.gc-fan-card-bottom-cue {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-fan-card {
+    transition: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .gc-fan-showcase {
+    --fan-x-step: 112px;
+    --fan-card-w: 196px;
+    --fan-card-h: 252px;
+  }
+
+  .gc-fan-float-badge {
+    display: none;
+  }
+
+  .gc-fan-stage {
+    height: 266px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gc-fan-showcase {
+    --fan-x-step: 66px;
+    --fan-card-w: 162px;
+    --fan-card-h: 226px;
+    padding: 16px 14px 0;
+    border-radius: 22px;
+  }
+
+  .gc-fan-desc {
+    font-size: 12.5px;
+    min-height: 0;
+  }
+
+  .gc-fan-buy-cta {
+    padding: 9px 14px;
+    font-size: 12.5px;
+  }
+
+  .gc-fan-arrow-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .gc-fan-stage {
+    height: 236px;
+  }
+
+  .gc-fan-card {
+    padding: 13px 12px 24px;
+    border-radius: 18px 18px 12px 12px;
+  }
+
+  .gc-fan-card-name {
+    font-size: 13.5px;
+  }
+
+  .gc-fan-card-sub {
+    font-size: 9.5px;
+  }
+
+  .gc-fan-price-pill {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+
+  .gc-fan-card-cat svg {
+    width: 88px;
+    height: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .gc-fan-showcase {
+    --fan-x-step: 54px;
+    --fan-card-w: 146px;
+    --fan-card-h: 212px;
+  }
+
+  .gc-fan-stage {
+    height: 220px;
+  }
+}

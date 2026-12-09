@@ -390,11 +390,19 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   // 3. Cat Gacha & Raising (Visibility, Groom, Merge, Evolution)
   app.post("/api/gotchas", async (req, res) => {
     try {
-      const { username, count } = req.body ?? {};
+      const { username, count, packId } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const pullCount = count === 5 ? 5 : 1;
-      const result = store.pullGacha(actor, pullCount);
+      const selector =
+        packId === "DESSERT_PACK" ||
+        packId === "DEV_COSMIC_PACK" ||
+        packId === "PACK_5" ||
+        packId === "SINGLE_1"
+          ? packId
+          : count === 5
+          ? 5
+          : 1;
+      const result = store.pullGacha(actor, selector);
       await replyMutation(res, {
         ...result,
         statistics: store.getStatistics(),

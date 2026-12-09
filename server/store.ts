@@ -12,6 +12,8 @@ import {
   SHOP_ITEMS,
   computeCatTier,
   rollWeightedCat,
+  type GachaPackId,
+  type GachaThemePool,
   type MinigameId,
 } from "../shared/cats.js";
 import { OwnedCatView } from "../shared/catSvg.js";
@@ -959,7 +961,10 @@ export class GitGlowStore {
     };
   }
 
-  pullGacha(username: string, count: 1 | 5): {
+  pullGacha(
+    username: string,
+    countOrPack: 1 | 5 | GachaPackId
+  ): {
     user: UserProfile;
     gotchaResults: Array<{
       cat: OwnedCatView;
@@ -968,15 +973,48 @@ export class GitGlowStore {
       dropRate: string;
     }>;
     spentPoints: number;
+    packId: GachaPackId;
   } {
     const user = this.getUser(username);
     if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
-    const cost = count === 5 ? 2200 : 500;
-    if (user.points < cost) {
-      throw new Error(`포인트가 부족합니다. (필요: ${cost}P, 보유: ${user.points}P)`);
+
+    const normalizedPack: GachaPackId =
+      countOrPack === 5 || countOrPack === "PACK_5"
+        ? "PACK_5"
+        : countOrPack === "DESSERT_PACK"
+        ? "DESSERT_PACK"
+        : countOrPack === "DEV_COSMIC_PACK"
+        ? "DEV_COSMIC_PACK"
+        : "SINGLE_1";
+
+    const packConfig: Record<
+      Exclude<GachaPackId, "PRISM_CAPSULE">,
+      { count: number; cost: number; theme: GachaThemePool; rareBoost: number }
+    > = {
+      SINGLE_1: { count: 1, cost: 500, theme: "ALL", rareBoost: 1 },
+      PACK_5: { count: 5, cost: 2200, theme: "ALL", rareBoost: 1 },
+      DESSERT_PACK: {
+        count: 2,
+        cost: 900,
+        theme: "DESSERT_BAKERY",
+        rareBoost: 2.2,
+      },
+      DEV_COSMIC_PACK: {
+        count: 2,
+        cost: 1100,
+        theme: "DEV_COSMIC",
+        rareBoost: 2.8,
+      },
+    };
+
+    const cfg = packConfig[normalizedPack as Exclude<GachaPackId, "PRISM_CAPSULE">];
+    if (user.points < cfg.cost) {
+      throw new Error(
+        `포인트가 부족합니다. (필요: ${cfg.cost}P, 보유: ${user.points}P)`
+      );
     }
 
-    user.points -= cost;
+    user.points -= cfg.cost;
     const gotchaResults: Array<{
       cat: OwnedCatView;
       tier: string;
@@ -985,9 +1023,14 @@ export class GitGlowStore {
     }> = [];
 
     let pulledRare = false;
-    for (let i = 0; i < count; i++) {
-      const forceRare = count === 5 && i === 4 && !pulledRare;
-      const species = rollWeightedCat(Math.random, forceRare);
+    for (let i = 0; i < cfg.count; i++) {
+      const forceRare = normalizedPack === "PACK_5" && i === 4 && !pulledRare;
+      const species = rollWeightedCat(
+        Math.random,
+        forceRare,
+        cfg.theme,
+        cfg.rareBoost
+      );
       const tier = computeCatTier(species.dropRate, species.grade);
       if (tier !== "B_MINUS") pulledRare = true;
 
@@ -1004,7 +1047,12 @@ export class GitGlowStore {
 
     this.bumpUser(user);
     this.persist();
-    return { user, gotchaResults, spentPoints: cost };
+    return {
+      user,
+      gotchaResults,
+      spentPoints: cfg.cost,
+      packId: normalizedPack,
+    };
   }
 
   toggleCatVisibility(username: string, catId: string): UserProfile {
