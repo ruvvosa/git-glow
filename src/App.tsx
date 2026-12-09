@@ -284,12 +284,17 @@ export function App() {
               </button>
               <button
                 type="button"
-                className="btn-outline"
+                className="btn-outline ga-gnb-sync-btn"
+                title={syncing ? "동기화 중..." : "커밋 갱신"}
+                aria-label={syncing ? "동기화 중..." : "커밋 갱신"}
                 style={{ height: 38, padding: "0 13px", fontSize: 12.5 }}
                 disabled={syncing}
                 onClick={handleRefreshCommits}
               >
-                <RefreshCw size={13} /> {syncing ? "동기화..." : "커밋 갱신"}
+                <RefreshCw size={13} />{" "}
+                <span className="ga-gnb-sync-label">
+                  {syncing ? "동기화..." : "커밋 갱신"}
+                </span>
               </button>
               <button
                 type="button"

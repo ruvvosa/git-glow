@@ -123,6 +123,9 @@ body {
   line-height: 1.55;
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 h1,
@@ -168,6 +171,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 28px;
+  min-width: 0;
 }
 
 .ga-logo-btn {
@@ -224,6 +228,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .ga-login-btn {
@@ -1140,6 +1145,22 @@ button:disabled {
   justify-content: center;
 }
 
+.arch-rank-row {
+  display: grid;
+  grid-template-columns: 48px 50px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--bg-tint);
+  border: 1px solid var(--border-subtle);
+}
+
+.arch-rank-row.is-me {
+  background: var(--bg-soft-rose);
+  border-color: var(--deep-rose);
+}
+
 .tier-pill {
   display: inline-flex;
   align-items: center;
@@ -1213,6 +1234,12 @@ button:disabled {
   .ga-stats-3bar,
   .ga-podium-3 {
     grid-template-columns: 1fr;
+  }
+  .ga-podium-slot.first {
+    order: -1;
+  }
+  .arch-podium-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ga-profile-rail {
     position: static;
@@ -2551,5 +2578,494 @@ button:disabled {
 @media (max-width: 780px) {
   .gh-quick-steps {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ================= 11. MOBILE & TABLET RESPONSIVE MEDIA QUERIES ================= */
+@media (max-width: 768px) {
+  .ga-gnb {
+    flex-wrap: wrap;
+    min-height: auto;
+    padding: 10px 14px;
+    gap: 8px 10px;
+  }
+
+  .ga-gnb-left {
+    display: contents;
+  }
+
+  .ga-logo-btn {
+    order: 1;
+    font-size: 22px;
+    margin-right: auto;
+  }
+
+  .ga-gnb-right {
+    order: 2;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .ga-nav-links {
+    order: 3;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 4px;
+  }
+
+  .ga-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ga-nav-item {
+    padding: 6px 11px;
+    font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ga-login-btn {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    max-width: 172px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ga-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ga-subpage-wrap {
+    padding: 20px 14px 56px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Landing Band 1: Hero */
+  .ga-hero-band {
+    min-height: auto;
+    max-height: none;
+    padding: 36px 16px 46px;
+  }
+
+  .ga-hero-inner {
+    gap: 22px;
+  }
+
+  .ga-hero-pet-col svg {
+    width: 210px;
+    height: auto;
+    max-width: 62vw;
+  }
+
+  .ga-hero-wordmark {
+    font-size: clamp(54px, 16vw, 76px);
+  }
+
+  .ga-hero-subtitle {
+    font-size: 18px;
+  }
+
+  .ga-hero-sync-row {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ga-hero-input-wrap {
+    width: 100%;
+    max-width: 300px;
+  }
+
+  .ga-hero-input-wrap input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ga-hero-cta {
+    width: 100%;
+    max-width: 300px;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  /* Landing Band 2: Arcade Cabinet */
+  .ga-ranking-band,
+  .ga-pets-band,
+  .ga-twoways-band,
+  .ga-bottom-cta-band {
+    padding: 52px 16px;
+  }
+
+  .ga-footer-band {
+    padding: 44px 16px;
+  }
+
+  .ga-band-sub {
+    font-size: 14px;
+  }
+
+  .ga-arcade-cabinet {
+    margin-top: 24px;
+    padding: 14px 12px 14px;
+    border-radius: 20px;
+    box-shadow: 0 8px 0 var(--deep-rose);
+  }
+
+  .ga-arcade-top-marquee {
+    font-size: 11.5px;
+    padding: 6px 10px;
+    margin-bottom: 12px;
+    letter-spacing: 0.03em;
+  }
+
+  .ga-arcade-screen {
+    padding: 14px 12px;
+    border-radius: 14px;
+  }
+
+  .ga-podium-3 {
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .ga-podium-slot {
+    padding: 12px 10px;
+  }
+
+  .ga-rank-row {
+    grid-template-columns: 36px 36px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .ga-rank-row > div {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ga-arcade-deck {
+    padding: 6px 6px 0;
+    margin-top: 12px;
+  }
+
+  .ga-joystick-ball {
+    width: 22px;
+    height: 22px;
+  }
+
+  .ga-deck-dot {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Landing Band 3: Stats & 3x3 Carousel */
+  .ga-stats-3bar {
+    padding: 16px 12px;
+    gap: 12px;
+    border-radius: 16px;
+  }
+
+  .ga-carousel-wrap {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .ga-carousel-wrap > .ga-pets-3x3 {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .ga-carousel-wrap > .ga-carousel-arrow:first-of-type {
+    order: 2;
+    justify-self: end;
+  }
+
+  .ga-carousel-wrap > .ga-carousel-arrow:last-of-type {
+    order: 3;
+    justify-self: start;
+  }
+
+  .ga-carousel-arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ga-pets-3x3 {
+    gap: 10px;
+  }
+
+  .ga-pet-showcase-card {
+    padding: 12px 11px;
+    min-height: 204px;
+    border-radius: 16px;
+  }
+
+  .ga-pet-showcase-card svg {
+    width: 82px;
+    height: auto;
+  }
+
+  .ga-pet-rate-bar {
+    padding: 7px 9px;
+    font-size: 11.5px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  /* Landing Band 4: Two Ways Cards */
+  .ga-twoways-grid {
+    margin-top: 24px;
+    gap: 16px;
+  }
+
+  .ga-way-card {
+    padding: 22px 18px;
+    min-height: auto;
+    gap: 20px;
+    border-radius: 20px;
+  }
+
+  .ga-way-card h3 {
+    font-size: 21px !important;
+  }
+
+  .ga-grass-mock {
+    padding: 14px;
+  }
+
+  .ga-grass-cells {
+    gap: 3px;
+  }
+
+  .ga-grass-mock > div:last-child {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px !important;
+  }
+
+  .ga-price-item {
+    padding: 10px 12px;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+
+  .ga-price-item > span:last-child {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Subpages & Workspace Cards */
+  .gp-card {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
+  .gp-section-head {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .gp-segmented {
+    border-radius: 16px;
+  }
+
+  .gp-seg-btn {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+
+  .cats-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .arch-card {
+    padding: 14px 10px;
+  }
+
+  .arch-rank-row {
+    grid-template-columns: 36px 40px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .arch-rank-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pf-input,
+  .pf-select {
+    max-width: 100%;
+    font-size: 14px;
+  }
+
+  .toast-banner {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    max-width: none;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* Bonbon Gacha Modal & Ticket Cards & Pokedex */
+  .gc-modal-backdrop {
+    padding: 10px;
+  }
+
+  .gc-bonbon-modal {
+    min-height: 440px;
+    max-height: 92dvh;
+    border-radius: 20px;
+  }
+
+  .gc-bonbon-top-bar {
+    padding: 14px 14px 0;
+  }
+
+  .gc-bonbon-stage {
+    min-height: 360px;
+    padding: 14px 12px 22px;
+  }
+
+  .gc-foil-pack {
+    width: 200px;
+    height: 270px;
+  }
+
+  .gc-foil-body {
+    height: 208px;
+    padding: 12px 14px 16px;
+  }
+
+  .gc-foil-brand {
+    font-size: 28px;
+  }
+
+  .gc-foil-medallion {
+    width: 64px;
+    height: 64px;
+  }
+
+  .gc-cards-row,
+  .gc-cards-row.is-fan {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 4px 0 8px;
+  }
+
+  .gc-dex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .gc-ticket-slot.size-sm,
+  .gc-dex-locked-card {
+    width: 152px;
+    height: 224px;
+  }
+
+  .gc-ticket-slot.size-sm .gc-ticket-stub {
+    padding: 8px 3px;
+    gap: 4px;
+  }
+
+  .gc-ticket-slot.size-sm .gc-ticket-body {
+    padding: 9px 9px 8px;
+  }
+
+  .gc-ticket-slot.size-sm .gc-ticket-title {
+    font-size: 13px;
+  }
+
+  .gc-ticket-slot.size-sm .gc-ticket-hash {
+    font-size: 16px;
+  }
+
+  .gc-ticket-slot.size-sm .gc-ticket-art svg {
+    width: 72px;
+    height: auto;
+  }
+
+  .gc-ticket-slot.size-lg {
+    width: 224px;
+    height: 322px;
+  }
+
+  .gc-revealed-actions {
+    width: 100%;
+  }
+
+  .gc-revealed-actions > button {
+    flex: 1 1 130px;
+  }
+
+  /* GitHub Quick-Use Modal */
+  .gh-quick-modal {
+    max-height: 92dvh;
+    border-radius: 20px;
+  }
+
+  .gh-quick-head {
+    padding: 14px 16px 12px;
+  }
+
+  .gh-quick-body {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .gh-quick-foot {
+    padding: 12px 16px 16px;
+  }
+
+  .gh-code-head {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .ga-gnb-sync-label {
+    display: none;
+  }
+
+  .ga-gnb-sync-btn {
+    width: 34px;
+    height: 34px !important;
+    padding: 0 !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .arch-podium-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .ga-pets-3x3,
+  .ga-footer-cards-4,
+  .gc-dex-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gc-ticket-slot.size-sm,
+  .gc-dex-locked-card {
+    width: 176px;
+    height: 256px;
   }
 }
