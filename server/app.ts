@@ -109,6 +109,16 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     return session?.username || String(fallback ?? "");
   }
 
+  function isAdminUsername(username: string | undefined | null): boolean {
+    if (!username) return false;
+    const raw = process.env.ADMIN_USERNAMES || "ruvvosa";
+    const allowed = raw
+      .split(",")
+      .map((s) => s.trim().replace(/^@/, "").toLowerCase())
+      .filter(Boolean);
+    return allowed.includes(username.trim().replace(/^@/, "").toLowerCase());
+  }
+
   async function replyMutation(
     res: express.Response,
     payload: unknown
@@ -212,6 +222,13 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         return;
       }
 
+      // Pull latest remote KV state before merging cookie snapshot so multi-device login never lags behind
+      try {
+        await store.syncFromRemote(true);
+      } catch {
+        // Fallback to local/cookie snapshot if remote KV is temporarily unreachable
+      }
+
       const priorSnap = decodeProfileSnapshot(cookies[PROFILE_COOKIE_NAME]);
       if (
         priorSnap &&
@@ -250,12 +267,14 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  app.get("/api/auth/me", (req, res) => {
+  app.get("/api/auth/me", async (req, res) => {
+    await store.flushRemote();
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
     const user = session ? store.getUser(session.username) : null;
     res.json({
       authenticated: Boolean(session),
+      isAdmin: Boolean(session && isAdminUsername(session.username)),
       oauthConfigured: isOAuthConfigured(),
       user,
     });
@@ -273,7 +292,9 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   // 1. Metadata, Catalog & Global Statistics
-  app.get("/api/bootstrap", (req, res) => {
+  app.get("/api/bootstrap", async (req, res) => {
+    // Persist any authenticated cookie snapshot restored during request middleware
+    await store.flushRemote();
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
     const queryUsername = typeof req.query.username === "string" ? req.query.username : "";
@@ -288,8 +309,28 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       auctions: store.getAuctions({ state: "ON_SALE" }),
       user,
       authenticated: Boolean(session),
+      isAdmin: Boolean(session && isAdminUsername(session.username)),
       oauthConfigured: isOAuthConfigured(),
     });
+  });
+
+  app.get("/api/admin/users", async (req, res) => {
+    const cookies = parseCookies(req);
+    const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    if (!session) {
+      res.status(401).json({ error: "로그인이 필요합니다." });
+      return;
+    }
+    if (!isAdminUsername(session.username)) {
+      res.status(403).json({ error: "운영자 계정만 열람할 수 있습니다." });
+      return;
+    }
+    try {
+      await store.syncFromRemote(true);
+    } catch {
+      // Fall back to current in-memory store if remote KV read fails
+    }
+    res.json(store.getAdminOverview());
   });
 
   app.get("/api/users/:username", (req, res) => {

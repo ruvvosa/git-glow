@@ -578,4 +578,114 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       else process.env.KV_REST_API_TOKEN = prevKvTok;
     }
   });
+
+  it("restricts /api/admin/users to owner account and auto-flushes restored cookie snapshots to remote KV on bootstrap", async () => {
+    const http = await import("node:http");
+    const {
+      createSessionToken,
+      encodeProfileSnapshot,
+      PROFILE_COOKIE_NAME,
+      SESSION_COOKIE_NAME,
+    } = await import("../server/auth.js");
+
+    let kvValue: string | null = null;
+    const kvServer = http.createServer((req, res) => {
+      if (req.method === "GET" && req.url?.startsWith("/get/")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ result: kvValue }));
+        return;
+      }
+      if (req.method === "POST") {
+        let raw = "";
+        req.on("data", (chunk) => {
+          raw += chunk;
+        });
+        req.on("end", () => {
+          try {
+            const parsed = JSON.parse(raw) as [string, string, string];
+            if (Array.isArray(parsed) && parsed[0] === "SET") {
+              kvValue = parsed[2];
+            }
+          } catch {
+            // ignore
+          }
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ result: "OK" }));
+        });
+        return;
+      }
+      res.writeHead(404).end();
+    });
+
+    await new Promise<void>((resolve) => kvServer.listen(0, "127.0.0.1", resolve));
+    const addr = kvServer.address() as { port: number };
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gitcat-kv-admin-"));
+    const prevUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const prevTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+    try {
+      process.env.UPSTASH_REDIS_REST_URL = `http://127.0.0.1:${addr.port}`;
+      process.env.UPSTASH_REDIS_REST_TOKEN = "test-kv-token";
+
+      // Create an existing pre-KV user snapshot cookie for @visitor-cat
+      const legacyStore = new GitGlowStore(null);
+      await legacyStore.syncGitHubUser("visitor-cat", {
+        overrideContributions: 90,
+        skipNetwork: true,
+      });
+      const visitorUser = legacyStore.getUser("visitor-cat")!;
+      const visitorSnap = encodeProfileSnapshot(visitorUser)!;
+      const visitorSession = createSessionToken({ username: "visitor-cat" });
+
+      // Visiting /api/bootstrap with valid session + profile cookie must auto-flush visitor-cat into KV
+      const dbFile = path.join(tmpDir, "db.json");
+      const coldKvApp = createApp(new GitGlowStore(dbFile));
+      const bootRes = await request(coldKvApp)
+        .get("/api/bootstrap")
+        .set("Cookie", [
+          `${SESSION_COOKIE_NAME}=${visitorSession}`,
+          `${PROFILE_COOKIE_NAME}=${visitorSnap}`,
+        ]);
+      expect(bootRes.status).toBe(200);
+      expect(bootRes.body.authenticated).toBe(true);
+      expect(bootRes.body.isAdmin).toBe(false);
+      expect(kvValue).toBeTruthy();
+      expect(JSON.parse(kvValue!).users["visitor-cat"]).toBeDefined();
+
+      // Unauthenticated and non-admin requests to /api/admin/users must be rejected
+      const noAuthAdmin = await request(coldKvApp).get("/api/admin/users");
+      expect(noAuthAdmin.status).toBe(401);
+
+      const nonAdmin = await request(coldKvApp)
+        .get("/api/admin/users")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${visitorSession}`]);
+      expect(nonAdmin.status).toBe(403);
+
+      // Owner (@ruvvosa) succeeds and sees real users separated from the 5 seed accounts
+      const adminSession = createSessionToken({ username: "ruvvosa" });
+      const adminBoot = await request(coldKvApp)
+        .get("/api/bootstrap")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${adminSession}`]);
+      expect(adminBoot.status).toBe(200);
+      expect(adminBoot.body.isAdmin).toBe(true);
+
+      const adminRes = await request(coldKvApp)
+        .get("/api/admin/users")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${adminSession}`]);
+      expect(adminRes.status).toBe(200);
+      expect(adminRes.body.summary.kvConnected).toBe(true);
+      expect(adminRes.body.summary.seedUsersCount).toBe(5);
+      expect(adminRes.body.summary.realUsersCount).toBe(1);
+      expect(
+        adminRes.body.users.find((u: { username: string }) => u.username === "visitor-cat")?.isSeed
+      ).toBe(false);
+    } finally {
+      if (prevUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+      else process.env.UPSTASH_REDIS_REST_URL = prevUrl;
+      if (prevTok === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      else process.env.UPSTASH_REDIS_REST_TOKEN = prevTok;
+      kvServer.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
