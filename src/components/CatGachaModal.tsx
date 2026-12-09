@@ -35,52 +35,70 @@ const PACK_META: Record<
   GachaPackKind,
   {
     badge: string;
+    editionTag: string;
     label: string;
     sublabel: string;
     cardCountLabel: string;
     pouchTop: string;
+    pouchMid: string;
     pouchBottom: string;
+    pouchInk: string;
   }
 > = {
   SINGLE_1: {
     badge: "DAILY PACK · 1 CARD",
+    editionTag: "DAILY",
     label: "데일리 식빵팩",
     sublabel: "Sweet Loaf Edition",
     cardCountLabel: "1 card",
-    pouchTop: "#FF9296",
-    pouchBottom: "#D65063",
+    pouchTop: "#FFBEA6",
+    pouchMid: "#F2D2E1",
+    pouchBottom: "#B2DFFA",
+    pouchInk: "#3A232B",
   },
   PACK_5: {
     badge: "SPECIAL PACK · 5 CARDS",
+    editionTag: "BEST 5X",
     label: "스페셜 5연속팩",
     sublabel: "A+ Holo Guaranteed",
     cardCountLabel: "5 cards",
-    pouchTop: "#6EDDFC",
-    pouchBottom: "#1EA5DB",
+    pouchTop: "#9BD9FF",
+    pouchMid: "#CFD9FB",
+    pouchBottom: "#FFB8D2",
+    pouchInk: "#1B2E46",
   },
   DESSERT_PACK: {
     badge: "DESSERT PICKUP · 2 CARDS",
-    label: "디저트 베이커리팩",
+    editionTag: "BAKERY",
+    label: "디저트 베이커리",
     sublabel: "Sweet Cafe Collection",
     cardCountLabel: "2 cards",
-    pouchTop: "#7AE582",
-    pouchBottom: "#25B874",
+    pouchTop: "#AAECCD",
+    pouchMid: "#F4ECC8",
+    pouchBottom: "#FFBFCF",
+    pouchInk: "#1D3629",
   },
   DEV_COSMIC_PACK: {
     badge: "DEV & COSMIC · 2 CARDS",
-    label: "데브 & 코스믹팩",
+    editionTag: "ASTRO",
+    label: "데브 & 코스믹",
     sublabel: "Rare Coder & Astro Boost",
     cardCountLabel: "2 cards",
-    pouchTop: "#75A5FF",
-    pouchBottom: "#3860E6",
+    pouchTop: "#AAC4FF",
+    pouchMid: "#DDD0F8",
+    pouchBottom: "#FFC69E",
+    pouchInk: "#1E294D",
   },
   PRISM_CAPSULE: {
     badge: "RARE CAPSULE · LV.3",
-    label: "프리즘 캡슐팩",
+    editionTag: "PRISM",
+    label: "프리즘 캡슐",
     sublabel: "A+ / S+ / EX Foil",
     cardCountLabel: "1 holo card",
-    pouchTop: "#B77DFF",
-    pouchBottom: "#7E48D9",
+    pouchTop: "#C8B4FF",
+    pouchMid: "#E4CDF2",
+    pouchBottom: "#FFE0A8",
+    pouchInk: "#352254",
   },
 };
 
@@ -358,7 +376,9 @@ export function CatGachaModal({
                 style={
                   {
                     "--pouch-top": meta.pouchTop,
+                    "--pouch-mid": meta.pouchMid,
                     "--pouch-bottom": meta.pouchBottom,
+                    "--pouch-ink": meta.pouchInk,
                     "--tear": tearPct,
                   } as React.CSSProperties
                 }
@@ -423,7 +443,7 @@ export function CatGachaModal({
                   <div className="gc-foil-sheen" aria-hidden="true" />
                   <div className="gc-foil-header">
                     <span className="gc-foil-brand">gitcat</span>
-                    <span className="gc-foil-edition">PEACH</span>
+                    <span className="gc-foil-edition">{meta.editionTag}</span>
                   </div>
 
                   {/* Center glossy iridescent loaf medallion (inspired by bonbon candy center) */}
