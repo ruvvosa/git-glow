@@ -266,11 +266,9 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
   app.post("/api/auth/logout", (req, res) => {
     const secure = isHttpsRequest(req);
+    // Only clear the login session cookie; preserve the signed profile snapshot cookie
+    // so re-logging in on stateless serverless instances restores saved cats and points.
     setCookieHeader(res, SESSION_COOKIE_NAME, "", {
-      maxAge: 0,
-      secure,
-    });
-    setCookieHeader(res, PROFILE_COOKIE_NAME, "", {
       maxAge: 0,
       secure,
     });
