@@ -37,6 +37,7 @@ export interface CatSpecies {
   gachaWeight: number;
   grade: CatGrade;
   adminOnly?: boolean;
+  secretOnly?: boolean;
   evolvesTo?: string;
   baseSellPoints: number;
   accentHex: string;
@@ -738,6 +739,31 @@ export const CAT_CATALOG: CatSpecies[] = [
     pattern: "prism",
     accessory: "odd-sparkle",
   },
+
+  // Easter-Egg Secret Cat (Hero 5-click discovery)
+  {
+    type: "LONG_CALICO_CAT",
+    nameKo: "길쭉 삼색 식빵냥",
+    nameEn: "Long Calico Loaf",
+    tagline: "메인 화면 삼색냥을 다섯 번 쓰다듬어야 나타나는 전설의 초장신 바게트 식빵냥",
+    dropRate: "0%",
+    gachaWeight: 0,
+    grade: "COLLABORATOR",
+    secretOnly: true,
+    baseSellPoints: 2400,
+    accentHex: "#ff9b54",
+    palette: {
+      coat: "#ffffff",
+      secondary: "#4e4d52",
+      belly: "#fac07a",
+      earInner: "#ffb5c5",
+      eyeLeft: "#2b2523",
+      eyeRight: "#2b2523",
+      nose: "#2b2523",
+    },
+    pattern: "calico",
+    accessory: "none",
+  },
 ];
 
 export const CAT_BY_TYPE: Record<string, CatSpecies> = Object.fromEntries(
@@ -904,7 +930,7 @@ export function rollWeightedCat(
   rareOnly = false
 ): CatSpecies {
   const pool = CAT_CATALOG.filter((cat) => {
-    if (cat.adminOnly) return false;
+    if (cat.adminOnly || cat.secretOnly) return false;
     if (rareOnly) {
       const tier = computeCatTier(cat.dropRate, cat.grade);
       return tier === "A_PLUS" || tier === "S_PLUS" || tier === "EX";

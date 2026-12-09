@@ -134,6 +134,7 @@ const CARD_THEMES_BY_ACCENT: Record<string, CardColorTheme> = {
 
 function pickCardTheme(catType: string, tier: CatTier): CardColorTheme {
   if (catType === "AURORA_ADMIN_CAT") return CARD_THEMES_BY_ACCENT.holoAurora;
+  if (catType === "LONG_CALICO_CAT") return CARD_THEMES_BY_ACCENT.holoSunsetGold;
   if (tier === "EX" || tier === "EVOLUTION") {
     if (catType === "SAKURA_EMPRESS_CAT") return CARD_THEMES_BY_ACCENT.holoSakura;
     return catType === "CYBER_NEON_CAT" || catType === "STARLIGHT_SPHYNX"

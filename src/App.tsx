@@ -58,6 +58,9 @@ export function App() {
   } | null>(null);
   const [farmCacheBust, setFarmCacheBust] = useState(1);
   const [githubModalOpen, setGithubModalOpen] = useState(false);
+  const [heroTapCount, setHeroTapCount] = useState(0);
+  const [heroSquish, setHeroSquish] = useState(false);
+  const [heroEggBusy, setHeroEggBusy] = useState(false);
   const bootstrapSeqRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -204,8 +207,54 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  async function handleHeroCatTap() {
+    setHeroSquish(true);
+    window.setTimeout(() => setHeroSquish(false), 160);
+    if (heroEggBusy) return;
+
+    const nextCount = heroTapCount + 1;
+    if (nextCount < 5) {
+      setHeroTapCount(nextCount);
+      return;
+    }
+
+    setHeroTapCount(0);
+    if (!user) {
+      showToast("숨겨진 길쭉한 식빵냥을 발견했어요! GitHub 로그인 후 다시 5번 쓰다듬으면 바로 합류합니다.");
+      return;
+    }
+    if (user.cats.some((c) => c.type === "LONG_CALICO_CAT")) {
+      showToast("이미 [길쭉 삼색 식빵냥]을 농장에 데려왔어요! 마이페이지에서 확인해 보세요.");
+      return;
+    }
+
+    setHeroEggBusy(true);
+    try {
+      const res = await apiFetch<{ user: UserProfile; alreadyOwned: boolean }>(
+        "/api/easter-egg/long-cat",
+        {
+          method: "POST",
+          body: JSON.stringify({ username: user.username }),
+        }
+      );
+      handleUserUpdated(
+        res.user,
+        res.alreadyOwned
+          ? "이미 [길쭉 삼색 식빵냥]이 농장에서 산책 중이에요!"
+          : "비밀 이스터에그 발견! [길쭉 삼색 식빵냥]이 농장에 합류했어요!"
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "이스터에그 고양이를 데려오지 못했습니다.",
+        "error"
+      );
+    } finally {
+      setHeroEggBusy(false);
+    }
+  }
+
   const catalogCats: CatSpecies[] = (boot?.catalog.cats ?? []).filter(
-    (c) => !c.adminOnly
+    (c) => !c.adminOnly && !c.secretOnly
   );
   const totalSlides = Math.max(1, Math.ceil(catalogCats.length / 9));
   const slidePets = catalogCats.slice(petSlide * 9, petSlide * 9 + 9);
@@ -337,7 +386,21 @@ export function App() {
           <section className="ga-hero-band">
             <div className="ga-hero-inner">
               <div className="ga-hero-pet-col">
-                <CatAvatar type="CALICO_CAT" size={300} />
+                <button
+                  type="button"
+                  onClick={() => void handleHeroCatTap()}
+                  aria-label="삼색 식빵냥"
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                    transform: heroSquish ? "scale(1.08, 0.9)" : "scale(1)",
+                    transition: "transform 0.14s cubic-bezier(0.34, 1.45, 0.64, 1)",
+                  }}
+                >
+                  <CatAvatar type="CALICO_CAT" size={300} />
+                </button>
               </div>
 
               <div className="ga-hero-copy-col">
