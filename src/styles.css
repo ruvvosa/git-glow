@@ -4084,12 +4084,34 @@ button:disabled {
   min-height: calc(100vh - 60px);
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
-  background: linear-gradient(to right, #ffdde1, #ee9ca7);
+  background: linear-gradient(
+    118deg,
+    #ffdde1 0%,
+    #ee9ca7 24%,
+    #ffe3c8 48%,
+    #f6cfe6 72%,
+    #ee9ca7 88%,
+    #ffdde1 100%
+  );
+  background-size: 320% 320%;
+  animation: gcShopAuroraBg 16s ease-in-out infinite;
   padding: 52px 28px 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 24px;
+}
+
+@keyframes gcShopAuroraBg {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 .gc-fan-bg-decor {
@@ -4367,6 +4389,10 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gc-fan-showcase {
+    animation: none;
+  }
+
   .gc-fan-card.gc-fan-ticket {
     transition: none;
   }
