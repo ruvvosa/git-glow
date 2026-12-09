@@ -4086,12 +4086,12 @@ button:disabled {
   border-bottom: 1px solid var(--border-subtle);
   background: linear-gradient(
     120deg,
-    #ffdde1 0%,
-    #ffdde1 20%,
-    #ee9ca7 42%,
-    #ffe3c8 64%,
-    #f6cfe6 84%,
-    #ffdde1 100%
+    #f4b2be 0%,
+    #f4b2be 18%,
+    #da7e91 42%,
+    #e79b8e 64%,
+    #cc7a9c 84%,
+    #f4b2be 100%
   );
   background-size: 420% 420%;
   animation: gcShopAuroraBg 16s ease-in-out infinite;
@@ -4119,6 +4119,59 @@ button:disabled {
   inset: 0;
   pointer-events: none;
   z-index: 1;
+}
+
+.gc-fan-starfield {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gc-sky-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}
+
+.gc-sky-star.is-twinkle {
+  animation: gcSkyTwinkle 3.2s ease-in-out infinite;
+}
+
+.gc-sky-sparkle {
+  position: absolute;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95));
+  animation: gcSkyTwinkle 3.8s ease-in-out infinite;
+}
+
+@keyframes gcSkyTwinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.gc-fan-clouds-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 58%;
+  min-height: 310px;
+  pointer-events: none;
+}
+
+.gc-fan-clouds-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .gc-fan-float-badge {
@@ -4187,7 +4240,7 @@ button:disabled {
 .gc-fan-desc {
   font-size: 16.5px;
   line-height: 1.55;
-  color: var(--ink-secondary);
+  color: #3f292c;
   max-width: 640px;
   min-height: 50px;
 }
@@ -4390,7 +4443,9 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gc-fan-showcase {
+  .gc-fan-showcase,
+  .gc-sky-star.is-twinkle,
+  .gc-sky-sparkle {
     animation: none;
   }
 

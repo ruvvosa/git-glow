@@ -175,11 +175,119 @@ const PACK_COST: Record<GachaPackKind, number> = {
   DEV_COSMIC_PACK: 1100,
 };
 
+const SKY_STARS = Array.from({ length: 78 }, (_, idx) => {
+  // Deterministic star coordinates across sky (x: 1..99%, y: 2..78%)
+  const seedA = (idx * 37 + 19) % 97;
+  const seedB = (idx * 53 + 11) % 79;
+  const size = idx % 9 === 0 ? 3.4 : idx % 3 === 0 ? 2.2 : 1.4;
+  return {
+    id: idx,
+    left: `${(seedA + (idx % 3) * 0.7).toFixed(1)}%`,
+    top: `${(seedB * 0.92 + 2).toFixed(1)}%`,
+    size,
+    opacity: idx % 4 === 0 ? 0.92 : idx % 2 === 0 ? 0.68 : 0.42,
+    twinkle: idx % 5 === 0,
+    delay: `${((idx % 7) * 0.45).toFixed(2)}s`,
+  };
+});
+
+const SKY_SPARKLES = [
+  { left: "11%", top: "14%", size: 11, delay: "0s" },
+  { left: "24%", top: "8%", size: 9, delay: "0.7s" },
+  { left: "38%", top: "19%", size: 12, delay: "1.3s" },
+  { left: "61%", top: "11%", size: 10, delay: "0.4s" },
+  { left: "77%", top: "22%", size: 13, delay: "1.1s" },
+  { left: "89%", top: "13%", size: 10, delay: "0.9s" },
+  { left: "17%", top: "41%", size: 10, delay: "1.6s" },
+  { left: "82%", top: "44%", size: 11, delay: "0.3s" },
+  { left: "48%", top: "6%", size: 9, delay: "1.8s" },
+];
+
 function wrapRelativeSlot(index: number, activeIndex: number, total: number): number {
   let diff = (index - activeIndex) % total;
   if (diff < 0) diff += total;
   if (diff > Math.floor(total / 2)) diff -= total;
   return diff;
+}
+
+/** Airbrushed radial-gradient volumetric clouds rendered on Canvas2D (no SVG vector edges). */
+function SoftCloudMistCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const drawClouds = () => {
+      const parent = canvas.parentElement;
+      const w = parent ? parent.clientWidth : window.innerWidth;
+      const h = parent ? parent.clientHeight : 360;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      let seed = 4219;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      const paintPuff = (
+        cx: number,
+        cy: number,
+        radius: number,
+        alpha: number,
+        tintRgb: string
+      ) => {
+        const g = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius);
+        g.addColorStop(0, `rgba(${tintRgb}, ${alpha})`);
+        g.addColorStop(0.42, `rgba(${tintRgb}, ${(alpha * 0.58).toFixed(3)})`);
+        g.addColorStop(0.76, `rgba(${tintRgb}, ${(alpha * 0.18).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${tintRgb}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const layers = [
+        { count: 28, baseY: 0.42, dip: 0.2, minR: 72, maxR: 138, alpha: 0.14, rgb: "255, 232, 240" },
+        { count: 36, baseY: 0.56, dip: 0.18, minR: 60, maxR: 118, alpha: 0.22, rgb: "255, 244, 248" },
+        { count: 44, baseY: 0.72, dip: 0.14, minR: 54, maxR: 108, alpha: 0.34, rgb: "255, 255, 255" },
+      ];
+
+      const scaleW = Math.max(0.75, Math.min(1.25, w / 1180));
+      for (const layer of layers) {
+        for (let i = 0; i < layer.count; i++) {
+          const t = i / (layer.count - 1);
+          const archDip = Math.sin(t * Math.PI) * layer.dip;
+          const x = t * (w + 140) - 70 + (rand() - 0.5) * 34;
+          const y = h * (layer.baseY + archDip) + (rand() - 0.5) * 36;
+          const r = (layer.minR + rand() * (layer.maxR - layer.minR)) * scaleW;
+          const a = layer.alpha * (0.78 + rand() * 0.44);
+          paintPuff(x, y, r, a, layer.rgb);
+        }
+      }
+
+      const floorGrad = ctx.createLinearGradient(0, h * 0.62, 0, h);
+      floorGrad.addColorStop(0, "rgba(255, 248, 250, 0)");
+      floorGrad.addColorStop(0.55, "rgba(255, 249, 251, 0.24)");
+      floorGrad.addColorStop(1, "rgba(255, 252, 253, 0.48)");
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+    };
+
+    drawClouds();
+    window.addEventListener("resize", drawClouds);
+    return () => window.removeEventListener("resize", drawClouds);
+  }, []);
+
+  return <canvas ref={canvasRef} className="gc-fan-clouds-canvas" aria-hidden="true" />;
 }
 
 export function CatGachaPanel({
@@ -340,6 +448,52 @@ export function CatGachaPanel({
         }}
       >
         <div className="gc-fan-bg-decor" aria-hidden="true">
+          {/* Starfield & Twinkling Sparkles */}
+          <div className="gc-fan-starfield">
+            {SKY_STARS.map((st) => (
+              <span
+                key={st.id}
+                className={`gc-sky-star ${st.twinkle ? "is-twinkle" : ""}`}
+                style={
+                  {
+                    left: st.left,
+                    top: st.top,
+                    width: st.size,
+                    height: st.size,
+                    opacity: st.opacity,
+                    animationDelay: st.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+            {SKY_SPARKLES.map((sp, i) => (
+              <svg
+                key={i}
+                className="gc-sky-sparkle"
+                viewBox="0 0 24 24"
+                style={
+                  {
+                    left: sp.left,
+                    top: sp.top,
+                    width: sp.size,
+                    height: sp.size,
+                    animationDelay: sp.delay,
+                  } as React.CSSProperties
+                }
+              >
+                <path
+                  d="M12 1L14.5 9.5L23 12L14.5 14.5L12 23L9.5 14.5L1 12L9.5 9.5L12 1Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+            ))}
+          </div>
+
+          {/* Canvas2D Airbrushed Multi-Layer Clouds */}
+          <div className="gc-fan-clouds-wrap">
+            <SoftCloudMistCanvas />
+          </div>
+
           <div className="gc-fan-float-badge is-left">
             <CatAvatar type="ODD_EYE_WHITE" size={48} animated={false} />
           </div>
