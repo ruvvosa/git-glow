@@ -350,18 +350,18 @@ export function renderCatSpriteInnerMarkup(
 
   // Signature organic 3/4 sitting Mochi Loaf silhouette path (or 2x stretched LongCat baguette!)
   const bodyPath = isLong
-    ? "M 14 74 " +
-      "C 7.5 74, 6.2 68.5, 9.2 63.2 " +
-      "C 5.8 58.2, 6.2 49.0, 10.2 43.2 " +
-      "C 10.6 34.5, 11.8 27.0, 15.2 24.2 " +
-      "C 18.2 24.2, 20.6 29.8, 22.6 34.0 " +
-      "C 25.2 33.4, 28.6 33.4, 31.2 34.0 " +
-      "C 33.2 29.8, 35.6 24.2, 38.6 24.2 " +
-      "C 41.6 27.0, 42.6 35.2, 43.0 44.8 " +
-      "C 43.3 46.6, 44.6 47.6, 48.2 47.6 " +
-      "L 146.0 47.6 " +
-      "C 153.2 47.6, 156.2 53.8, 156.4 64.2 " +
-      "C 156.6 71.2, 152.8 74.0, 145.8 74.0 Z"
+    ? "M 20 73.5 " +
+      "C 13.5 73.5, 12.2 67.8, 15.2 62.5 " +
+      "C 9.8 58.2, 10.2 46.8, 14.8 40.8 " +
+      "C 15.2 33.2, 16.4 22.8, 20.8 19.8 " +
+      "C 24.2 19.8, 27.6 26.0, 29.8 30.2 " +
+      "C 33.6 29.5, 38.2 29.5, 42.0 30.2 " +
+      "C 44.2 26.0, 47.6 19.8, 51.0 19.8 " +
+      "C 55.4 22.8, 56.6 32.8, 57.0 40.2 " +
+      "C 61.5 40.8, 67.0 41.2, 74.0 41.2 " +
+      "L 138.0 41.2 " +
+      "C 148.5 41.2, 154.5 50.0, 154.8 63.5 " +
+      "C 155.0 71.2, 151.0 73.8, 143.5 73.8 Z"
     : "M 23 73 " +
       "C 16.5 73, 15.2 67.2, 18.2 62.2 " +
       "C 12.8 58.2, 12.8 46.5, 17.6 40.5 " +
@@ -375,7 +375,7 @@ export function renderCatSpriteInnerMarkup(
       "C 52.0 74.2, 35.0 74.0, 23 73 Z";
 
   const tailPath = isLong
-    ? "M 153.5 66.2 C 159.5 65.8, 164.5 66.8, 164.5 69.8 C 164.5 72.8, 159.5 73.5, 153.2 73.2 Z"
+    ? "M 152.5 64.5 C 159.5 64.0, 165.0 65.2, 165.0 69.2 C 165.0 73.0, 159.5 73.6, 151.5 73.2 Z"
     : "M 75 63.5 C 84.5 63.0, 92.5 63.2, 93.2 68.5 C 93.8 73.6, 85.8 74.0, 73.5 73.5 Z";
 
   // Coat markings clipped cleanly inside the loaf body
@@ -502,15 +502,15 @@ export function renderCatSpriteInnerMarkup(
 
     case "long-calico":
       bodyMarkings = `
-        <circle cx="15" cy="31" r="9.8" fill="${spec.patch1}" />
-        <circle cx="38" cy="31" r="9.4" fill="${spec.patch2}" />
-        <ellipse cx="75" cy="48.5" rx="16" ry="8.4" fill="${spec.patch1}" />
-        <ellipse cx="122" cy="48.5" rx="17" ry="8.8" fill="${spec.patch2}" />
+        <circle cx="20" cy="28" r="11.2" fill="${spec.patch1}" />
+        <circle cx="50" cy="28" r="10.8" fill="${spec.patch2}" />
+        <ellipse cx="83" cy="42.5" rx="17.5" ry="10.2" fill="${spec.patch1}" />
+        <ellipse cx="126" cy="42.5" rx="18.5" ry="10.8" fill="${spec.patch2}" />
       `;
       tailMarkings = `
-        <rect x="156.5" y="64" width="2.6" height="11" fill="${spec.patch2}" />
-        <rect x="159.2" y="64" width="2.6" height="11" fill="${spec.patch1}" />
-        <rect x="161.9" y="64" width="2.8" height="11" fill="${spec.patch2}" />
+        <rect x="155.8" y="62" width="2.8" height="13" fill="${spec.patch2}" />
+        <rect x="158.6" y="62" width="2.8" height="13" fill="${spec.patch1}" />
+        <rect x="161.4" y="62" width="3.8" height="13" fill="${spec.patch2}" />
       `;
       break;
   }
@@ -668,17 +668,17 @@ export function renderCatSpriteInnerMarkup(
   const shadowRx = isLong ? 75 : 31;
   const bodyOrigin = isLong ? "85px 74px" : "48px 74px";
   const tailOrigin = isLong ? "154px 69px" : "75px 69px";
-  const blinkOrigin = isLong ? "24px 54px" : "36px 48px";
+  const blinkOrigin = isLong ? "32px 49px" : "36px 48px";
   const cheekContour = isLong
-    ? "M 41.2 44.5 C 42.6 51.5, 41.6 59.5, 38.4 64.8"
+    ? "M 57.2 40.2 C 58.8 47.5, 57.8 54.5, 54.4 59.8"
     : "M 61.5 40.2 C 63.2 47.5, 62.2 54.5, 58.8 59.8";
   const faceMarkup = isLong
     ? `
       <g ${blinkCls}>
-        <rect x="17.8" y="50.5" width="2.9" height="6.8" rx="1.45" fill="${leftEyeX}" ${oddStroke} />
-        <rect x="29.0" y="50.5" width="2.9" height="6.8" rx="1.45" fill="${rightEyeX}" ${oddStroke} />
+        <rect x="24.5" y="44.8" width="3.1" height="7.6" rx="1.55" fill="${leftEyeX}" ${oddStroke} />
+        <rect x="38.2" y="44.8" width="3.1" height="7.6" rx="1.55" fill="${rightEyeX}" ${oddStroke} />
       </g>
-      <ellipse cx="24.8" cy="55.6" rx="1.45" ry="1.2" fill="${INK}" />`
+      <ellipse cx="31.4" cy="50.7" rx="1.6" ry="1.3" fill="${INK}" />`
     : `
       <g ${blinkCls}>
         <rect x="28.2" y="44.2" width="3.2" height="7.8" rx="1.6" fill="${leftEyeX}" ${oddStroke} />
@@ -896,7 +896,7 @@ export function renderFarmModeSvg(params: {
       const endX = Math.min(width - spriteW - 28, startX + travel);
       const dur = (7.5 + (idx % 6) * 1.7).toFixed(1);
       const uid = `f${idx}`;
-      const tagRightX = isLongCat ? 42 : spriteW - 6;
+      const tagRightX = isLongCat ? 48 : spriteW - 6;
       const tagLeftX = isLongCat ? 0 : 8;
 
       return `
