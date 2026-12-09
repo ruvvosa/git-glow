@@ -208,18 +208,7 @@ export function ArcadeRankQuizSection({
               return (
                 <div
                   key={row.id}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "48px 50px 1fr auto",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "10px 16px",
-                    borderRadius: 14,
-                    background: isMe ? "var(--bg-soft-rose)" : "var(--bg-tint)",
-                    border: `1px solid ${
-                      isMe ? "var(--deep-rose)" : "var(--border-subtle)"
-                    }`,
-                  }}
+                  className={`arch-rank-row ${isMe ? "is-me" : ""}`}
                 >
                   <span
                     style={{
