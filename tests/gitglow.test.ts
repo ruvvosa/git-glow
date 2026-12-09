@@ -579,7 +579,7 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     }
   });
 
-  it("restricts /api/admin/users to owner account and auto-flushes restored cookie snapshots to remote KV on bootstrap", async () => {
+  it.each(["/api/bootstrap", "/api/auth/me"])("guards KV backfill on %s and restricts the admin overview to the owner", async (backfillPath) => {
     const http = await import("node:http");
     const {
       createSessionToken,
@@ -589,10 +589,13 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     } = await import("../server/auth.js");
 
     let kvValue: string | null = null;
+    let kvRead: "ok" | "unavailable" | "invalid" = "ok";
     const kvServer = http.createServer((req, res) => {
       if (req.method === "GET" && req.url?.startsWith("/get/")) {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ result: kvValue }));
+        res.writeHead(kvRead === "unavailable" ? 503 : 200, {
+          "Content-Type": "application/json",
+        });
+        res.end(JSON.stringify(kvRead === "ok" ? { result: kvValue } : { error: "KV read failed" }));
         return;
       }
       if (req.method === "POST") {
@@ -637,15 +640,25 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       const visitorSnap = encodeProfileSnapshot(visitorUser)!;
       const visitorSession = createSessionToken({ username: "visitor-cat" });
 
-      // Visiting /api/bootstrap with valid session + profile cookie must auto-flush visitor-cat into KV
       const dbFile = path.join(tmpDir, "db.json");
       const coldKvApp = createApp(new GitGlowStore(dbFile));
-      const bootRes = await request(coldKvApp)
-        .get("/api/bootstrap")
-        .set("Cookie", [
-          `${SESSION_COOKIE_NAME}=${visitorSession}`,
-          `${PROFILE_COOKIE_NAME}=${visitorSnap}`,
-        ]);
+      const cookies = [
+        `${SESSION_COOKIE_NAME}=${visitorSession}`,
+        `${PROFILE_COOKIE_NAME}=${visitorSnap}`,
+      ];
+
+      // A recently cached read must not authorize backfill after a failed read.
+      expect((await request(coldKvApp).get("/api/users/no-such-user")).status).toBe(404);
+      for (const failure of ["unavailable", "invalid"] as const) {
+        kvRead = failure;
+        const fallback = await request(coldKvApp).get(backfillPath).set("Cookie", cookies);
+        expect(fallback.status).toBe(200);
+        expect(fallback.body.user.username).toBe("visitor-cat");
+        expect(kvValue).toBeNull();
+      }
+
+      kvRead = "ok";
+      const bootRes = await request(coldKvApp).get(backfillPath).set("Cookie", cookies);
       expect(bootRes.status).toBe(200);
       expect(bootRes.body.authenticated).toBe(true);
       expect(bootRes.body.isAdmin).toBe(false);
@@ -673,7 +686,7 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
         .get("/api/admin/users")
         .set("Cookie", [`${SESSION_COOKIE_NAME}=${adminSession}`]);
       expect(adminRes.status).toBe(200);
-      expect(adminRes.body.summary.kvConnected).toBe(true);
+      expect(adminRes.body.summary.kvConfigured).toBe(true);
       expect(adminRes.body.summary.seedUsersCount).toBe(5);
       expect(adminRes.body.summary.realUsersCount).toBe(1);
       expect(

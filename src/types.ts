@@ -145,7 +145,7 @@ export interface AdminOverviewPayload {
     totalCats: number;
     realCatsCount: number;
     totalRealCommits: number;
-    kvConnected: boolean;
+    kvConfigured: boolean;
   };
   users: AdminUserEntry[];
 }

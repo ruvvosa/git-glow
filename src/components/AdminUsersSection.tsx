@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -59,6 +59,7 @@ export function AdminUsersSection({ onNotify }: Props) {
     void fetchOverview(false);
   }, []);
 
+  const catsListPrefix = useId();
   const query = search.trim().replace(/^@/, "").toLowerCase();
   const filteredUsers = (data?.users ?? []).filter((u) => {
     if (filterMode === "REAL" && u.isSeed) return false;
@@ -79,11 +80,11 @@ export function AdminUsersSection({ onNotify }: Props) {
               {data && (
                 <span
                   className={`tier-pill ${
-                    data.summary.kvConnected ? "tier-S_PLUS" : "tier-B_MINUS"
+                    data.summary.kvConfigured ? "tier-S_PLUS" : "tier-B_MINUS"
                   }`}
                 >
                   <Database size={11} style={{ marginRight: 4 }} />
-                  {data.summary.kvConnected ? "Upstash KV 연결됨" : "로컬/쿠키 모드"}
+                  {data.summary.kvConfigured ? "Upstash KV 설정됨" : "로컬/쿠키 모드"}
                 </span>
               )}
             </div>
@@ -189,6 +190,7 @@ export function AdminUsersSection({ onNotify }: Props) {
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {filteredUsers.map((entry) => {
             const isExpanded = expandedUser === entry.username;
+            const catsListId = `${catsListPrefix}-cats-${entry.username}`;
             const bgName =
               BACKGROUND_BY_ID[entry.equippedBackground]?.nameKo ??
               entry.equippedBackground;
@@ -238,6 +240,8 @@ export function AdminUsersSection({ onNotify }: Props) {
 
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={catsListId}
                     className="btn-outline"
                     style={{ padding: "6px 12px", fontSize: 12 }}
                     onClick={() =>
@@ -273,35 +277,37 @@ export function AdminUsersSection({ onNotify }: Props) {
                   </div>
                 </div>
 
-                {isExpanded && (
-                  <div className="admin-cats-list">
-                    {entry.cats.map((c) => {
-                      const sp = CAT_BY_TYPE[c.type];
-                      return (
-                        <div key={c.id} className="admin-cat-mini">
-                          <CatAvatar type={c.type} size={36} animated={false} />
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div
-                              style={{
-                                fontSize: 12.5,
-                                fontWeight: 800,
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              {sp?.nameKo ?? c.type}
+                <div id={catsListId} hidden={!isExpanded}>
+                  {isExpanded && (
+                    <div className="admin-cats-list">
+                      {entry.cats.map((c) => {
+                        const sp = CAT_BY_TYPE[c.type];
+                        return (
+                          <div key={c.id} className="admin-cat-mini">
+                            <CatAvatar type={c.type} size={36} animated={false} />
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div
+                                style={{
+                                  fontSize: 12.5,
+                                  fontWeight: 800,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {sp?.nameKo ?? c.type}
+                              </div>
+                              <div style={{ fontSize: 11, color: "var(--ink-muted)" }}>
+                                Lv.{c.level} · {c.visible ? "산책 중" : "대기"}
+                              </div>
                             </div>
-                            <div style={{ fontSize: 11, color: "var(--ink-muted)" }}>
-                              Lv.{c.level} · {c.visible ? "산책 중" : "대기"}
-                            </div>
+                            <TierBadge dropRate={c.dropRate} grade={c.grade} />
                           </div>
-                          <TierBadge dropRate={c.dropRate} grade={c.grade} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             );
           })}

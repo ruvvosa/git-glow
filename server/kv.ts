@@ -25,33 +25,30 @@ export function isRemoteKvConfigured(): boolean {
 export async function loadRemoteDatabase(): Promise<DatabaseSchema | null> {
   const cfg = getKvConfig();
   if (!cfg) return null;
-  try {
-    const res = await fetch(
-      `${cfg.url}/get/${encodeURIComponent(cfg.key)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${cfg.token}`,
-        },
-        signal: AbortSignal.timeout(2500),
-      }
-    );
-    if (!res.ok) return null;
-    const payload = (await res.json()) as { result?: string | null };
-    if (!payload.result || typeof payload.result !== "string") return null;
-    const parsed = JSON.parse(payload.result) as DatabaseSchema;
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      !parsed.users ||
-      !Array.isArray(parsed.auctions) ||
-      !Array.isArray(parsed.guilds)
-    ) {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
+  const res = await fetch(`${cfg.url}/get/${encodeURIComponent(cfg.key)}`, {
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+    },
+    signal: AbortSignal.timeout(2500),
+  });
+  if (!res.ok) throw new Error("Remote KV read failed");
+  const payload = (await res.json()) as { result?: unknown; error?: unknown };
+  if (payload?.error) throw new Error("Remote KV read failed");
+  if (payload?.result === null) return null;
+  if (typeof payload?.result !== "string") {
+    throw new Error("Invalid remote KV response");
   }
+  const parsed = JSON.parse(payload.result) as DatabaseSchema;
+  if (
+    !parsed?.users ||
+    typeof parsed.users !== "object" ||
+    Array.isArray(parsed.users) ||
+    !Array.isArray(parsed.auctions) ||
+    !Array.isArray(parsed.guilds)
+  ) {
+    throw new Error("Invalid remote KV database");
+  }
+  return parsed;
 }
 
 export async function saveRemoteDatabase(

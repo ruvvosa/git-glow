@@ -39,7 +39,9 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       !req.path.startsWith("/api/render/persona/")
     ) {
       try {
-        await store.syncFromRemote(req.method !== "GET");
+        const canBackfill = /^\/api\/(?:bootstrap|auth\/me)\/?$/i.test(req.path);
+        await store.syncFromRemote(req.method !== "GET" || canBackfill);
+        res.locals.remoteReady = true;
       } catch {
         // Continue with local/cookie snapshot fallback if remote KV is unreachable
       }
@@ -123,7 +125,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     res: express.Response,
     payload: unknown
   ): Promise<void> {
-    await store.flushRemote();
+    if (res.locals.remoteReady) await store.flushRemote();
     res.json(payload);
   }
 
@@ -223,8 +225,10 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       }
 
       // Pull latest remote KV state before merging cookie snapshot so multi-device login never lags behind
+      res.locals.remoteReady = false;
       try {
         await store.syncFromRemote(true);
+        res.locals.remoteReady = true;
       } catch {
         // Fallback to local/cookie snapshot if remote KV is temporarily unreachable
       }
@@ -242,7 +246,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         avatarUrl: ghUser.avatar_url,
         bio: ghUser.bio ?? undefined,
       });
-      await store.flushRemote();
+      if (res.locals.remoteReady) await store.flushRemote();
 
       const sessionToken = createSessionToken({
         username: ghUser.login,
@@ -268,7 +272,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   app.get("/api/auth/me", async (req, res) => {
-    await store.flushRemote();
+    if (res.locals.remoteReady) await store.flushRemote();
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
     const user = session ? store.getUser(session.username) : null;
@@ -294,7 +298,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   // 1. Metadata, Catalog & Global Statistics
   app.get("/api/bootstrap", async (req, res) => {
     // Persist any authenticated cookie snapshot restored during request middleware
-    await store.flushRemote();
+    if (res.locals.remoteReady) await store.flushRemote();
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
     const queryUsername = typeof req.query.username === "string" ? req.query.username : "";

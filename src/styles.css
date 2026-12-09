@@ -3112,13 +3112,17 @@ button:disabled {
 
 .admin-search-input {
   border: none;
-  outline: none;
   background: transparent;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-primary);
   width: 100%;
   min-width: 0;
+}
+
+.admin-search-input:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
 }
 
 .admin-user-card {

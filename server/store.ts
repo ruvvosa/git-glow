@@ -1614,7 +1614,7 @@ export class GitGlowStore {
         totalCats: users.reduce((s, u) => s + u.catCount, 0),
         realCatsCount: realUsers.reduce((s, u) => s + u.catCount, 0),
         totalRealCommits: realUsers.reduce((s, u) => s + u.contributions, 0),
-        kvConnected: isRemoteKvConfigured(),
+        kvConfigured: isRemoteKvConfigured(),
       },
       users,
     };
