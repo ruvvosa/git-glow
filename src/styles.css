@@ -4076,9 +4076,9 @@ button:disabled {
    14. SHOP FULL-BLEED 5-CARD TICKET FAN SHOWCASE
    ========================================================= */
 .gc-fan-showcase {
-  --fan-x-step: 204px;
-  --fan-card-w: 262px;
-  --fan-card-h: 392px;
+  --fan-card-w: clamp(228px, 18.2vw, 326px);
+  --fan-card-h: calc(var(--fan-card-w) * 1.46);
+  --fan-x-step: calc(var(--fan-card-w) * 0.92);
   position: relative;
   width: 100%;
   min-height: calc(100vh - 60px);
@@ -4159,12 +4159,9 @@ button:disabled {
 
 .gc-fan-clouds-wrap {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   width: 100%;
-  height: 58%;
-  min-height: 310px;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -4176,7 +4173,7 @@ button:disabled {
 
 .gc-fan-float-badge {
   position: absolute;
-  top: 96px;
+  top: 72px;
   width: 72px;
   height: 72px;
   border-radius: 22px;
@@ -4273,10 +4270,30 @@ button:disabled {
   transform: scale(1.16);
 }
 
-.gc-fan-buy-cta {
+.btn-coral.gc-fan-buy-cta {
   padding: 14px 32px;
   font-size: 17px;
-  box-shadow: 0 10px 24px rgba(196, 82, 89, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, #c94e67 0%, #dc6b6b 52%, #b54572 100%);
+  background-size: 180% 180%;
+  background-position: 0% 50%;
+  box-shadow:
+    0 10px 24px rgba(173, 56, 82, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  transition:
+    background-position 260ms ease,
+    transform 160ms ease,
+    box-shadow 200ms ease;
+}
+
+.btn-coral.gc-fan-buy-cta:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c94e67 0%, #dc6b6b 52%, #b54572 100%);
+  background-size: 180% 180%;
+  background-position: 100% 50%;
+  transform: translateY(-2px);
+  box-shadow:
+    0 14px 28px rgba(173, 56, 82, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
 .gc-fan-meta-pills {
@@ -4300,38 +4317,38 @@ button:disabled {
   color: var(--ink-secondary);
 }
 
-/* Fanned 5-Ticket Deck Container — grounded directly into bottom edge like Nintendo showcase */
+/* Fanned 5-Ticket Deck Container — larger & wider spacing matching Nintendo Switch reference */
 .gc-fan-stage {
   position: relative;
   z-index: 3;
   width: 100%;
-  height: clamp(340px, 44vh, 392px);
+  height: clamp(328px, calc(var(--fan-card-w) * 1.3), 432px);
   flex: 0 0 auto;
   margin-top: 0;
   touch-action: pan-y;
   user-select: none;
 }
 
-/* Base Ticket Fan Card — bottom edge sits below floor so all 5 cards rise seamlessly from the bottom border */
+/* Base Ticket Fan Card — bottom edge sits cleanly below floor border */
 .gc-fan-card.gc-fan-ticket {
   position: absolute;
   left: 50%;
-  bottom: -64px;
+  bottom: calc(var(--fan-card-h) * -0.17);
   width: var(--fan-card-w);
   height: var(--fan-card-h);
   padding: 0;
   border: none;
-  border-radius: 16px;
+  border-radius: 18px;
   background: transparent;
   color: var(--card-ink, #ffffff);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transform-origin: center 125%;
-  filter: drop-shadow(0 16px 26px rgba(45, 31, 33, 0.2));
+  transform-origin: center center;
+  filter: drop-shadow(0 18px 30px rgba(45, 31, 33, 0.22));
   transition:
-    transform 700ms cubic-bezier(0.22, 1.24, 0.36, 1) calc(var(--fan-order, 0) * 50ms),
-    opacity 400ms ease calc(var(--fan-order, 0) * 35ms),
+    transform 580ms cubic-bezier(0.22, 1.2, 0.36, 1) calc(var(--fan-order, 0) * 40ms),
+    opacity 360ms ease calc(var(--fan-order, 0) * 30ms),
     filter 240ms ease;
 }
 
@@ -4342,31 +4359,64 @@ button:disabled {
 
 .gc-fan-ticket-body {
   justify-content: flex-start;
-  gap: 6px;
-  padding: 14px 14px 56px;
+  gap: 7px;
+  padding: 16px 16px 56px;
+  background: linear-gradient(
+    148deg,
+    var(--card-bg-start) 0%,
+    var(--card-bg-mid, var(--card-bg-start)) 52%,
+    var(--card-bg-end) 100%
+  );
+}
+
+.gc-fan-ticket-body .gc-ticket-oval {
+  opacity: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+}
+
+.gc-fan-ticket-body .gc-ticket-kicker {
+  font-size: clamp(9.5px, 0.72vw, 12px);
+}
+
+.gc-fan-ticket-body .gc-ticket-title {
+  font-size: clamp(15px, 1.18vw, 21px);
+}
+
+.gc-fan-ticket-body .gc-ticket-doodle {
+  width: clamp(28px, 2.2vw, 38px);
+  height: auto;
+}
+
+.gc-fan-ticket-art svg {
+  width: clamp(106px, 8.6vw, 154px);
+  height: auto;
 }
 
 .gc-fan-ticket-body .gc-ticket-title,
 .gc-fan-ticket-body .gc-ticket-kicker {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  text-shadow: none;
 }
 
 .gc-fan-card.gc-fan-ticket .gc-ticket-stub {
-  color: #4a3337;
+  color: #3d2a2e;
 }
 
 .gc-fan-ticket-topright {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .gc-fan-price-tag {
-  font-size: 11px;
+  font-size: clamp(11px, 0.8vw, 14px);
   font-weight: 900;
-  padding: 3px 9px;
+  padding: 4px 10px;
 }
 
 .gc-fan-ticket-subrow {
@@ -4379,15 +4429,16 @@ button:disabled {
 .gc-fan-ticket-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
-  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.56);
+  color: var(--card-ink);
+  font-size: clamp(10.5px, 0.76vw, 13px);
   font-weight: 800;
 }
 
 .gc-fan-ticket-art {
-  margin-top: 8px;
+  margin-top: 10px;
   align-items: center;
 }
 
@@ -4402,24 +4453,33 @@ button:disabled {
   transform: translateX(-50%) translateY(96px) rotate(0deg) scale(0.86);
 }
 
-/* Fanned Out Arch State */
+/* Fanned Out Arch State — uniform Nintendo Switch overlap & spacing across all 5 cards */
 .gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket {
   opacity: 1;
   transform:
     translateX(calc(-50% + var(--slot, 0) * var(--fan-x-step)))
-    translateY(calc(var(--abs-slot, 0) * var(--abs-slot, 0) * 14px))
-    rotate(calc(var(--slot, 0) * 7.2deg))
-    scale(calc(1.06 - var(--abs-slot, 0) * 0.095));
+    translateY(calc(var(--abs-slot, 0) * var(--abs-slot, 0) * 11px))
+    rotate(calc(var(--slot, 0) * 3.2deg))
+    scale(calc(1.02 - var(--abs-slot, 0) * 0.055));
+}
+
+.gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket.slot--2,
+.gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket.slot-2 {
+  transform:
+    translateX(calc(-50% + var(--slot, 0) * var(--fan-x-step) * 0.97))
+    translateY(42px)
+    rotate(calc(var(--slot, 0) * 3.1deg))
+    scale(0.91);
 }
 
 .gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket.is-center {
   filter:
-    drop-shadow(0 22px 38px rgba(45, 31, 33, 0.26))
+    drop-shadow(0 24px 40px rgba(45, 31, 33, 0.28))
     drop-shadow(0 0 12px rgba(255, 255, 255, 0.45));
 }
 
 .gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket:not(.is-center) {
-  filter: drop-shadow(0 14px 22px rgba(45, 31, 33, 0.18)) brightness(0.97);
+  filter: drop-shadow(0 14px 24px rgba(45, 31, 33, 0.2)) brightness(0.97);
 }
 
 .gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket:hover:not(:disabled) {
@@ -4431,15 +4491,24 @@ button:disabled {
     translateX(-50%)
     translateY(-10px)
     rotate(0deg)
-    scale(1.09);
+    scale(1.05);
 }
 
 .gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket:not(.is-center):hover:not(:disabled) {
   transform:
     translateX(calc(-50% + var(--slot, 0) * var(--fan-x-step)))
-    translateY(calc(var(--abs-slot, 0) * var(--abs-slot, 0) * 12px - 12px))
-    rotate(calc(var(--slot, 0) * 6.5deg))
-    scale(calc(1.08 - var(--abs-slot, 0) * 0.09));
+    translateY(calc(var(--abs-slot, 0) * var(--abs-slot, 0) * 11px - 12px))
+    rotate(calc(var(--slot, 0) * 2.8deg))
+    scale(calc(1.05 - var(--abs-slot, 0) * 0.055));
+}
+
+.gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket.slot--2:hover:not(:disabled),
+.gc-fan-stage.is-fanned .gc-fan-card.gc-fan-ticket.slot-2:hover:not(:disabled) {
+  transform:
+    translateX(calc(-50% + var(--slot, 0) * var(--fan-x-step) * 0.97))
+    translateY(30px)
+    rotate(calc(var(--slot, 0) * 2.8deg))
+    scale(0.94);
 }
 
 @media (prefers-reduced-motion: reduce) {

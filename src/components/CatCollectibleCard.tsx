@@ -353,8 +353,7 @@ export function CatCollectibleCard({
 
           {/* Right Main Card Body (~78%) */}
           <div className="gc-ticket-body">
-            {/* Radial sunburst + oval backdrop */}
-            <div className="gc-ticket-sunburst" aria-hidden="true" />
+            {/* Soft oval backdrop */}
             <div className="gc-ticket-oval" aria-hidden="true" />
 
             {/* Pokemon-card Multi-Layer Hologram Shimmer scoped cleanly inside main foil zone */}

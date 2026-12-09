@@ -34,6 +34,7 @@ interface FanPackSpec {
   tagline: string;
   catType: string;
   bgStart: string;
+  bgMid: string;
   bgEnd: string;
   ovalFill: string;
   stubTint: string;
@@ -59,14 +60,15 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "A+ / S+ / EX 확정",
     tagline: "100% 홀로그램 희귀 식빵냥 1장 확정",
     catType: "NEBULA_SPACE_CAT",
-    bgStart: "#A77CFF",
-    bgEnd: "#6533E6",
-    ovalFill: "#CBB0FF",
-    stubTint: "#F7F2FF",
-    bodyInk: "#FFFFFF",
-    doodleColor: "#EDE2FF",
-    pillBg: "rgba(35, 18, 66, 0.72)",
-    pillInk: "#FFE27A",
+    bgStart: "#C8B4FF",
+    bgMid: "#E4CDF2",
+    bgEnd: "#FFE0A8",
+    ovalFill: "#FFFFFF",
+    stubTint: "#F7F3FF",
+    bodyInk: "#352254",
+    doodleColor: "#7E56CC",
+    pillBg: "rgba(255, 255, 255, 0.9)",
+    pillInk: "#4D2B8C",
     hasHolo: true,
   },
   {
@@ -83,14 +85,15 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "전체 도감 랜덤 1장",
     tagline: "가볍게 한 장 열어보는 데일리 식빵팩",
     catType: "CHEESE_CAT",
-    bgStart: "#FF7E9D",
-    bgEnd: "#EE4C73",
-    ovalFill: "#FFA5BC",
-    stubTint: "#FFF4F7",
-    bodyInk: "#FFFFFF",
-    doodleColor: "#FFE2EB",
-    pillBg: "rgba(110, 20, 44, 0.58)",
-    pillInk: "#FFF5F8",
+    bgStart: "#FFBEA6",
+    bgMid: "#F2D2E1",
+    bgEnd: "#B2DFFA",
+    ovalFill: "#FFFFFF",
+    stubTint: "#FFF6F2",
+    bodyInk: "#3A232B",
+    doodleColor: "#C85E45",
+    pillBg: "rgba(255, 255, 255, 0.9)",
+    pillInk: "#6D2E24",
     hasHolo: false,
   },
   {
@@ -107,14 +110,15 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "5장 개봉 + A+ 최소 1장 확정",
     tagline: "5장 개봉 · A+ 이상 홀로그램 100% 보장",
     catType: "SAKURA_MUNCHKIN",
-    bgStart: "#41C9F5",
-    bgEnd: "#0E8BC7",
-    ovalFill: "#8CE0FC",
-    stubTint: "#EFFBFF",
-    bodyInk: "#FFFFFF",
-    doodleColor: "#D9F5FF",
-    pillBg: "rgba(11, 56, 92, 0.62)",
-    pillInk: "#FFF3B0",
+    bgStart: "#9BD9FF",
+    bgMid: "#CFD9FB",
+    bgEnd: "#FFB8D2",
+    ovalFill: "#FFFFFF",
+    stubTint: "#F3FAFF",
+    bodyInk: "#1B2E46",
+    doodleColor: "#2876AB",
+    pillBg: "rgba(255, 255, 255, 0.92)",
+    pillInk: "#184C72",
     hasHolo: true,
   },
   {
@@ -131,14 +135,15 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "디저트·카페냥 2장 (A+ 확률 UP)",
     tagline: "달콤한 카페·디저트 식빵냥 2장 픽업",
     catType: "MATCHA_CREAM_CAT",
-    bgStart: "#56D984",
-    bgEnd: "#169E59",
-    ovalFill: "#92EDB1",
-    stubTint: "#F3FFF6",
-    bodyInk: "#FFFFFF",
-    doodleColor: "#DCFFE8",
-    pillBg: "rgba(12, 68, 38, 0.58)",
-    pillInk: "#F0FFF4",
+    bgStart: "#AAECCD",
+    bgMid: "#F4ECC8",
+    bgEnd: "#FFBFCF",
+    ovalFill: "#FFFFFF",
+    stubTint: "#F3FCF7",
+    bodyInk: "#1D3629",
+    doodleColor: "#2A8252",
+    pillBg: "rgba(255, 255, 255, 0.92)",
+    pillInk: "#195333",
     hasHolo: false,
   },
   {
@@ -155,14 +160,15 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "코딩·우주냥 2장 (A+/S+ 대폭 UP)",
     tagline: "개발자냥·우주냥 2장 희귀 확률 대폭 UP",
     catType: "DOCKER_WHALE_CAT",
-    bgStart: "#68A4FF",
-    bgEnd: "#3153D8",
-    ovalFill: "#94BFFF",
-    stubTint: "#EFF6FF",
-    bodyInk: "#FFFFFF",
-    doodleColor: "#DCEBFF",
-    pillBg: "rgba(18, 28, 66, 0.72)",
-    pillInk: "#7EFFD4",
+    bgStart: "#AAC4FF",
+    bgMid: "#DDD0F8",
+    bgEnd: "#FFC69E",
+    ovalFill: "#FFFFFF",
+    stubTint: "#F2F6FF",
+    bodyInk: "#1E294D",
+    doodleColor: "#3D5DC2",
+    pillBg: "rgba(255, 255, 255, 0.92)",
+    pillInk: "#223A7D",
     hasHolo: true,
   },
 ];
@@ -210,7 +216,7 @@ function wrapRelativeSlot(index: number, activeIndex: number, total: number): nu
   return diff;
 }
 
-/** Airbrushed radial-gradient volumetric clouds rendered on Canvas2D (no SVG vector edges). */
+/** Airbrushed radial-gradient volumetric clouds rendered across full showcase height (zero box-edge clipping). */
 function SoftCloudMistCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -223,7 +229,7 @@ function SoftCloudMistCanvas() {
     const drawClouds = () => {
       const parent = canvas.parentElement;
       const w = parent ? parent.clientWidth : window.innerWidth;
-      const h = parent ? parent.clientHeight : 360;
+      const h = parent ? parent.clientHeight : 820;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.max(1, Math.floor(w * dpr));
@@ -244,10 +250,12 @@ function SoftCloudMistCanvas() {
         alpha: number,
         tintRgb: string
       ) => {
-        const g = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius);
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
         g.addColorStop(0, `rgba(${tintRgb}, ${alpha})`);
-        g.addColorStop(0.42, `rgba(${tintRgb}, ${(alpha * 0.58).toFixed(3)})`);
-        g.addColorStop(0.76, `rgba(${tintRgb}, ${(alpha * 0.18).toFixed(3)})`);
+        g.addColorStop(0.28, `rgba(${tintRgb}, ${(alpha * 0.72).toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(${tintRgb}, ${(alpha * 0.36).toFixed(3)})`);
+        g.addColorStop(0.78, `rgba(${tintRgb}, ${(alpha * 0.12).toFixed(3)})`);
+        g.addColorStop(0.92, `rgba(${tintRgb}, ${(alpha * 0.03).toFixed(3)})`);
         g.addColorStop(1, `rgba(${tintRgb}, 0)`);
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -255,31 +263,27 @@ function SoftCloudMistCanvas() {
         ctx.fill();
       };
 
+      // Coordinates sit safely within lower 38% of full-height canvas so top edge never clips,
+      // and extend slightly past bottom (1.03) with pure puffs (no hard horizontal fillRect band).
       const layers = [
-        { count: 28, baseY: 0.42, dip: 0.2, minR: 72, maxR: 138, alpha: 0.14, rgb: "255, 232, 240" },
-        { count: 36, baseY: 0.56, dip: 0.18, minR: 60, maxR: 118, alpha: 0.22, rgb: "255, 244, 248" },
-        { count: 44, baseY: 0.72, dip: 0.14, minR: 54, maxR: 108, alpha: 0.34, rgb: "255, 255, 255" },
+        { count: 38, baseY: 0.64, dip: 0.14, minR: 95, maxR: 175, alpha: 0.12, rgb: "255, 228, 238" },
+        { count: 48, baseY: 0.74, dip: 0.12, minR: 85, maxR: 155, alpha: 0.17, rgb: "255, 244, 248" },
+        { count: 58, baseY: 0.86, dip: 0.08, minR: 80, maxR: 145, alpha: 0.24, rgb: "255, 255, 255" },
+        { count: 42, baseY: 1.0, dip: 0.02, minR: 105, maxR: 175, alpha: 0.22, rgb: "255, 255, 255" },
       ];
 
-      const scaleW = Math.max(0.75, Math.min(1.25, w / 1180));
+      const scaleW = Math.max(0.75, Math.min(1.35, w / 1280));
       for (const layer of layers) {
         for (let i = 0; i < layer.count; i++) {
           const t = i / (layer.count - 1);
           const archDip = Math.sin(t * Math.PI) * layer.dip;
-          const x = t * (w + 140) - 70 + (rand() - 0.5) * 34;
-          const y = h * (layer.baseY + archDip) + (rand() - 0.5) * 36;
+          const x = t * (w + 180) - 90 + (rand() - 0.5) * 40;
+          const y = h * (layer.baseY + archDip) + (rand() - 0.5) * 34;
           const r = (layer.minR + rand() * (layer.maxR - layer.minR)) * scaleW;
           const a = layer.alpha * (0.78 + rand() * 0.44);
           paintPuff(x, y, r, a, layer.rgb);
         }
       }
-
-      const floorGrad = ctx.createLinearGradient(0, h * 0.62, 0, h);
-      floorGrad.addColorStop(0, "rgba(255, 248, 250, 0)");
-      floorGrad.addColorStop(0.55, "rgba(255, 249, 251, 0.24)");
-      floorGrad.addColorStop(1, "rgba(255, 252, 253, 0.48)");
-      ctx.fillStyle = floorGrad;
-      ctx.fillRect(0, h * 0.62, w, h * 0.38);
     };
 
     drawClouds();
@@ -530,9 +534,7 @@ export function CatGachaPanel({
               disabled={busy}
               onClick={() => pullPack(selectedPack.id)}
             >
-              <Sparkles size={15} />{" "}
-              {selectedPack.price.toLocaleString()}P로{" "}
-              {selectedPack.titleKo} 뽑기 →
+              {selectedPack.price.toLocaleString()}P로 펫 뽑기
             </button>
 
             <button
@@ -573,6 +575,7 @@ export function CatGachaPanel({
                     "--abs-slot": Math.abs(slot),
                     "--fan-order": Math.abs(slot),
                     "--card-bg-start": pack.bgStart,
+                    "--card-bg-mid": pack.bgMid,
                     "--card-bg-end": pack.bgEnd,
                     "--card-oval": pack.ovalFill,
                     "--card-stub": pack.stubTint,
@@ -621,7 +624,6 @@ export function CatGachaPanel({
 
                   {/* Right Ticket Body (~78%) — top & center hold title, price pill, doodle, and cat so bottom anchors seamlessly into stage floor */}
                   <div className="gc-ticket-body gc-fan-ticket-body">
-                    <div className="gc-ticket-sunburst" aria-hidden="true" />
                     <div className="gc-ticket-oval" aria-hidden="true" />
 
                     {pack.hasHolo && (
