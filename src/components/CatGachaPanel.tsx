@@ -59,13 +59,13 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "A+ / S+ / EX 확정",
     tagline: "100% 홀로그램 희귀 식빵냥 1장 확정",
     catType: "NEBULA_SPACE_CAT",
-    bgStart: "#B48FFF",
-    bgEnd: "#6B3CE8",
-    ovalFill: "#D4B8FF",
+    bgStart: "#A77CFF",
+    bgEnd: "#6533E6",
+    ovalFill: "#CBB0FF",
     stubTint: "#F7F2FF",
     bodyInk: "#FFFFFF",
-    doodleColor: "#EFE3FF",
-    pillBg: "rgba(29, 17, 56, 0.84)",
+    doodleColor: "#EDE2FF",
+    pillBg: "rgba(35, 18, 66, 0.72)",
     pillInk: "#FFE27A",
     hasHolo: true,
   },
@@ -83,14 +83,14 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "전체 도감 랜덤 1장",
     tagline: "가볍게 한 장 열어보는 데일리 식빵팩",
     catType: "CHEESE_CAT",
-    bgStart: "#FFB3C2",
-    bgEnd: "#FF6B8A",
-    ovalFill: "#FF8DA6",
+    bgStart: "#FF7E9D",
+    bgEnd: "#EE4C73",
+    ovalFill: "#FFA5BC",
     stubTint: "#FFF4F7",
-    bodyInk: "#2A1B1E",
-    doodleColor: "#B93D5E",
-    pillBg: "rgba(255, 255, 255, 0.86)",
-    pillInk: "#2A1B1E",
+    bodyInk: "#FFFFFF",
+    doodleColor: "#FFE2EB",
+    pillBg: "rgba(110, 20, 44, 0.58)",
+    pillInk: "#FFF5F8",
     hasHolo: false,
   },
   {
@@ -107,14 +107,14 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "5장 개봉 + A+ 최소 1장 확정",
     tagline: "5장 개봉 · A+ 이상 홀로그램 100% 보장",
     catType: "SAKURA_MUNCHKIN",
-    bgStart: "#7EE7FF",
-    bgEnd: "#1CA8E3",
-    ovalFill: "#A6F0FF",
+    bgStart: "#41C9F5",
+    bgEnd: "#0E8BC7",
+    ovalFill: "#8CE0FC",
     stubTint: "#EFFBFF",
-    bodyInk: "#112433",
-    doodleColor: "#1472A8",
-    pillBg: "rgba(255, 255, 255, 0.9)",
-    pillInk: "#0F3D5E",
+    bodyInk: "#FFFFFF",
+    doodleColor: "#D9F5FF",
+    pillBg: "rgba(11, 56, 92, 0.62)",
+    pillInk: "#FFF3B0",
     hasHolo: true,
   },
   {
@@ -131,14 +131,14 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "디저트·카페냥 2장 (A+ 확률 UP)",
     tagline: "달콤한 카페·디저트 식빵냥 2장 픽업",
     catType: "MATCHA_CREAM_CAT",
-    bgStart: "#A7F394",
-    bgEnd: "#2EC474",
-    ovalFill: "#6BE08A",
-    stubTint: "#F3FFF0",
-    bodyInk: "#162A1B",
-    doodleColor: "#1A7B42",
-    pillBg: "rgba(255, 255, 255, 0.88)",
-    pillInk: "#162A1B",
+    bgStart: "#56D984",
+    bgEnd: "#169E59",
+    ovalFill: "#92EDB1",
+    stubTint: "#F3FFF6",
+    bodyInk: "#FFFFFF",
+    doodleColor: "#DCFFE8",
+    pillBg: "rgba(12, 68, 38, 0.58)",
+    pillInk: "#F0FFF4",
     hasHolo: false,
   },
   {
@@ -155,13 +155,13 @@ const FAN_PACKS: FanPackSpec[] = [
     highlightLine: "코딩·우주냥 2장 (A+/S+ 대폭 UP)",
     tagline: "개발자냥·우주냥 2장 희귀 확률 대폭 UP",
     catType: "DOCKER_WHALE_CAT",
-    bgStart: "#7AB4FF",
-    bgEnd: "#385BE0",
-    ovalFill: "#94C7FF",
+    bgStart: "#68A4FF",
+    bgEnd: "#3153D8",
+    ovalFill: "#94BFFF",
     stubTint: "#EFF6FF",
     bodyInk: "#FFFFFF",
     doodleColor: "#DCEBFF",
-    pillBg: "rgba(18, 28, 66, 0.84)",
+    pillBg: "rgba(18, 28, 66, 0.72)",
     pillInk: "#7EFFD4",
     hasHolo: true,
   },
@@ -348,7 +348,7 @@ export function CatGachaPanel({
           </div>
         </div>
 
-        {/* Clean Top Right Points Pill */}
+        {/* Clean Top Right Points Pill (Floating so center header stays tightly anchored) */}
         <div className="gc-fan-topbar">
           <span className="mention-chip">
             <Sparkles size={13} /> 보유 {(user?.points ?? 0).toLocaleString()}P
@@ -468,8 +468,8 @@ export function CatGachaPanel({
                     </div>
                   </aside>
 
-                  {/* Right Ticket Body (~78%) */}
-                  <div className="gc-ticket-body">
+                  {/* Right Ticket Body (~78%) — top & center hold title, price pill, doodle, and cat so bottom anchors seamlessly into stage floor */}
+                  <div className="gc-ticket-body gc-fan-ticket-body">
                     <div className="gc-ticket-sunburst" aria-hidden="true" />
                     <div className="gc-ticket-oval" aria-hidden="true" />
 
@@ -487,41 +487,40 @@ export function CatGachaPanel({
                         </strong>
                       </div>
 
-                      <svg
-                        className="gc-ticket-doodle"
-                        viewBox="0 0 42 26"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <circle cx="8" cy="11" r="3.4" fill="currentColor" />
-                        <circle cx="34" cy="9" r="3.4" fill="currentColor" />
-                        <path
-                          d="M 10 17 C 16 24, 28 23, 33 14"
-                          stroke="currentColor"
-                          strokeWidth="2.8"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </div>
-
-                    <div className="gc-ticket-art">
-                      <CatAvatar type={pack.catType} size={104} />
-                    </div>
-
-                    <div className="gc-ticket-foot">
-                      <div className="gc-ticket-foot-row">
-                        <span className="gc-ticket-hash">#{pack.cardNo}</span>
+                      <div className="gc-fan-ticket-topright">
                         <span
-                          className={`gc-ticket-tier-tag ${
+                          className={`gc-ticket-tier-tag gc-fan-price-tag ${
                             pack.hasHolo ? "is-rare" : ""
                           }`}
                         >
                           {pack.price.toLocaleString()}P
                         </span>
+                        <svg
+                          className="gc-ticket-doodle"
+                          viewBox="0 0 42 26"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <circle cx="8" cy="11" r="3.4" fill="currentColor" />
+                          <circle cx="34" cy="9" r="3.4" fill="currentColor" />
+                          <path
+                            d="M 10 17 C 16 24, 28 23, 33 14"
+                            stroke="currentColor"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                          />
+                        </svg>
                       </div>
-                      <p className="gc-ticket-caption">
-                        {isCenter ? "클릭해서 카드팩 개봉 ✨" : pack.tagline}
-                      </p>
+                    </div>
+
+                    <div className="gc-fan-ticket-subrow">
+                      <span className="gc-fan-ticket-pill">
+                        #{pack.cardNo} · {pack.cardCountText}
+                      </span>
+                    </div>
+
+                    <div className="gc-ticket-art gc-fan-ticket-art">
+                      <CatAvatar type={pack.catType} size={120} />
                     </div>
                   </div>
                 </div>
