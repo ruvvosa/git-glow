@@ -679,6 +679,51 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       expect(
         adminRes.body.users.find((u: { username: string }) => u.username === "visitor-cat")?.isSeed
       ).toBe(false);
+
+      // Admin account (@ruvvosa) automatically receives AURORA_ADMIN_CAT once & it renders cleanly,
+      // while non-admin users never roll it in normal or rare-only gacha and cannot sell/merge it.
+      await coldKvApp; // keep store in scope
+      const adminStore = new GitGlowStore(dbFile);
+      await adminStore.syncGitHubUser("ruvvosa", { overrideContributions: 90, skipNetwork: true });
+      const adminOnlyApp = createApp(adminStore);
+
+      const adminFirstBoot = await request(adminOnlyApp)
+        .get("/api/bootstrap")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${adminSession}`]);
+      expect(adminFirstBoot.status).toBe(200);
+      const auroraCats = adminFirstBoot.body.user.cats.filter(
+        (c: { type: string }) => c.type === "AURORA_ADMIN_CAT"
+      );
+      expect(auroraCats).toHaveLength(1);
+      expect(auroraCats[0].visible).toBe(true);
+
+      // Idempotent on subsequent bootstrap/me requests
+      const adminSecondBoot = await request(adminOnlyApp)
+        .get("/api/auth/me")
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${adminSession}`]);
+      expect(
+        adminSecondBoot.body.user.cats.filter(
+          (c: { type: string }) => c.type === "AURORA_ADMIN_CAT"
+        )
+      ).toHaveLength(1);
+
+      // Cannot be dropped/sold or used as merge material
+      const adminAuroraId = auroraCats[0].id;
+      const dropAdminRes = await request(adminOnlyApp)
+        .post(`/api/shops/drop/${adminAuroraId}`)
+        .set("Cookie", [`${SESSION_COOKIE_NAME}=${adminSession}`])
+        .send({ username: "ruvvosa" });
+      expect(dropAdminRes.status).toBe(400);
+
+      // Non-admin user never receives or pulls AURORA_ADMIN_CAT even in rareOnly rolls
+      const { rollWeightedCat } = await import("../shared/cats.js");
+      for (let i = 0; i < 60; i++) {
+        expect(rollWeightedCat(Math.random, false).type).not.toBe("AURORA_ADMIN_CAT");
+        expect(rollWeightedCat(Math.random, true).type).not.toBe("AURORA_ADMIN_CAT");
+      }
+      expect(
+        bootRes.body.user.cats.some((c: { type: string }) => c.type === "AURORA_ADMIN_CAT")
+      ).toBe(false);
     } finally {
       if (prevUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
       else process.env.UPSTASH_REDIS_REST_URL = prevUrl;

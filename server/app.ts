@@ -242,6 +242,9 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         avatarUrl: ghUser.avatar_url,
         bio: ghUser.bio ?? undefined,
       });
+      if (isAdminUsername(ghUser.login)) {
+        store.ensureAdminExclusiveCat(ghUser.login);
+      }
       await store.flushRemote();
 
       const sessionToken = createSessionToken({
@@ -268,9 +271,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   app.get("/api/auth/me", async (req, res) => {
-    await store.flushRemote();
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    if (session && isAdminUsername(session.username)) {
+      store.ensureAdminExclusiveCat(session.username);
+    }
+    await store.flushRemote();
     const user = session ? store.getUser(session.username) : null;
     res.json({
       authenticated: Boolean(session),
@@ -293,10 +299,13 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
   // 1. Metadata, Catalog & Global Statistics
   app.get("/api/bootstrap", async (req, res) => {
-    // Persist any authenticated cookie snapshot restored during request middleware
-    await store.flushRemote();
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+    if (session && isAdminUsername(session.username)) {
+      store.ensureAdminExclusiveCat(session.username);
+    }
+    // Persist any authenticated cookie snapshot or admin exclusive cat into remote KV
+    await store.flushRemote();
     const queryUsername = typeof req.query.username === "string" ? req.query.username : "";
     const resolvedUsername = session?.username || queryUsername;
     const user = resolvedUsername ? store.getUser(resolvedUsername) : null;

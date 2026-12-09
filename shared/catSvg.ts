@@ -54,7 +54,8 @@ interface LoafStyleSpec {
     | "Russian-tabby"
     | "butter-bib"
     | "grey-eye-patch"
-    | "prism-calico";
+    | "prism-calico"
+    | "aurora-veil";
   doodleProp?:
     | "none"
     | "sprout"
@@ -69,7 +70,8 @@ interface LoafStyleSpec {
     | "antenna"
     | "beret"
     | "halo"
-    | "sakura-crown";
+    | "sakura-crown"
+    | "aurora-crown";
 }
 
 const LOAF_SPECS: Record<string, LoafStyleSpec> = {
@@ -297,6 +299,18 @@ const LOAF_SPECS: Record<string, LoafStyleSpec> = {
     marking: "peach-bib",
     doodleProp: "sakura-crown",
   },
+  // Admin-Exclusive: Pearlescent Northern-Lights Aurora Loaf Cat
+  AURORA_ADMIN_CAT: {
+    base: "#E9FFFA",
+    patch1: "#6DF2D6",
+    patch2: "#9B7CFF",
+    earInner: "#C2B5FF",
+    eyeColor: "#5CFFE3",
+    eyeStroke: true,
+    tailTip: "#8E7BFF",
+    marking: "aurora-veil",
+    doodleProp: "aurora-crown",
+  },
 };
 
 const INK = "#2B2523";
@@ -443,6 +457,23 @@ export function renderCatSpriteInnerMarkup(
         <circle cx="48" cy="64" r="1.0" fill="#FFFFFF" opacity="0.65" />
       `;
       break;
+
+    case "aurora-veil":
+      bodyMarkings = `
+        <rect x="10" y="14" width="76" height="66" fill="url(#auroraCoat-${uid})" />
+        <path d="M 14 34 Q 36 22, 54 36 T 82 48 L 82 64 Q 56 54, 38 66 T 12 58 Z" fill="url(#auroraRibbon-${uid})" opacity="0.72" />
+        <path d="M 18 22 Q 39 14, 62 28 L 78 44 Q 58 34, 42 42 Q 26 48, 15 36 Z" fill="#63FFD6" opacity="0.34" />
+        <ellipse cx="36.5" cy="65" rx="16" ry="12" fill="#FFFFFF" opacity="0.72" />
+        <circle cx="23" cy="32" r="1.3" fill="#FFFFFF" opacity="0.92" />
+        <circle cx="52" cy="34" r="1.1" fill="#FFFFFF" opacity="0.9" />
+        <circle cx="65" cy="52" r="1.4" fill="#E8FF75" opacity="0.9" />
+        <circle cx="56" cy="62" r="1.0" fill="#FFFFFF" opacity="0.88" />
+      `;
+      tailMarkings = `
+        <rect x="72" y="61" width="24" height="15" fill="url(#auroraCoat-${uid})" />
+        <rect x="85" y="61" width="10" height="15" fill="#8C74FF" opacity="0.78" />
+      `;
+      break;
   }
 
   const earInnerMarkup = spec.earInner
@@ -559,6 +590,20 @@ export function renderCatSpriteInnerMarkup(
         </g>
       `;
       break;
+    case "aurora-crown":
+      propBack = `
+        <path d="M 10 44 Q 20 12, 46 14 Q 70 16, 84 48" fill="none" stroke="url(#auroraRibbon-${uid})" stroke-width="5.5" stroke-linecap="round" opacity="0.58" />
+      `;
+      propFront = `
+        <g>
+          <ellipse cx="39.5" cy="14.5" rx="13" ry="3.8" fill="none" stroke="url(#auroraRibbon-${uid})" stroke-width="3.6" />
+          <ellipse cx="39.5" cy="14.5" rx="13" ry="3.8" fill="none" stroke="${INK}" stroke-width="1.4" />
+          <path d="M 39.5 6.5 L 40.9 10.2 L 44.6 11.4 L 40.9 12.6 L 39.5 16.2 L 38.1 12.6 L 34.4 11.4 L 38.1 10.2 Z" fill="#7EFFEA" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" />
+          <circle cx="17" cy="23" r="1.6" fill="#7EFFEA" />
+          <circle cx="66" cy="24" r="1.7" fill="#D5AEFF" />
+        </g>
+      `;
+      break;
   }
 
   // Eyes: Either minimalist solid ink vertical pills OR golden/mint slit eyes on dark coats (Row 4 Col 2!)
@@ -601,9 +646,26 @@ export function renderCatSpriteInnerMarkup(
   const tailCls = anim ? `class="mochi-tail-${uid}"` : "";
   const blinkCls = anim ? `class="mochi-blink-${uid}"` : "";
 
+  const auroraDefs =
+    spec.marking === "aurora-veil"
+      ? `
+      <linearGradient id="auroraCoat-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#D7FFF3" />
+        <stop offset="48%" stop-color="#9CEBFF" />
+        <stop offset="100%" stop-color="#C9A8FF" />
+      </linearGradient>
+      <linearGradient id="auroraRibbon-${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#4FFFD0" />
+        <stop offset="45%" stop-color="#5EDBFF" />
+        <stop offset="80%" stop-color="#A67CFF" />
+        <stop offset="100%" stop-color="#FF94DF" />
+      </linearGradient>`
+      : "";
+
   return `
     ${animStyles}
     <defs>
+      ${auroraDefs}
       <clipPath id="bodyClip-${uid}">
         <path d="${bodyPath}" />
       </clipPath>

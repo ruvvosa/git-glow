@@ -162,12 +162,17 @@ export function CatterySection({
     return map;
   }, [allCats]);
 
+  const visiblePokedexCats = useMemo(
+    () => catalogCats.filter((sp) => !sp.adminOnly || ownedByType.has(sp.type)),
+    [catalogCats, ownedByType]
+  );
+
   const dexPct =
-    catalogCats.length > 0
-      ? Math.round((ownedByType.size / catalogCats.length) * 100)
+    visiblePokedexCats.length > 0
+      ? Math.round((ownedByType.size / visiblePokedexCats.length) * 100)
       : 0;
 
-  const filteredDexEntries = catalogCats
+  const filteredDexEntries = visiblePokedexCats
     .map((sp, idx) => ({ sp, idx, owned: ownedByType.get(sp.type) }))
     .filter(({ owned }) => {
       if (dexFilter === "OWNED") return Boolean(owned);
@@ -199,7 +204,7 @@ export function CatterySection({
             className={`gp-seg-btn ${subView === "DEX" ? "active" : ""}`}
             onClick={() => setSubView("DEX")}
           >
-            <BookOpen size={14} /> 수집 도감 ({ownedByType.size}/{catalogCats.length})
+            <BookOpen size={14} /> 수집 도감 ({ownedByType.size}/{visiblePokedexCats.length})
           </button>
           <button
             type="button"
@@ -496,7 +501,7 @@ export function CatterySection({
               <div>
                 <h2 style={{ fontSize: 20 }}>식빵냥 수집 도감</h2>
                 <p className="gp-section-sub">
-                  전체 {catalogCats.length}종 중{" "}
+                  전체 {visiblePokedexCats.length}종 중{" "}
                   <strong style={{ color: "var(--deep-rose)" }}>
                     {ownedByType.size}종
                   </strong>{" "}
@@ -511,7 +516,7 @@ export function CatterySection({
                   style={{ padding: "6px 12px", fontSize: 12.5 }}
                   onClick={() => setDexFilter("ALL")}
                 >
-                  전체 ({catalogCats.length})
+                  전체 ({visiblePokedexCats.length})
                 </button>
                 <button
                   type="button"
@@ -527,7 +532,7 @@ export function CatterySection({
                   style={{ padding: "6px 12px", fontSize: 12.5 }}
                   onClick={() => setDexFilter("MISSING")}
                 >
-                  미보유 ({Math.max(0, catalogCats.length - ownedByType.size)})
+                  미보유 ({Math.max(0, visiblePokedexCats.length - ownedByType.size)})
                 </button>
               </div>
             </div>

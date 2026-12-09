@@ -120,9 +120,20 @@ const CARD_THEMES_BY_ACCENT: Record<string, CardColorTheme> = {
     pillBg: "rgba(42, 20, 25, 0.86)",
     pillInk: "#FFE27A",
   },
+  holoAurora: {
+    bgStart: "#4CE8C8",
+    bgEnd: "#6B5BFF",
+    ovalFill: "#8AF7FF",
+    stubTint: "#EEFFFC",
+    bodyInk: "#FFFFFF",
+    doodleColor: "#C8FFF4",
+    pillBg: "rgba(17, 26, 46, 0.88)",
+    pillInk: "#7EFFEA",
+  },
 };
 
 function pickCardTheme(catType: string, tier: CatTier): CardColorTheme {
+  if (catType === "AURORA_ADMIN_CAT") return CARD_THEMES_BY_ACCENT.holoAurora;
   if (tier === "EX" || tier === "EVOLUTION") {
     if (catType === "SAKURA_EMPRESS_CAT") return CARD_THEMES_BY_ACCENT.holoSakura;
     return catType === "CYBER_NEON_CAT" || catType === "STARLIGHT_SPHYNX"

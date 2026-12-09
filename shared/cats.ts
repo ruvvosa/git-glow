@@ -36,6 +36,7 @@ export interface CatSpecies {
   /** Actual gacha/commit weight (0 = special/evolution only) */
   gachaWeight: number;
   grade: CatGrade;
+  adminOnly?: boolean;
   evolvesTo?: string;
   baseSellPoints: number;
   accentHex: string;
@@ -712,6 +713,31 @@ export const CAT_CATALOG: CatSpecies[] = [
     pattern: "solid",
     accessory: "crown",
   },
+
+  // Admin-Exclusive Special Tier (Aurora Northern-Lights Cat)
+  {
+    type: "AURORA_ADMIN_CAT",
+    nameKo: "오로라 아스트랄냥",
+    nameEn: "Aurora Astral",
+    tagline: "운영자 전용 신비로운 북극광 오로라 빛을 두른 1인 전용 수호 식빵냥",
+    dropRate: "0%",
+    gachaWeight: 0,
+    grade: "COLLABORATOR",
+    adminOnly: true,
+    baseSellPoints: 9999,
+    accentHex: "#55efc4",
+    palette: {
+      coat: "#dffcf5",
+      secondary: "#7ce8ff",
+      belly: "#ffffff",
+      earInner: "#b8a6ff",
+      eyeLeft: "#5bffe1",
+      eyeRight: "#5bffe1",
+      nose: "#8be9fd",
+    },
+    pattern: "prism",
+    accessory: "odd-sparkle",
+  },
 ];
 
 export const CAT_BY_TYPE: Record<string, CatSpecies> = Object.fromEntries(
@@ -878,6 +904,7 @@ export function rollWeightedCat(
   rareOnly = false
 ): CatSpecies {
   const pool = CAT_CATALOG.filter((cat) => {
+    if (cat.adminOnly) return false;
     if (rareOnly) {
       const tier = computeCatTier(cat.dropRate, cat.grade);
       return tier === "A_PLUS" || tier === "S_PLUS" || tier === "EX";

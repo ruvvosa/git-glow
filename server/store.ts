@@ -1027,6 +1027,9 @@ export class GitGlowStore {
     const materials = uniqueDeleteIds.map((id) => {
       const found = user.cats.find((c) => c.id === id);
       if (!found) throw new Error("선택한 재료 고양이 중 존재하지 않는 개체가 있습니다.");
+      if (CAT_BY_TYPE[found.type]?.adminOnly) {
+        throw new Error("운영자 전용 고양이는 합성 재료로 소모할 수 없습니다.");
+      }
       return found;
     });
 
@@ -1177,6 +1180,9 @@ export class GitGlowStore {
     }
     const idx = user.cats.findIndex((c) => c.id === catId);
     if (idx === -1) throw new Error("고양이를 찾을 수 없습니다.");
+    if (CAT_BY_TYPE[user.cats[idx].type]?.adminOnly) {
+      throw new Error("운영자 전용 고양이는 분양으로 내보낼 수 없습니다.");
+    }
     const [removed] = user.cats.splice(idx, 1);
     const species = CAT_BY_TYPE[removed.type];
     const givenPoint = (species?.baseSellPoints ?? 180) + removed.level * 45;
@@ -1557,6 +1563,28 @@ export class GitGlowStore {
       shopItems: SHOP_ITEMS,
       quizzes: DEV_QUIZ_BANK.map(({ expectedAnswer: _ans, ...publicQuiz }) => publicQuiz),
     };
+  }
+
+  ensureAdminExclusiveCat(username: string): UserProfile | null {
+    const user = this.getUser(username);
+    if (!user) return null;
+    if (user.cats.some((c) => c.type === "AURORA_ADMIN_CAT")) {
+      return user;
+    }
+    const visibleCount = user.cats.filter((c) => c.visible).length;
+    if (visibleCount >= 30) {
+      const lastVisible = [...user.cats]
+        .reverse()
+        .find((c) => c.visible && !CAT_BY_TYPE[c.type]?.adminOnly);
+      if (lastVisible) {
+        lastVisible.visible = false;
+      }
+    }
+    const adminCat = makeCat("AURORA_ADMIN_CAT", 20, true);
+    user.cats.unshift(adminCat);
+    this.bumpUser(user);
+    this.persist();
+    return user;
   }
 
   getAdminOverview() {

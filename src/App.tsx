@@ -204,7 +204,9 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const catalogCats: CatSpecies[] = boot?.catalog.cats ?? [];
+  const catalogCats: CatSpecies[] = (boot?.catalog.cats ?? []).filter(
+    (c) => !c.adminOnly
+  );
   const totalSlides = Math.max(1, Math.ceil(catalogCats.length / 9));
   const slidePets = catalogCats.slice(petSlide * 9, petSlide * 9 + 9);
 
@@ -1040,7 +1042,7 @@ export function App() {
           <MarketGuildSection
             mode="MARKET"
             user={user}
-            catalogCats={boot.catalog.cats}
+            catalogCats={catalogCats}
             backgrounds={boot.catalog.backgrounds}
             shopItems={boot.catalog.shopItems}
             guilds={boot.guilds}
@@ -1060,7 +1062,7 @@ export function App() {
           <MarketGuildSection
             mode="GUILD"
             user={user}
-            catalogCats={boot.catalog.cats}
+            catalogCats={catalogCats}
             backgrounds={boot.catalog.backgrounds}
             shopItems={boot.catalog.shopItems}
             guilds={boot.guilds}
@@ -1079,7 +1081,7 @@ export function App() {
         <div className="ga-subpage-wrap">
           <ArcadeRankQuizSection
             user={user}
-            catalogCats={boot.catalog.cats}
+            catalogCats={catalogCats}
             backgrounds={boot.catalog.backgrounds}
             shopItems={boot.catalog.shopItems}
             guilds={boot.guilds}
