@@ -373,17 +373,7 @@ export function MarketGuildSection({
 
   // ================= MARKET MODE (SHOP) =================
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="gp-toolbar">
-        <span className="gp-seg-btn active" style={{ cursor: "default" }}>
-          <ShoppingBag size={14} /> 포인트 상점
-        </span>
-
-        <span className="mention-chip">
-          보유 포인트: {(user?.points ?? 0).toLocaleString()}P
-        </span>
-      </div>
-
+    <div>
       <CatGachaPanel
         user={user}
         onUserUpdated={onUserUpdated}
@@ -391,7 +381,11 @@ export function MarketGuildSection({
         onRequireAuth={onRequireAuth}
       />
 
-      <div className="gp-card">
+      <div
+        className="ga-subpage-wrap"
+        style={{ display: "flex", flexDirection: "column", gap: 18 }}
+      >
+        <div className="gp-card">
         <div className="gp-section-head">
           <div>
             <h2 style={{ fontSize: 20 }}>놀이터 배경 테마</h2>
@@ -537,6 +531,7 @@ export function MarketGuildSection({
               </div>
             </div>
           )}
+      </div>
     </div>
   );
 }

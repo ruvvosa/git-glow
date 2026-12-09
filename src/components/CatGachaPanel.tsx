@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  PawPrint,
+  Sparkles,
+} from "lucide-react";
 import { CAT_BY_TYPE, type GachaPackId } from "../../shared/cats";
 import { OwnedCatView } from "../../shared/catSvg";
 import { UserProfile, apiFetch } from "../types";
@@ -16,94 +22,148 @@ interface Props {
 
 interface FanPackSpec {
   id: GachaPackId;
+  cardNo: string;
+  stubTag: string;
+  editionLabel: string;
   titleKo: string;
-  shortTitle: string;
   badgeText: string;
   cardCountText: string;
   price: number;
   description: string;
   highlightLine: string;
+  tagline: string;
   catType: string;
-  gradStart: string;
-  gradEnd: string;
-  glowTint: string;
+  bgStart: string;
+  bgEnd: string;
+  ovalFill: string;
+  stubTint: string;
+  bodyInk: string;
+  doodleColor: string;
+  pillBg: string;
+  pillInk: string;
+  hasHolo: boolean;
 }
 
 const FAN_PACKS: FanPackSpec[] = [
   {
     id: "PRISM_CAPSULE",
-    titleKo: "프리즘 털실 캡슐",
-    shortTitle: "Prism",
-    badgeText: "희귀 100%",
+    cardNo: "01",
+    stubTag: "희귀팩",
+    editionLabel: "RARE FOIL PACK",
+    titleKo: "프리즘 캡슐",
+    badgeText: "A+~EX 100%",
     cardCountText: "1장 · Lv.3",
     price: 1500,
     description:
       "Lv.3 상태의 A+, S+, 또는 전설 EX 홀로그램 식빵냥을 100% 확정 영입하는 보라빛 캡슐팩입니다.",
     highlightLine: "A+ / S+ / EX 확정",
+    tagline: "100% 홀로그램 희귀 식빵냥 1장 확정",
     catType: "NEBULA_SPACE_CAT",
-    gradStart: "#A78BFA",
-    gradEnd: "#7C3AED",
-    glowTint: "rgba(255, 255, 255, 0.24)",
+    bgStart: "#B48FFF",
+    bgEnd: "#6B3CE8",
+    ovalFill: "#D4B8FF",
+    stubTint: "#F7F2FF",
+    bodyInk: "#FFFFFF",
+    doodleColor: "#EFE3FF",
+    pillBg: "rgba(29, 17, 56, 0.84)",
+    pillInk: "#FFE27A",
+    hasHolo: true,
   },
   {
     id: "SINGLE_1",
+    cardNo: "02",
+    stubTag: "데일리",
+    editionLabel: "DAILY LOAF PACK",
     titleKo: "데일리 식빵팩",
-    shortTitle: "Daily",
-    badgeText: "데일리 단품",
+    badgeText: "랜덤 1장",
     cardCountText: "1장 · 랜덤",
     price: 500,
     description:
       "부담 없이 가볍게 뜯어보는 기본 카드팩! 일상 식빵냥부터 희귀 코딩냥·우주냥까지 1마리가 합류합니다.",
     highlightLine: "전체 도감 랜덤 1장",
+    tagline: "가볍게 한 장 열어보는 데일리 식빵팩",
     catType: "CHEESE_CAT",
-    gradStart: "#FF98A0",
-    gradEnd: "#F95C78",
-    glowTint: "rgba(255, 255, 255, 0.24)",
+    bgStart: "#FFB3C2",
+    bgEnd: "#FF6B8A",
+    ovalFill: "#FF8DA6",
+    stubTint: "#FFF4F7",
+    bodyInk: "#2A1B1E",
+    doodleColor: "#B93D5E",
+    pillBg: "rgba(255, 255, 255, 0.86)",
+    pillInk: "#2A1B1E",
+    hasHolo: false,
   },
   {
     id: "PACK_5",
+    cardNo: "03",
+    stubTag: "스페셜",
+    editionLabel: "BEST 5x PACK",
     titleKo: "스페셜 5연속팩",
-    shortTitle: "5x Special",
     badgeText: "BEST · 300P↓",
-    cardCountText: "5장 · A+ 확정",
+    cardCountText: "5장 · A+확정",
     price: 2200,
     description:
       "단품 5회 대비 300P 할인! 5장을 한 번에 개봉하며 A+ 이상 반짝이 홀로그램 카드 최소 1장을 보장합니다.",
     highlightLine: "5장 개봉 + A+ 최소 1장 확정",
+    tagline: "5장 개봉 · A+ 이상 홀로그램 100% 보장",
     catType: "SAKURA_MUNCHKIN",
-    gradStart: "#76E4FC",
-    gradEnd: "#1CA8E3",
-    glowTint: "rgba(255, 255, 255, 0.28)",
+    bgStart: "#7EE7FF",
+    bgEnd: "#1CA8E3",
+    ovalFill: "#A6F0FF",
+    stubTint: "#EFFBFF",
+    bodyInk: "#112433",
+    doodleColor: "#1472A8",
+    pillBg: "rgba(255, 255, 255, 0.9)",
+    pillInk: "#0F3D5E",
+    hasHolo: true,
   },
   {
     id: "DESSERT_PACK",
-    titleKo: "디저트 베이커리팩",
-    shortTitle: "Dessert",
-    badgeText: "NEW · 픽업",
+    cardNo: "04",
+    stubTag: "디저트",
+    editionLabel: "CAFE PICKUP 2x",
+    titleKo: "디저트 베이커리",
+    badgeText: "NEW · 2장",
     cardCountText: "2장 · 카페냥",
     price: 900,
     description:
       "말차 라떼·딸기 우유·카라멜 마키아또·브라우니 등 달콤한 디저트 테마 식빵냥 2장을 픽업 확률로 만납니다.",
     highlightLine: "디저트·카페냥 2장 (A+ 확률 UP)",
+    tagline: "달콤한 카페·디저트 식빵냥 2장 픽업",
     catType: "MATCHA_CREAM_CAT",
-    gradStart: "#8BE89B",
-    gradEnd: "#22C17A",
-    glowTint: "rgba(255, 255, 255, 0.25)",
+    bgStart: "#A7F394",
+    bgEnd: "#2EC474",
+    ovalFill: "#6BE08A",
+    stubTint: "#F3FFF0",
+    bodyInk: "#162A1B",
+    doodleColor: "#1A7B42",
+    pillBg: "rgba(255, 255, 255, 0.88)",
+    pillInk: "#162A1B",
+    hasHolo: false,
   },
   {
     id: "DEV_COSMIC_PACK",
-    titleKo: "데브 & 코스믹팩",
-    shortTitle: "Dev · Star",
+    cardNo: "05",
+    stubTag: "코스믹",
+    editionLabel: "DEV & ASTRO 2x",
+    titleKo: "데브 & 코스믹",
     badgeText: "NEW · 희귀↑",
-    cardCountText: "2장 · 코딩·우주",
+    cardCountText: "2장 · 우주·코딩",
     price: 1100,
     description:
       "TS·Rust·Docker 개발자 고양이와 성운·달토끼·엔젤 우주냥이 모인 프리미엄 테마! 2장을 높은 희귀 확률로 뽑습니다.",
     highlightLine: "코딩·우주냥 2장 (A+/S+ 대폭 UP)",
+    tagline: "개발자냥·우주냥 2장 희귀 확률 대폭 UP",
     catType: "DOCKER_WHALE_CAT",
-    gradStart: "#6FA7FF",
-    gradEnd: "#3863EB",
-    glowTint: "rgba(255, 255, 255, 0.24)",
+    bgStart: "#7AB4FF",
+    bgEnd: "#385BE0",
+    ovalFill: "#94C7FF",
+    stubTint: "#EFF6FF",
+    bodyInk: "#FFFFFF",
+    doodleColor: "#DCEBFF",
+    pillBg: "rgba(18, 28, 66, 0.84)",
+    pillInk: "#7EFFD4",
+    hasHolo: true,
   },
 ];
 
@@ -132,7 +192,7 @@ export function CatGachaPanel({
   const [modalOpen, setModalOpen] = useState(false);
   const [packKind, setPackKind] = useState<GachaPackKind>("PACK_5");
   const [recentCards, setRecentCards] = useState<CollectibleCardData[]>([]);
-  const [activeIdx, setActiveIdx] = useState<number>(2); // 스페셜 5연속팩 정중앙 시작
+  const [activeIdx, setActiveIdx] = useState<number>(2);
   const [deckFanned, setDeckFanned] = useState<boolean>(false);
   const pendingToastRef = useRef<string>("");
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -257,7 +317,6 @@ export function CatGachaPanel({
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      // Swipe left -> bring next right card to center; swipe right -> bring prev left card
       shiftActive(dx < 0 ? 1 : -1);
     }
   }
@@ -265,8 +324,8 @@ export function CatGachaPanel({
   const canPullAgain = user ? user.points >= PACK_COST[packKind] : false;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* ================= HERO 5-CARD FAN SHOWCASE STAGE ================= */}
+    <>
+      {/* ================= FULL-BLEED 5-CARD TICKET FAN SHOWCASE ================= */}
       <section
         className="gc-fan-showcase"
         aria-label="식빵냥 카드팩 쇼케이스"
@@ -282,20 +341,17 @@ export function CatGachaPanel({
       >
         <div className="gc-fan-bg-decor" aria-hidden="true">
           <div className="gc-fan-float-badge is-left">
-            <CatAvatar type="ODD_EYE_WHITE" size={44} animated={false} />
+            <CatAvatar type="ODD_EYE_WHITE" size={48} animated={false} />
           </div>
           <div className="gc-fan-float-badge is-right">
-            <CatAvatar type="BLACK_WITCH_CAT" size={44} animated={false} />
+            <CatAvatar type="BLACK_WITCH_CAT" size={48} animated={false} />
           </div>
         </div>
 
-        {/* Top Bar inside Showcase */}
+        {/* Clean Top Right Points Pill */}
         <div className="gc-fan-topbar">
-          <span className="gc-fan-brand-pill">
-            <Sparkles size={13} /> POINT CARD SHOP · 5 PACKS
-          </span>
           <span className="mention-chip">
-            보유 {(user?.points ?? 0).toLocaleString()}P
+            <Sparkles size={13} /> 보유 {(user?.points ?? 0).toLocaleString()}P
           </span>
         </div>
 
@@ -304,9 +360,7 @@ export function CatGachaPanel({
           <div className="gc-fan-kicker">
             카드를 탭하거나 좌우로 스와이프해 원하는 팩을 골라보세요
           </div>
-          <h2 className="gc-fan-title">
-            {selectedPack.titleKo}
-          </h2>
+          <h2 className="gc-fan-title">{selectedPack.titleKo}</h2>
           <p className="gc-fan-desc">{selectedPack.description}</p>
 
           <div className="gc-fan-cta-bar">
@@ -316,7 +370,7 @@ export function CatGachaPanel({
               onClick={() => shiftActive(-1)}
               aria-label="이전 카드팩 보기"
             >
-              <ChevronLeft size={17} />
+              <ChevronLeft size={18} />
             </button>
 
             <button
@@ -336,7 +390,7 @@ export function CatGachaPanel({
               onClick={() => shiftActive(1)}
               aria-label="다음 카드팩 보기"
             >
-              <ChevronRight size={17} />
+              <ChevronRight size={18} />
             </button>
           </div>
 
@@ -346,7 +400,7 @@ export function CatGachaPanel({
           </div>
         </div>
 
-        {/* Fanned 5-Card Deck Rising From Frame Floor */}
+        {/* Fanned 5 Ticket Cards Matching Collectible Pokedex Card Shape */}
         <div
           className={`gc-fan-stage ${deckFanned ? "is-fanned" : "is-stacked"}`}
           onPointerDown={handleStagePointerDown}
@@ -359,16 +413,22 @@ export function CatGachaPanel({
               <button
                 key={pack.id}
                 type="button"
-                className={`gc-fan-card slot-${slot} ${
-                  isCenter ? "is-center" : ""
-                }`}
+                className={`gc-fan-card gc-fan-ticket ${
+                  pack.hasHolo ? "gc-holo-A_PLUS" : ""
+                } slot-${slot} ${isCenter ? "is-center" : ""}`}
                 style={
                   {
                     "--slot": slot,
                     "--abs-slot": Math.abs(slot),
                     "--fan-order": Math.abs(slot),
-                    "--card-bg": `linear-gradient(155deg, ${pack.gradStart} 0%, ${pack.gradEnd} 100%)`,
-                    "--glow-tint": pack.glowTint,
+                    "--card-bg-start": pack.bgStart,
+                    "--card-bg-end": pack.bgEnd,
+                    "--card-oval": pack.ovalFill,
+                    "--card-stub": pack.stubTint,
+                    "--card-ink": pack.bodyInk,
+                    "--card-doodle": pack.doodleColor,
+                    "--card-pill-bg": pack.pillBg,
+                    "--card-pill-ink": pack.pillInk,
                     zIndex: 30 - Math.abs(slot) * 6,
                   } as React.CSSProperties
                 }
@@ -385,28 +445,85 @@ export function CatGachaPanel({
                   }
                 }}
               >
-                <div className="gc-fan-card-glow" aria-hidden="true" />
+                <div className="gc-ticket-surface">
+                  {/* Left Ticket Stub (~22%) */}
+                  <aside className="gc-ticket-stub">
+                    <div className="gc-stub-num">{pack.cardNo}</div>
+                    <div className="gc-stub-kanji">{pack.stubTag}</div>
 
-                <div className="gc-fan-card-top">
-                  <div className="gc-fan-card-titles">
-                    <span className="gc-fan-card-sub">{pack.cardCountText}</span>
-                    <span className="gc-fan-card-name">{pack.titleKo}</span>
+                    <div className="gc-stub-stamps" aria-hidden="true">
+                      <span className="gc-stub-stamp-pill">
+                        <Heart size={9} fill="currentColor" />
+                      </span>
+                      <span className="gc-stub-stamp-pill">
+                        <PawPrint size={9} />
+                      </span>
+                      <span className="gc-stub-stamp-pill">
+                        <Sparkles size={9} />
+                      </span>
+                    </div>
+
+                    <div className="gc-stub-vertical-copy">
+                      GITCAT · {pack.price}P · {pack.cardCountText}
+                    </div>
+                  </aside>
+
+                  {/* Right Ticket Body (~78%) */}
+                  <div className="gc-ticket-body">
+                    <div className="gc-ticket-sunburst" aria-hidden="true" />
+                    <div className="gc-ticket-oval" aria-hidden="true" />
+
+                    {pack.hasHolo && (
+                      <div className="gc-holo-foil" aria-hidden="true" />
+                    )}
+
+                    <div className="gc-ticket-head">
+                      <div className="gc-ticket-title-stack">
+                        <span className="gc-ticket-kicker">
+                          {pack.editionLabel}
+                        </span>
+                        <strong className="gc-ticket-title">
+                          {pack.titleKo}
+                        </strong>
+                      </div>
+
+                      <svg
+                        className="gc-ticket-doodle"
+                        viewBox="0 0 42 26"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <circle cx="8" cy="11" r="3.4" fill="currentColor" />
+                        <circle cx="34" cy="9" r="3.4" fill="currentColor" />
+                        <path
+                          d="M 10 17 C 16 24, 28 23, 33 14"
+                          stroke="currentColor"
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="gc-ticket-art">
+                      <CatAvatar type={pack.catType} size={104} />
+                    </div>
+
+                    <div className="gc-ticket-foot">
+                      <div className="gc-ticket-foot-row">
+                        <span className="gc-ticket-hash">#{pack.cardNo}</span>
+                        <span
+                          className={`gc-ticket-tier-tag ${
+                            pack.hasHolo ? "is-rare" : ""
+                          }`}
+                        >
+                          {pack.price.toLocaleString()}P
+                        </span>
+                      </div>
+                      <p className="gc-ticket-caption">
+                        {isCenter ? "클릭해서 카드팩 개봉 ✨" : pack.tagline}
+                      </p>
+                    </div>
                   </div>
-                  <span className="gc-fan-price-pill">
-                    {pack.price.toLocaleString()}P
-                  </span>
-                </div>
-
-                <div className="gc-fan-card-badge-row">
-                  <span className="gc-fan-tag">{pack.badgeText}</span>
-                </div>
-
-                <div className="gc-fan-card-cat">
-                  <CatAvatar type={pack.catType} size={118} />
-                </div>
-
-                <div className="gc-fan-card-bottom-cue">
-                  {isCenter ? "클릭해서 개봉 ✨" : pack.shortTitle}
                 </div>
               </button>
             );
@@ -415,44 +532,46 @@ export function CatGachaPanel({
       </section>
 
       {recentCards.length > 0 && (
-        <div className="gp-card tinted" style={{ textAlign: "center" }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 10,
-              marginBottom: 14,
-            }}
-          >
+        <div className="ga-subpage-wrap" style={{ paddingBottom: 0 }}>
+          <div className="gp-card tinted" style={{ textAlign: "center" }}>
             <div
               style={{
-                fontSize: 14,
-                fontWeight: 800,
-                color: "var(--deep-rose)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 10,
+                marginBottom: 14,
               }}
             >
-              방금 뽑은 수집 카드 ({recentCards.length}장) · 마우스를 올리면 3D 홀로그램이 빛나요
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 800,
+                  color: "var(--deep-rose)",
+                }}
+              >
+                방금 뽑은 수집 카드 ({recentCards.length}장) · 마우스를 올리면 3D 홀로그램이 빛나요
+              </div>
+              <button
+                type="button"
+                className="btn-lilac"
+                style={{ padding: "6px 12px", fontSize: 12 }}
+                onClick={() => setModalOpen(true)}
+              >
+                <Sparkles size={13} /> 모달에서 다시 뜯기
+              </button>
             </div>
-            <button
-              type="button"
-              className="btn-lilac"
-              style={{ padding: "6px 12px", fontSize: 12 }}
-              onClick={() => setModalOpen(true)}
-            >
-              <Sparkles size={13} /> 모달에서 다시 뜯기
-            </button>
-          </div>
-          <div className="gc-recent-cards-flex">
-            {recentCards.map((item, idx) => (
-              <CatCollectibleCard
-                key={`${item.cat.id}-${idx}`}
-                item={item}
-                index={idx}
-                size="sm"
-              />
-            ))}
+            <div className="gc-recent-cards-flex">
+              {recentCards.map((item, idx) => (
+                <CatCollectibleCard
+                  key={`${item.cat.id}-${idx}`}
+                  item={item}
+                  index={idx}
+                  size="sm"
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -470,6 +589,6 @@ export function CatGachaPanel({
           setModalOpen(false);
         }}
       />
-    </div>
+    </>
   );
 }
