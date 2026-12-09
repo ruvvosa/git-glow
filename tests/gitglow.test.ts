@@ -527,7 +527,25 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       ).toBe(false);
 
       // While logged out (even with preserved profile cookie), auth state remains unauthenticated
-      const loggedOutMe = await request(coldApp)
+      // and session-free badge rendering must not mutate the shared store
+      const loggedOutStore = new GitGlowStore(null);
+      const loggedOutApp = createApp(loggedOutStore);
+      const loggedOutRenderOther = await request(loggedOutApp)
+        .get("/api/render/farm/nyan-architect")
+        .set("Cookie", [`${PROFILE_COOKIE_NAME}=${ghostSnap}`]);
+      expect(loggedOutRenderOther.status).toBe(200);
+      expect(loggedOutStore.getUser("oauth-cat")).toBeNull();
+
+      const loggedOutRenderSelf = await request(loggedOutApp)
+        .get("/api/render/farm/oauth-cat")
+        .set("Cookie", [`${PROFILE_COOKIE_NAME}=${ghostSnap}`]);
+      expect(loggedOutRenderSelf.status).toBe(200);
+      expect(Buffer.from(loggedOutRenderSelf.body).toString("utf-8")).toContain(
+        `Loaf Cats: ${Math.min(30, ghostUser.cats.length)}/30`
+      );
+      expect(loggedOutStore.getUser("oauth-cat")).toBeNull();
+
+      const loggedOutMe = await request(loggedOutApp)
         .get("/api/auth/me")
         .set("Cookie", [`${PROFILE_COOKIE_NAME}=${ghostSnap}`]);
       expect(loggedOutMe.status).toBe(200);
