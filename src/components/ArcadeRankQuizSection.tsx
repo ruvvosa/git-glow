@@ -584,9 +584,9 @@ export function ArcadeRankQuizSection({
           <div className="arcade-runner-header">
             <button
               type="button"
-              className="btn-ghost"
+              className="btn-outline"
               onClick={backToLobby}
-              style={{ padding: "7px 13px", fontSize: 13 }}
+              style={{ padding: "7px 14px", fontSize: 13 }}
             >
               <ArrowLeft size={15} /> 게임 목록으로
             </button>
@@ -728,7 +728,7 @@ export function ArcadeRankQuizSection({
                 </button>
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="btn-outline"
                   onClick={backToLobby}
                 >
                   다른 게임 고르기
