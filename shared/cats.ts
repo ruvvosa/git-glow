@@ -408,12 +408,12 @@ export const CAT_CATALOG: CatSpecies[] = [
     accessory: "crown",
   },
 
-  // EX Tier (0% special / quiz jackpot / collaborator)
+  // EX Tier (0% special / minigame all-clear jackpot / collaborator)
   {
     type: "NYAN_PRISM_CAT",
     nameKo: "오로라 프리즘냥",
     nameEn: "Aurora Prism Cat",
-    tagline: "퀴즈 만점자와 전설의 집사에게만 찾아오는 무지개 별빛 고양이",
+    tagline: "미니게임 아케이드 올클리어 집사에게만 찾아오는 무지개 별빛 고양이",
     dropRate: "0%",
     gachaWeight: 0,
     grade: "COLLABORATOR",
@@ -876,54 +876,88 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
 ];
 
-export interface DevQuizQuestion {
-  id: string;
-  category: "FRONTEND" | "BACKEND";
-  level: "EASY" | "MEDIUM" | "DIFFICULT";
-  problem: string;
-  expectedAnswer: "YES" | "NO";
-  explanation: string;
-  prize: number;
+export type MinigameId =
+  | "LOAF_BAKE"
+  | "CHURU_CATCH"
+  | "TOWER_PET"
+  | "CARD_MATCH";
+
+export interface MinigameMeta {
+  id: MinigameId;
+  titleKo: string;
+  subtitleKo: string;
+  description: string;
+  controlsHint: string;
+  badgeText: string;
+  accentColor: string;
+  featuredCatType: string;
+  maxScore: number;
+  maxRewardPerPlay: number;
 }
 
-export const DEV_QUIZ_BANK: DevQuizQuestion[] = [
+export const MINIGAME_DAILY_POINT_CAP = 900;
+
+export const MINIGAME_CATALOG: MinigameMeta[] = [
   {
-    id: "q1",
-    category: "FRONTEND",
-    level: "EASY",
-    problem: "GitHub README에 삽입된 <img> 태그 안의 외부 SVG는 보안을 위해 내부 <script> 실행이 차단되지만, CSS @keyframes와 SMIL 애니메이션은 정상 동작한다.",
-    expectedAnswer: "YES",
-    explanation: "맞습니다! GitHub 이미지 프록시(Camo)와 브라우저는 <img> 내부 SVG의 스크립트는 막지만 CSS/SMIL 애니메이션은 그대로 렌더링합니다.",
-    prize: 300,
+    id: "LOAF_BAKE",
+    titleKo: "완벽한 식빵 굽기",
+    subtitleKo: "원터치 타이밍 오븐",
+    description:
+      "노릇노릇 골든존에 온도가 닿는 순간 터치해서 황금 식빵냥을 구워내세요! 연속 퍼펙트 콤보마다 보너스 점수가 붙습니다.",
+    controlsHint: "버튼 터치 또는 스페이스바",
+    badgeText: "타이밍 · 12라운드",
+    accentColor: "#F59E0B",
+    featuredCatType: "CHEESE_CAT",
+    maxScore: 1500,
+    maxRewardPerPlay: 300,
   },
   {
-    id: "q2",
-    category: "BACKEND",
-    level: "MEDIUM",
-    problem: "HTTP PUT 메서드는 멱등성(Idempotency)을 보장하지 않으며, 동일한 요청을 여러 번 보내면 항상 새로운 리소스 ID가 생성되어야 한다.",
-    expectedAnswer: "NO",
-    explanation: "PUT은 대표적인 멱등(Idempotent) 메서드입니다. 새 리소스 생성이 반복되는 비멱등 메서드는 주로 POST입니다.",
-    prize: 400,
+    id: "CHURU_CATCH",
+    titleKo: "내 식빵냥 츄르 캐치",
+    subtitleKo: "30초 좌우 슬라이드 아케이드",
+    description:
+      "내 식빵냥을 좌우로 움직여 하늘에서 떨어지는 츄르·연어·황금 참치캔을 받아먹고 붉은 버그를 피하세요!",
+    controlsHint: "터치/마우스 드래그 또는 ← → 방향키",
+    badgeText: "아케이드 · 30초",
+    accentColor: "#FF7E82",
+    featuredCatType: "CALICO_CAT",
+    maxScore: 1600,
+    maxRewardPerPlay: 300,
   },
   {
-    id: "q3",
-    category: "FRONTEND",
-    level: "MEDIUM",
-    problem: "React에서 key prop으로 배열의 index 대신 안정적인 고유 ID를 쓰면 항목 순서가 바뀔 때 불필요한 상태 꼬임을 방지할 수 있다.",
-    expectedAnswer: "YES",
-    explanation: "고유 ID를 key로 사용하면 재조정(Reconciliation) 시 컴포넌트 인스턴스와 내부 상태가 정확한 아이템과 매칭됩니다.",
-    prize: 400,
+    id: "TOWER_PET",
+    titleKo: "캣타워 쓰다듬기",
+    subtitleKo: "3×3 순발력 피버 탭",
+    description:
+      "9칸 캣타워 구멍에서 쏙 올라오는 식빵냥들을 재빠르게 쓰다듬어 주세요. 마지막 10초 피버 타임에는 점수가 1.5배!",
+    controlsHint: "올라온 식빵냥 즉시 터치/클릭 (버그 주의)",
+    badgeText: "순발력 · 30초",
+    accentColor: "#10B981",
+    featuredCatType: "SAKURA_MOCHI_CAT",
+    maxScore: 1600,
+    maxRewardPerPlay: 300,
   },
   {
-    id: "q4",
-    category: "BACKEND",
-    level: "DIFFICULT",
-    problem: "JWT(JSON Web Token)를 Base64URL로 인코딩하면 서명 키 없이는 페이로드(Payload) 내용을 누구도 읽을 수 없도록 암호화된다.",
-    expectedAnswer: "NO",
-    explanation: "기본 JWT(JWS)는 암호화가 아니라 서명(위변조 검증)만 수행하므로 페이로드는 누구나 디코딩해 볼 수 있습니다.",
-    prize: 500,
+    id: "CARD_MATCH",
+    titleKo: "식빵냥 카드 짝맞추기",
+    subtitleKo: "4×4 홀로그램 메모리 퍼즐",
+    description:
+      "뒤집힌 16장의 티켓 카드 속에서 같은 품종의 식빵냥 8쌍을 최소 횟수와 빠른 시간 안에 모두 찾아내세요.",
+    controlsHint: "카드 2장씩 클릭/터치해 짝 맞추기",
+    badgeText: "기억력 · 8쌍",
+    accentColor: "#8B5CF6",
+    featuredCatType: "GALAXY_VOID_CAT",
+    maxScore: 1000,
+    maxRewardPerPlay: 300,
   },
 ];
+
+export const MINIGAME_BY_ID: Record<MinigameId, MinigameMeta> = {
+  LOAF_BAKE: MINIGAME_CATALOG[0],
+  CHURU_CATCH: MINIGAME_CATALOG[1],
+  TOWER_PET: MINIGAME_CATALOG[2],
+  CARD_MATCH: MINIGAME_CATALOG[3],
+};
 
 export function rollWeightedCat(
   rng: () => number = Math.random,

@@ -5,11 +5,14 @@ import {
   BACKGROUND_BY_ID,
   CAT_BY_TYPE,
   CAT_CATALOG,
-  DEV_QUIZ_BANK,
   FARM_BACKGROUNDS,
+  MINIGAME_BY_ID,
+  MINIGAME_CATALOG,
+  MINIGAME_DAILY_POINT_CAP,
   SHOP_ITEMS,
   computeCatTier,
   rollWeightedCat,
+  type MinigameId,
 } from "../shared/cats.js";
 import { OwnedCatView } from "../shared/catSvg.js";
 import {
@@ -17,6 +20,15 @@ import {
   loadRemoteDatabase,
   saveRemoteDatabase,
 } from "./kv.js";
+
+export interface MinigameUserProgress {
+  dailyDate: string;
+  dailyPointsEarned: number;
+  dailyPlays: number;
+  lastPlayedAtMs?: number;
+  clearedGameIds: MinigameId[];
+  bestScores: Partial<Record<MinigameId, number>>;
+}
 
 export interface UserProfile {
   username: string;
@@ -31,6 +43,7 @@ export interface UserProfile {
   ownedBackgrounds: string[];
   cats: OwnedCatView[];
   solvedQuizIds: string[];
+  minigame?: MinigameUserProgress;
   prismRewardClaimed: boolean;
   joinedGuildId: string | null;
   guildCatId: string | null;
@@ -102,6 +115,32 @@ const SEED_USERNAMES = new Set([
 
 function uid(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(5).toString("hex")}`;
+}
+
+export function getKstDateString(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+function cloneMinigameProgress(
+  mg: MinigameUserProgress | undefined
+): MinigameUserProgress | undefined {
+  if (!mg) return undefined;
+  return {
+    dailyDate: String(mg.dailyDate || ""),
+    dailyPointsEarned: Math.max(0, Number(mg.dailyPointsEarned) || 0),
+    dailyPlays: Math.max(0, Number(mg.dailyPlays) || 0),
+    lastPlayedAtMs:
+      typeof mg.lastPlayedAtMs === "number" ? mg.lastPlayedAtMs : undefined,
+    clearedGameIds: Array.isArray(mg.clearedGameIds)
+      ? mg.clearedGameIds.filter((id): id is MinigameId => id in MINIGAME_BY_ID)
+      : [],
+    bestScores: mg.bestScores ? { ...mg.bestScores } : {},
+  };
 }
 
 function createSeededRng(seedStr: string): () => number {
@@ -511,7 +550,10 @@ export class GitGlowStore {
         ...snapshot,
         revision: incomingRev,
         ownedBackgrounds: [...snapshot.ownedBackgrounds],
-        solvedQuizIds: [...snapshot.solvedQuizIds],
+        solvedQuizIds: Array.isArray(snapshot.solvedQuizIds)
+          ? [...snapshot.solvedQuizIds]
+          : [],
+        minigame: cloneMinigameProgress(snapshot.minigame),
         cats: snapshot.cats.map((c) => ({ ...c })),
       };
       this.healGhostGuild(nextUser);
@@ -1465,49 +1507,118 @@ export class GitGlowStore {
     return user;
   }
 
-  submitQuizAnswer(
+  submitMinigameResult(
     username: string,
-    quizId: string,
-    answer: "YES" | "NO"
+    gameId: string,
+    rawScore: number
   ): {
-    correct: boolean;
+    gameId: MinigameId;
+    score: number;
     awardedPoints: number;
-    explanation: string;
+    dailyPointsEarned: number;
+    dailyCap: number;
+    bestScore: number;
+    isNewBest: boolean;
+    clearedGameIds: MinigameId[];
     prismCatAwarded: OwnedCatView | null;
     user: UserProfile;
   } {
     const user = this.getUser(username);
     if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
-    const q = DEV_QUIZ_BANK.find((item) => item.id === quizId);
-    if (!q) throw new Error("퀴즈 문항을 찾을 수 없습니다.");
+    if (!(gameId in MINIGAME_BY_ID)) {
+      throw new Error("존재하지 않는 미니게임입니다.");
+    }
+    if (typeof rawScore !== "number" || !Number.isFinite(rawScore)) {
+      throw new Error("올바른 게임 점수가 아닙니다.");
+    }
 
-    const alreadySolved = user.solvedQuizIds.includes(quizId);
-    const correct = q.expectedAnswer === answer;
-    let awardedPoints = 0;
+    const validGameId = gameId as MinigameId;
+    const meta = MINIGAME_BY_ID[validGameId];
+    const todayKst = getKstDateString();
+    const nowMs = Date.now();
+
+    if (!user.minigame) {
+      user.minigame = {
+        dailyDate: todayKst,
+        dailyPointsEarned: 0,
+        dailyPlays: 0,
+        clearedGameIds: [],
+        bestScores: {},
+      };
+    }
+
+    const mg = user.minigame;
+    if (!Array.isArray(mg.clearedGameIds)) mg.clearedGameIds = [];
+    if (!mg.bestScores || typeof mg.bestScores !== "object") mg.bestScores = {};
+
+    if (mg.dailyDate !== todayKst) {
+      mg.dailyDate = todayKst;
+      mg.dailyPointsEarned = 0;
+      mg.dailyPlays = 0;
+    }
+
+    if (
+      !process.env.VITEST &&
+      typeof mg.lastPlayedAtMs === "number" &&
+      nowMs - mg.lastPlayedAtMs < 3500
+    ) {
+      throw new Error("너무 빠른 연속 정산 요청입니다. 잠시 후 다시 시도해 주세요.");
+    }
+
+    const score = Math.max(0, Math.min(meta.maxScore, Math.round(rawScore)));
+    const earnedRaw =
+      score <= 0
+        ? 0
+        : Math.min(
+            meta.maxRewardPerPlay,
+            Math.max(15, Math.round((score / meta.maxScore) * meta.maxRewardPerPlay))
+          );
+
+    const remainingCap = Math.max(
+      0,
+      MINIGAME_DAILY_POINT_CAP - mg.dailyPointsEarned
+    );
+    const awardedPoints = Math.min(earnedRaw, remainingCap);
+
+    user.points += awardedPoints;
+    mg.dailyPointsEarned += awardedPoints;
+    mg.dailyPlays += 1;
+    mg.lastPlayedAtMs = nowMs;
+
+    const prevBest = mg.bestScores[validGameId] ?? 0;
+    const isNewBest = score > prevBest;
+    const nextBest = Math.max(prevBest, score);
+    mg.bestScores[validGameId] = nextBest;
+
+    if (score > 0 && !mg.clearedGameIds.includes(validGameId)) {
+      mg.clearedGameIds.push(validGameId);
+    }
+
     let prismCatAwarded: OwnedCatView | null = null;
-
-    if (correct && !alreadySolved) {
-      awardedPoints = q.prize;
-      user.points += awardedPoints;
-      user.solvedQuizIds.push(quizId);
-
-      if (
-        user.solvedQuizIds.length === DEV_QUIZ_BANK.length &&
-        !user.prismRewardClaimed
-      ) {
-        user.prismRewardClaimed = true;
+    if (
+      mg.clearedGameIds.length >= MINIGAME_CATALOG.length &&
+      !user.prismRewardClaimed
+    ) {
+      user.prismRewardClaimed = true;
+      if (!user.cats.some((c) => c.type === "NYAN_PRISM_CAT")) {
         const visibleCount = user.cats.filter((c) => c.visible).length;
         prismCatAwarded = makeCat("NYAN_PRISM_CAT", 5, visibleCount < 30);
         user.cats.unshift(prismCatAwarded);
       }
-      this.bumpUser(user);
-      this.persist();
     }
 
+    this.bumpUser(user);
+    this.persist();
+
     return {
-      correct,
+      gameId: validGameId,
+      score,
       awardedPoints,
-      explanation: q.explanation,
+      dailyPointsEarned: mg.dailyPointsEarned,
+      dailyCap: MINIGAME_DAILY_POINT_CAP,
+      bestScore: nextBest,
+      isNewBest,
+      clearedGameIds: [...mg.clearedGameIds],
       prismCatAwarded,
       user,
     };
@@ -1561,7 +1672,7 @@ export class GitGlowStore {
       cats: CAT_CATALOG,
       backgrounds: FARM_BACKGROUNDS,
       shopItems: SHOP_ITEMS,
-      quizzes: DEV_QUIZ_BANK.map(({ expectedAnswer: _ans, ...publicQuiz }) => publicQuiz),
+      minigames: MINIGAME_CATALOG,
     };
   }
 
@@ -1643,7 +1754,10 @@ export class GitGlowStore {
           joinedGuildTitle: u.joinedGuildId
             ? guildMap.get(u.joinedGuildId) ?? u.joinedGuildId
             : null,
-          solvedQuizCount: u.solvedQuizIds.length,
+          solvedQuizCount: Array.isArray(u.solvedQuizIds)
+            ? u.solvedQuizIds.length
+            : 0,
+          clearedMinigameCount: u.minigame?.clearedGameIds?.length ?? 0,
           lastSyncedAt: u.lastSyncedAt,
           revision: u.revision ?? 0,
         };

@@ -28,7 +28,7 @@ import { ArcadeRankQuizSection } from "./components/ArcadeRankQuizSection";
 import { GitHubQuickUseModal } from "./components/GitHubQuickUseModal";
 import { AdminUsersSection } from "./components/AdminUsersSection";
 
-type AppRoute = "HOME" | "MYPAGE" | "SHOP" | "GUILD" | "QUIZ";
+type AppRoute = "HOME" | "MYPAGE" | "SHOP" | "GUILD" | "ARCADE";
 type MyPageTab = "FARM" | "README" | "ADMIN";
 
 const GRASS_LEVELS = [
@@ -317,10 +317,10 @@ export function App() {
             </button>
             <button
               type="button"
-              className={`ga-nav-item ${route === "QUIZ" ? "active" : ""}`}
-              onClick={() => navigateTo("QUIZ")}
+              className={`ga-nav-item ${route === "ARCADE" ? "active" : ""}`}
+              onClick={() => navigateTo("ARCADE")}
             >
-              OX 퀴즈
+              미니게임
             </button>
           </nav>
         </div>
@@ -1139,8 +1139,8 @@ export function App() {
         </div>
       )}
 
-      {/* ================= ROUTE: OX QUIZ & RANKING ================= */}
-      {route === "QUIZ" && boot && (
+      {/* ================= ROUTE: MINIGAME ARCADE & RANKING ================= */}
+      {route === "ARCADE" && boot && (
         <div className="ga-subpage-wrap">
           <ArcadeRankQuizSection
             user={user}
@@ -1150,7 +1150,7 @@ export function App() {
             guilds={boot.guilds}
             rankingsUser={boot.rankingsUser}
             rankingsGuild={boot.rankingsGuild}
-            quizzes={boot.catalog.quizzes}
+            minigames={boot.catalog.minigames}
             onUserUpdated={handleUserUpdated}
             onNotify={showToast}
             onGuildsUpdated={(nextGuilds: CatGuild[]) =>
@@ -1206,11 +1206,11 @@ export function App() {
               <button
                 type="button"
                 className="ga-footer-mini-card"
-                onClick={() => navigateTo("GUILD")}
+                onClick={() => navigateTo("ARCADE")}
               >
-                <strong>길드 · 퀴즈</strong>
+                <strong>길드 · 미니게임</strong>
                 <span style={{ fontSize: 12, opacity: 0.72 }}>
-                  길드 타워 · OX 보상
+                  아케이드 포인트 · 길드 타워
                 </span>
               </button>
             </div>

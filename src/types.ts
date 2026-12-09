@@ -1,10 +1,32 @@
 import {
   CatSpecies,
-  DevQuizQuestion,
   FarmBackground,
+  MinigameId,
+  MinigameMeta,
   ShopItem,
 } from "../shared/cats";
 import { OwnedCatView } from "../shared/catSvg";
+
+export interface MinigameUserProgress {
+  dailyDate: string;
+  dailyPointsEarned: number;
+  dailyPlays: number;
+  clearedGameIds: MinigameId[];
+  bestScores: Partial<Record<MinigameId, number>>;
+}
+
+export interface MinigameRewardResponse {
+  gameId: MinigameId;
+  score: number;
+  awardedPoints: number;
+  dailyPointsEarned: number;
+  dailyCap: number;
+  bestScore: number;
+  isNewBest: boolean;
+  clearedGameIds: MinigameId[];
+  prismCatAwarded: OwnedCatView | null;
+  user: UserProfile;
+}
 
 export interface UserProfile {
   username: string;
@@ -19,7 +41,8 @@ export interface UserProfile {
   equippedBackground: string;
   ownedBackgrounds: string[];
   cats: OwnedCatView[];
-  solvedQuizIds: string[];
+  solvedQuizIds?: string[];
+  minigame?: MinigameUserProgress;
   prismRewardClaimed: boolean;
   joinedGuildId: string | null;
   guildCatId: string | null;
@@ -91,7 +114,7 @@ export interface BootstrapPayload {
     cats: CatSpecies[];
     backgrounds: FarmBackground[];
     shopItems: ShopItem[];
-    quizzes: Omit<DevQuizQuestion, "expectedAnswer">[];
+    minigames: MinigameMeta[];
   };
   rankingsUser: RankPayload;
   rankingsGuild: RankPayload;
@@ -133,6 +156,7 @@ export interface AdminUserEntry {
   equippedBackground: string;
   joinedGuildTitle: string | null;
   solvedQuizCount: number;
+  clearedMinigameCount?: number;
   lastSyncedAt: string;
   revision: number;
 }
