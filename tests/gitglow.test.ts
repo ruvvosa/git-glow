@@ -158,7 +158,7 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     expect(evoRes.body.evolvedCat.grade).toBe("EVOLUTION");
   });
 
-  it("supports Auction listing/buying, Guild creation, OX Quiz rewards, and valid animated Line/Farm SVGs", async () => {
+  it("supports Auction listing/buying, Guild creation, Minigame rewards, and valid animated Line/Farm SVGs", async () => {
     const store = new GitGlowStore(null);
     const app = createApp(store);
 
@@ -202,13 +202,56 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     expect(guildRes.status).toBe(200);
     const guildId = guildRes.body.guild.id;
 
-    // Quiz answer check
-    const quizRes = await request(app)
+    // Minigame reward settlement check (300P max per play, 900P daily cap, 4-game all-clear Prism unlock)
+    const mg1 = await request(app)
+      .post("/api/minigames/reward")
+      .send({ username: "alice-cat", gameId: "LOAF_BAKE", score: 1500 });
+    expect(mg1.status).toBe(200);
+    expect(mg1.body.awardedPoints).toBe(300);
+    expect(mg1.body.isNewBest).toBe(true);
+    expect(mg1.body.prismCatAwarded).toBeNull();
+
+    // Over-max score is clamped to 300P
+    const mg2 = await request(app)
+      .post("/api/minigames/reward")
+      .send({ username: "alice-cat", gameId: "CHURU_CATCH", score: 99999 });
+    expect(mg2.status).toBe(200);
+    expect(mg2.body.score).toBe(1600);
+    expect(mg2.body.awardedPoints).toBe(300);
+
+    const mg3 = await request(app)
+      .post("/api/minigames/reward")
+      .send({ username: "alice-cat", gameId: "TOWER_PET", score: 1600 });
+    expect(mg3.status).toBe(200);
+    expect(mg3.body.awardedPoints).toBe(300);
+    expect(mg3.body.dailyPointsEarned).toBe(900);
+
+    // 4th distinct game hits daily cap (0P payout) AND unlocks NYAN_PRISM_CAT once
+    const mg4 = await request(app)
+      .post("/api/minigames/reward")
+      .send({ username: "alice-cat", gameId: "CARD_MATCH", score: 920 });
+    expect(mg4.status).toBe(200);
+    expect(mg4.body.awardedPoints).toBe(0);
+    expect(mg4.body.dailyPointsEarned).toBe(900);
+    expect(mg4.body.clearedGameIds).toHaveLength(4);
+    expect(mg4.body.prismCatAwarded?.type).toBe("NYAN_PRISM_CAT");
+
+    // Re-clearing does not duplicate NYAN_PRISM_CAT
+    const mg5 = await request(app)
+      .post("/api/minigames/reward")
+      .send({ username: "alice-cat", gameId: "CARD_MATCH", score: 980 });
+    expect(mg5.status).toBe(200);
+    expect(mg5.body.prismCatAwarded).toBeNull();
+    expect(mg5.body.bestScore).toBe(980);
+    expect(
+      mg5.body.user.cats.filter((c: { type: string }) => c.type === "NYAN_PRISM_CAT")
+    ).toHaveLength(1);
+
+    // Legacy OX quiz endpoint is removed
+    const legacyQuizRes = await request(app)
       .post("/api/quizs/q1/answer")
       .send({ username: "alice-cat", answer: "YES" });
-    expect(quizRes.status).toBe(200);
-    expect(quizRes.body.correct).toBe(true);
-    expect(quizRes.body.awardedPoints).toBe(300);
+    expect(legacyQuizRes.status).toBe(404);
 
     // Render animated README SVG badges (Line Mode, Farm Mode, Guild Mode)
     const lineSvg = await request(app).get(

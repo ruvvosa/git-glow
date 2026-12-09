@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
 import zlib from "node:zlib";
 import type { Request, Response } from "express";
-import { CAT_BY_TYPE, CAT_CATALOG } from "../shared/cats.js";
+import {
+  CAT_BY_TYPE,
+  CAT_CATALOG,
+  MINIGAME_BY_ID,
+  type MinigameId,
+} from "../shared/cats.js";
 import type { OwnedCatView } from "../shared/catSvg.js";
 import type { UserProfile } from "./store.js";
 
@@ -109,6 +114,14 @@ const TYPE_TO_INDEX: Record<string, number> = Object.fromEntries(
 
 type CompactCatTuple = [string, number | string, number, number, number, number];
 
+interface CompactMinigamePayload {
+  d: string;
+  e: number;
+  p: number;
+  c: MinigameId[];
+  b: Partial<Record<MinigameId, number>>;
+}
+
 interface CompactProfilePayload {
   v: 1;
   u: string;
@@ -122,6 +135,7 @@ interface CompactProfilePayload {
   eb: string;
   ob: string[];
   sq: string[];
+  mg?: CompactMinigamePayload;
   pr: number;
   jg: string | null;
   gc: string | null;
@@ -148,7 +162,16 @@ function packProfile(
     p: user.points,
     eb: user.equippedBackground,
     ob: user.ownedBackgrounds,
-    sq: user.solvedQuizIds,
+    sq: Array.isArray(user.solvedQuizIds) ? user.solvedQuizIds : [],
+    mg: user.minigame
+      ? {
+          d: user.minigame.dailyDate,
+          e: user.minigame.dailyPointsEarned,
+          p: user.minigame.dailyPlays,
+          c: user.minigame.clearedGameIds,
+          b: minimalText ? {} : user.minigame.bestScores,
+        }
+      : undefined,
     pr: user.prismRewardClaimed ? 1 : 0,
     jg: user.joinedGuildId,
     gc: user.guildCatId,
@@ -334,6 +357,18 @@ export function decodeProfileSnapshot(
       ownedBackgrounds: Array.isArray(d.ob) && d.ob.length > 0 ? d.ob : ["TWILIGHT_CLOUD"],
       cats,
       solvedQuizIds: Array.isArray(d.sq) ? d.sq : [],
+      minigame: d.mg
+        ? {
+            dailyDate: typeof d.mg.d === "string" ? d.mg.d : "",
+            dailyPointsEarned: Math.max(0, Number(d.mg.e) || 0),
+            dailyPlays: Math.max(0, Number(d.mg.p) || 0),
+            clearedGameIds: Array.isArray(d.mg.c)
+              ? d.mg.c.filter((id): id is MinigameId => id in MINIGAME_BY_ID)
+              : [],
+            bestScores:
+              d.mg.b && typeof d.mg.b === "object" ? { ...d.mg.b } : {},
+          }
+        : undefined,
       prismRewardClaimed: d.pr === 1,
       joinedGuildId: d.jg ?? null,
       guildCatId: d.gc ?? null,

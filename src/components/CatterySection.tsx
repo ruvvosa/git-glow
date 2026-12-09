@@ -584,7 +584,7 @@ export function CatterySection({
                   sp.grade === "EVOLUTION"
                     ? "Lv.10 궁극 진화"
                     : sp.type === "NYAN_PRISM_CAT"
-                    ? "OX 퀴즈 올클리어"
+                    ? "미니게임 4종 올클리어"
                     : sp.grade === "COLLABORATOR"
                     ? "프리즘 캡슐 / 스페셜"
                     : `뽑기 · ${sp.dropRate}`;

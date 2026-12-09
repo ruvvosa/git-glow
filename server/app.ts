@@ -668,21 +668,26 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     }
   });
 
-  // 7. Daily Dev OX Quiz & Rankings
-  app.post("/api/quizs/:quizId/answer", async (req, res) => {
+  // 7. Minigame Arcade Rewards & Rankings
+  app.post("/api/minigames/reward", async (req, res) => {
     try {
-      const { username, answer } = req.body ?? {};
+      const { username, gameId, score } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      if (answer !== "YES" && answer !== "NO") {
-        res.status(400).json({ error: "YES 또는 NO로 응답해 주세요." });
+      if (typeof gameId !== "string" || !gameId.trim()) {
+        res.status(400).json({ error: "게임을 선택해 주세요." });
         return;
       }
-      const result = store.submitQuizAnswer(actor, req.params.quizId, answer);
+      const numericScore = Number(score);
+      if (!Number.isFinite(numericScore)) {
+        res.status(400).json({ error: "올바른 점수를 전달해 주세요." });
+        return;
+      }
+      const result = store.submitMinigameResult(actor, gameId.trim(), numericScore);
       await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
-        error: err instanceof Error ? err.message : "퀴즈 채점에 실패했습니다.",
+        error: err instanceof Error ? err.message : "미니게임 보상 정산에 실패했습니다.",
       });
     }
   });
