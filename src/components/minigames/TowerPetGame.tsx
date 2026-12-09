@@ -1,9 +1,11 @@
+import { towerBoard, type Play } from "../../../shared/arcade";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Sparkles, Timer } from "lucide-react";
 import { CatSpecies } from "../../../shared/cats";
 import { CatAvatar } from "../CatAvatar";
 
 interface Props {
+  play: Play;
   catalogCats: CatSpecies[];
   onFinish: (score: number, summary: string) => void;
 }
@@ -20,7 +22,7 @@ interface ActiveMole {
 const GAME_SECONDS = 30;
 const HOLE_COUNT = 9;
 
-export function TowerPetGame({ catalogCats, onFinish }: Props) {
+export function TowerPetGame({ play, catalogCats, onFinish }: Props) {
   const playableTypes = useMemo(() => {
     const publicCats = catalogCats.filter((c) => !c.adminOnly && !c.secretOnly);
     return (publicCats.length > 0 ? publicCats : catalogCats).map((c) => c.type);
@@ -39,22 +41,22 @@ export function TowerPetGame({ catalogCats, onFinish }: Props) {
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
   const petRef = useRef(0);
-  const timeLeftRef = useRef(GAME_SECONDS);
-  const tokenRef = useRef(1);
   const finishedRef = useRef(false);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
+  const startTs = useRef(performance.now());
+  const board = useMemo(() => towerBoard(play.seed), [play.seed]);
+  const used = useRef(new Set<number>());
+  const timers = useRef<Record<number,number>>({});
+  useEffect(() => () => Object.values(timers.current).forEach(window.clearTimeout), []);
   useEffect(() => {
-    const startTs = performance.now();
-
     const interval = window.setInterval(() => {
       if (finishedRef.current) return;
       const now = performance.now();
-      const elapsed = (now - startTs) / 1000;
+      const elapsed = (now - startTs.current) / 1000;
       const remain = Math.max(0, GAME_SECONDS - elapsed);
       const ceilRemain = Math.ceil(remain);
-      timeLeftRef.current = ceilRemain;
       setTimeLeft(ceilRemain);
 
       if (remain <= 0) {
@@ -67,59 +69,34 @@ export function TowerPetGame({ catalogCats, onFinish }: Props) {
         return;
       }
 
-      const isFever = remain <= 10;
-      const next = holesRef.current.map((slot) =>
-        slot && slot.expiresAt <= now ? null : slot
-      );
-
-      const activeCount = next.filter(Boolean).length;
-      const targetActive = isFever ? 3 : 2;
-
-      if (activeCount < targetActive) {
-        const emptyIndices: number[] = [];
-        next.forEach((slot, idx) => {
-          if (!slot) emptyIndices.push(idx);
-        });
-        if (emptyIndices.length > 0) {
-          const pickIdx =
-            emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
-          const r = Math.random();
-          const kind: HoleKind =
-            r < 0.19 ? "BUG" : r < 0.36 ? "GOLDEN" : "NORMAL";
-          const catType =
-            playableTypes[Math.floor(Math.random() * playableTypes.length)] ??
-            "CHEESE_CAT";
-          const stayMs = isFever
-            ? 820 + Math.random() * 340
-            : 1050 + Math.random() * 450;
-
-          next[pickIdx] = {
-            token: tokenRef.current++,
-            kind,
-            catType,
-            expiresAt: now + stayMs,
-          };
-        }
+      const t = elapsed * 1000;
+      const next: Array<ActiveMole|null> = Array(HOLE_COUNT).fill(null);
+      for (const target of board) {
+        if (target.t<=t && t<target.until && !used.current.has(target.t))
+          next[target.hole] = {token:target.t,kind:target.kind as HoleKind,
+            expiresAt:target.until,catType: playableTypes[Math.floor(target.avatar*playableTypes.length)] ?? "CHEESE_CAT"};
       }
-
       holesRef.current = next;
       setHoles(next);
     }, 150);
 
     return () => window.clearInterval(interval);
-  }, [playableTypes]);
+  }, [playableTypes,board]);
 
   const tapHole = (idx: number) => {
     if (finishedRef.current) return;
     const slot = holesRef.current[idx];
-    if (!slot) return;
+    const t = Math.floor(performance.now()-startTs.current);
+    if (!slot || t>=30000 || t>=slot.expiresAt) return;
+    play.inputs.push([t,idx]);
+    used.current.add(slot.token);
 
     const next = [...holesRef.current];
     next[idx] = null;
     holesRef.current = next;
     setHoles(next);
 
-    const isFever = timeLeftRef.current <= 10;
+    const isFever = t >= 20000;
     const mult = isFever ? 1.5 : 1;
 
     if (slot.kind === "BUG") {
@@ -145,15 +122,15 @@ export function TowerPetGame({ catalogCats, onFinish }: Props) {
       }));
     }
 
-    const capturedToken = slot.token;
-    setTimeout(() => {
+    window.clearTimeout(timers.current[idx]);
+    timers.current[idx] = window.setTimeout(() => {
       setHoleFx((prev) => {
         if (!prev[idx]) return prev;
         const copy = { ...prev };
         delete copy[idx];
         return copy;
       });
-      void capturedToken;
+      delete timers.current[idx];
     }, 520);
   };
 
@@ -193,11 +170,8 @@ export function TowerPetGame({ catalogCats, onFinish }: Props) {
               key={idx}
               type="button"
               className={`mg-tower-hole ${slot ? `active kind-${slot.kind.toLowerCase()}` : ""}`}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                tapHole(idx);
-              }}
-              aria-label={`캣타워 ${idx + 1}번 칸`}
+              onClick={() => tapHole(idx)}
+              aria-label={`캣타워 ${idx + 1}번 칸 · ${!slot ? "빈 칸" : slot.kind === "BUG" ? "버그" : slot.kind === "GOLDEN" ? "황금 고양이" : "일반 고양이"}`}
             >
               <div className="mg-hole-interior">
                 {slot?.kind === "BUG" && (

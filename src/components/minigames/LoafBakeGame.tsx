@@ -1,8 +1,10 @@
+import { ovenPosition, type Play } from "../../../shared/arcade";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Flame, Heart, Sparkles } from "lucide-react";
 import { CatAvatar } from "../CatAvatar";
 
 interface Props {
+  play: Play;
   playerCatType: string;
   onFinish: (score: number, summary: string) => void;
 }
@@ -14,7 +16,7 @@ const PERFECT_MAX = 57;
 const GOOD_MIN = 29;
 const GOOD_MAX = 71;
 
-export function LoafBakeGame({ playerCatType, onFinish }: Props) {
+export function LoafBakeGame({ play, playerCatType, onFinish }: Props) {
   const [round, setRound] = useState(1);
   const [hearts, setHearts] = useState(INITIAL_HEARTS);
   const [score, setScore] = useState(0);
@@ -29,8 +31,9 @@ export function LoafBakeGame({ playerCatType, onFinish }: Props) {
     label: "온도 바늘이 황금 구간(가운데)에 들어오면 터치하세요!",
   });
 
-  const cursorRef = useRef(14);
-  const dirRef = useRef<1 | -1>(1);
+  const start = useRef(performance.now());
+  const roundStart = useRef(0);
+  const timer = useRef<number>(undefined);
   const roundRef = useRef(1);
   const heartsRef = useRef(INITIAL_HEARTS);
   const scoreRef = useRef(0);
@@ -41,39 +44,26 @@ export function LoafBakeGame({ playerCatType, onFinish }: Props) {
 
   useEffect(() => {
     let raf = 0;
-    let lastTs = performance.now();
-
     const loop = (now: number) => {
       if (finishedRef.current) return;
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-
-      // Speed gently scales with round & combo (units/sec across 0..100)
-      const speed = 92 + (roundRef.current - 1) * 9 + Math.min(40, comboRef.current * 6);
-      let next = cursorRef.current + dirRef.current * speed * dt;
-      if (next >= 98) {
-        next = 98;
-        dirRef.current = -1;
-      } else if (next <= 2) {
-        next = 2;
-        dirRef.current = 1;
-      }
-      cursorRef.current = next;
+      const next = ovenPosition(roundRef.current, comboRef.current, now-start.current-roundStart.current);
       setCursor(next);
       raf = requestAnimationFrame(loop);
     };
 
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(timer.current); };
   }, []);
 
   const triggerBake = useCallback(() => {
     if (finishedRef.current) return;
-    const now = performance.now();
+    const now = Math.floor(performance.now()-start.current);
     if (now < cooldownUntilRef.current) return;
     cooldownUntilRef.current = now + 220;
 
-    const pos = cursorRef.current;
+    const pos = ovenPosition(roundRef.current, comboRef.current, now-roundStart.current);
+    play.inputs.push([now,0]);
+    roundStart.current = now;
     let nextScore = scoreRef.current;
     let nextCombo = comboRef.current;
     let nextHearts = heartsRef.current;
@@ -118,7 +108,7 @@ export function LoafBakeGame({ playerCatType, onFinish }: Props) {
     if (nextHearts <= 0 || roundRef.current >= MAX_ROUNDS) {
       finishedRef.current = true;
       const clamped = Math.min(1500, nextScore);
-      setTimeout(() => {
+      timer.current = window.setTimeout(() => {
         onFinish(
           clamped,
           `총 ${roundRef.current}라운드 · 황금 퍼펙트 ${nextPerfect}회 달성`
@@ -130,21 +120,7 @@ export function LoafBakeGame({ playerCatType, onFinish }: Props) {
     const nextRound = roundRef.current + 1;
     roundRef.current = nextRound;
     setRound(nextRound);
-    // Start next round from alternating side so consecutive taps stay fair
-    cursorRef.current = nextRound % 2 === 0 ? 88 : 12;
-    dirRef.current = nextRound % 2 === 0 ? -1 : 1;
-  }, [onFinish]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space" || e.key === "Enter") {
-        e.preventDefault();
-        triggerBake();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [triggerBake]);
+  }, [onFinish, play]);
 
   const ovenTint =
     feedback.grade === "PERFECT"
@@ -182,9 +158,9 @@ export function LoafBakeGame({ playerCatType, onFinish }: Props) {
       <div
         className={`mg-oven-chamber grade-${feedback.grade.toLowerCase()}`}
         style={{ background: ovenTint }}
-        onPointerDown={(e) => {
-          e.preventDefault();
-          triggerBake();
+        onClick={triggerBake}
+        onKeyDown={(e) => {
+          if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) triggerBake(); }
         }}
         role="button"
         tabIndex={0}
@@ -234,10 +210,7 @@ export function LoafBakeGame({ playerCatType, onFinish }: Props) {
       <button
         type="button"
         className="btn-coral mg-primary-action"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          triggerBake();
-        }}
+        onClick={triggerBake}
       >
         🍞 지금 식빵 꺼내기! (터치 / Space)
       </button>

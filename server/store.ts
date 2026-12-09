@@ -1,3 +1,4 @@
+import { replay } from "../shared/arcade.js";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -91,7 +92,12 @@ export interface RankWinner {
   catType: string;
 }
 
+type Receipt = Omit<ReturnType<GitGlowStore["submitMinigameResult"]>, "user">;
+interface ArcadeRun { owner: string; gameId: MinigameId; seed: number; started: number; receipt?: Receipt }
+
 export interface DatabaseSchema {
+  storageRevision?: string;
+  runs?: Record<string, ArcadeRun>;
   users: Record<string, UserProfile>;
   auctions: AuctionProduct[];
   guilds: CatGuild[];
@@ -137,7 +143,7 @@ function cloneMinigameProgress(
     lastPlayedAtMs:
       typeof mg.lastPlayedAtMs === "number" ? mg.lastPlayedAtMs : undefined,
     clearedGameIds: Array.isArray(mg.clearedGameIds)
-      ? mg.clearedGameIds.filter((id): id is MinigameId => id in MINIGAME_BY_ID)
+      ? mg.clearedGameIds.filter((id): id is MinigameId => Object.hasOwn(MINIGAME_BY_ID, id))
       : [],
     bestScores: mg.bestScores ? { ...mg.bestScores } : {},
   };
@@ -444,39 +450,66 @@ export class GitGlowStore {
   private dbPath: string | null;
   private data: DatabaseSchema;
   private remoteEnabled: boolean;
-  private remoteLoaded = false;
-  private lastRemoteSyncMs = 0;
+  private baseline: string;
+  private remoteRevision: string | null | undefined;
   private dirtyRemote = false;
 
-  constructor(dbPath: string | null = null) {
+  constructor(dbPath: string | null = null, snapshot?: string) {
     this.dbPath = dbPath;
     this.remoteEnabled = Boolean(dbPath) && isRemoteKvConfigured();
-    if (dbPath && fs.existsSync(dbPath)) {
-      try {
-        this.data = JSON.parse(fs.readFileSync(dbPath, "utf-8"));
-      } catch {
-        this.data = createInitialSeed();
-        this.writeLocalFile();
-      }
-    } else {
-      this.data = createInitialSeed();
-      this.writeLocalFile();
+    this.data = snapshot ? JSON.parse(snapshot) : dbPath && fs.existsSync(dbPath)
+      ? JSON.parse(fs.readFileSync(dbPath, "utf8")) : createInitialSeed();
+    this.baseline = JSON.stringify(this.data);
+    if (dbPath && !this.remoteEnabled && !fs.existsSync(dbPath)) {
+      this.saveLocal(true);
+      this.baseline = JSON.stringify(this.data);
     }
   }
 
-  private writeLocalFile(): void {
-    if (!this.dbPath) return;
-    const dir = path.dirname(this.dbPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+  // Each remote request edits its own snapshot until Redis acknowledges the CAS.
+  forkRemoteRequest() {
+    if (!this.remoteEnabled) return null;
+    const fork = new GitGlowStore(null,this.baseline);
+    fork.remoteEnabled = true;
+
+    return fork;
+  }
+
+  private saveLocal(initial = false) {
+    const file = this.dbPath!;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const lock = file + ".lock";
+    const fd = fs.openSync(lock, "wx");
+    const tmp = file + "." + crypto.randomUUID();
+    try {
+      if (fs.existsSync(file)) {
+        const disk: DatabaseSchema = JSON.parse(fs.readFileSync(file, "utf8"));
+        if (initial || disk.storageRevision !== this.data.storageRevision) {
+          this.data = disk;
+          this.baseline = JSON.stringify(disk);
+          if (initial) return;
+          throw new Error("저장 충돌이 발생했습니다. 다시 시도해 주세요.");
+        }
+      }
+      this.data.storageRevision = crypto.randomUUID();
+      fs.writeFileSync(tmp, JSON.stringify(this.data), "utf8");
+      fs.renameSync(tmp, file);
+    } finally {
+      fs.rmSync(tmp, {force:true});
+      fs.closeSync(fd);
+      fs.unlinkSync(lock);
     }
-    fs.writeFileSync(this.dbPath, JSON.stringify(this.data, null, 2), "utf-8");
   }
 
   private persist(): void {
-    this.writeLocalFile();
-    if (this.remoteEnabled) {
-      this.dirtyRemote = true;
+    if (this.remoteEnabled) { this.dirtyRemote = true; return; }
+    if (!this.dbPath) return;
+    try {
+      this.saveLocal();
+      this.baseline = JSON.stringify(this.data);
+    } catch (err) {
+      this.data = JSON.parse(this.baseline);
+      throw err;
     }
   }
 
@@ -492,43 +525,25 @@ export class GitGlowStore {
     return false;
   }
 
-  async syncFromRemote(force = false): Promise<void> {
-    if (!this.remoteEnabled) return;
-    if (
-      !force &&
-      this.remoteLoaded &&
-      Date.now() - this.lastRemoteSyncMs < 4000
-    ) {
-      return;
-    }
+  async syncFromRemote(_force = false): Promise<void> {
+    if (!this.remoteEnabled || this.dirtyRemote) return;
     const remote = await loadRemoteDatabase();
-    if (remote) {
-      for (const [key, remoteUser] of Object.entries(remote.users)) {
-        const localUser = this.data.users[key];
-        const localRev = localUser?.revision ?? 0;
-        const remoteRev = remoteUser?.revision ?? 0;
-        if (!localUser || remoteRev >= localRev) {
-          this.data.users[key] = remoteUser;
-        }
-      }
-      this.data.auctions = remote.auctions;
-      this.data.guilds = remote.guilds;
-      if (Array.isArray(remote.lastWeekWinners)) {
-        this.data.lastWeekWinners = remote.lastWeekWinners;
-      }
-      this.writeLocalFile();
-    }
-    this.remoteLoaded = true;
-    this.lastRemoteSyncMs = Date.now();
+    this.remoteRevision = remote ? remote.storageRevision ?? "legacy" : null;
+    this.data = remote ?? this.data;
+    this.baseline = JSON.stringify(this.data);
   }
 
   async flushRemote(): Promise<void> {
-    if (!this.remoteEnabled || !this.dirtyRemote) return;
-    const ok = await saveRemoteDatabase(this.data);
-    if (ok) {
-      this.dirtyRemote = false;
-      this.lastRemoteSyncMs = Date.now();
+    if (!this.dirtyRemote) return;
+    this.data.storageRevision = crypto.randomUUID();
+    const ok = this.remoteRevision !== undefined && await saveRemoteDatabase(this.data, this.remoteRevision);
+    this.dirtyRemote = false;
+    if (!ok) {
+      this.data = JSON.parse(this.baseline);
+      throw new Error("저장하지 못했습니다. 다시 시도해 주세요.");
     }
+    this.remoteRevision = this.data.storageRevision;
+    this.baseline = JSON.stringify(this.data);
   }
 
   private normalizeKey(username: string): string {
@@ -599,7 +614,8 @@ export class GitGlowStore {
   }
 
   getUser(username: string): UserProfile | null {
-    const user = this.data.users[this.normalizeKey(username)] ?? null;
+    const key = this.normalizeKey(username);
+    const user = Object.hasOwn(this.data.users,key) ? this.data.users[key] : null;
     if (user) {
       this.healGhostGuild(user);
     }
@@ -1507,10 +1523,29 @@ export class GitGlowStore {
     return user;
   }
 
+  startMinigame(username: string, gameId: string) {
+    if (typeof gameId !== "string" || !Object.hasOwn(MINIGAME_BY_ID, gameId) || !this.getUser(username)) {
+      throw new Error("게임 또는 계정을 확인해 주세요.");
+    }
+    const owner = this.normalizeKey(username);
+    const runs = this.data.runs ??= {};
+    const now = Date.now();
+    for (const [id, run] of Object.entries(runs)) {
+      if (now - run.started > 600_000) delete runs[id];
+    }
+    if (Object.values(runs).filter(r => r.owner === owner).length >= 128)
+      throw new Error("잠시 후 다시 시도해 주세요.");
+    const runId = crypto.randomUUID(), seed = crypto.randomBytes(4).readUInt32LE();
+    runs[runId] = {owner, gameId: gameId as MinigameId, seed, started: now};
+    this.persist();
+    return { runId, seed };
+  }
+
   submitMinigameResult(
     username: string,
     gameId: string,
-    rawScore: number
+    runId: string,
+    inputs: unknown
   ): {
     gameId: MinigameId;
     score: number;
@@ -1523,19 +1558,29 @@ export class GitGlowStore {
     prismCatAwarded: OwnedCatView | null;
     user: UserProfile;
   } {
-    const user = this.getUser(username);
-    if (!user) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
-    if (!(gameId in MINIGAME_BY_ID)) {
+    const existing = this.getUser(username);
+    if (!existing) throw new Error("먼저 GitHub 계정을 연결해 주세요.");
+    if (!Object.hasOwn(MINIGAME_BY_ID, gameId)) {
       throw new Error("존재하지 않는 미니게임입니다.");
     }
-    if (typeof rawScore !== "number" || !Number.isFinite(rawScore)) {
-      throw new Error("올바른 게임 점수가 아닙니다.");
-    }
-
-    const validGameId = gameId as MinigameId;
+    const runs = this.data.runs;
+    const run = runs && typeof runId === "string" && Object.hasOwn(runs,runId) ? runs[runId] : null;
+    if (!run || run.owner !== this.normalizeKey(username) || run.gameId !== gameId ||
+        Date.now()-run.started > 600_000) throw new Error("유효하지 않은 게임 실행입니다.");
+    if (run.receipt) return { ...run.receipt, user: existing };
+    const validGameId = run.gameId;
+    const rawScore = replay(validGameId,run.seed,inputs,Date.now()-run.started);
+    const user = structuredClone(existing);
     const meta = MINIGAME_BY_ID[validGameId];
     const todayKst = getKstDateString();
     const nowMs = Date.now();
+
+    if (
+      typeof user.minigame?.lastPlayedAtMs === "number" &&
+      nowMs - user.minigame.lastPlayedAtMs < 3500
+    ) {
+      throw new Error("너무 빠른 연속 정산 요청입니다. 잠시 후 다시 시도해 주세요.");
+    }
 
     if (!user.minigame) {
       user.minigame = {
@@ -1555,14 +1600,6 @@ export class GitGlowStore {
       mg.dailyDate = todayKst;
       mg.dailyPointsEarned = 0;
       mg.dailyPlays = 0;
-    }
-
-    if (
-      !process.env.VITEST &&
-      typeof mg.lastPlayedAtMs === "number" &&
-      nowMs - mg.lastPlayedAtMs < 3500
-    ) {
-      throw new Error("너무 빠른 연속 정산 요청입니다. 잠시 후 다시 시도해 주세요.");
     }
 
     const score = Math.max(0, Math.min(meta.maxScore, Math.round(rawScore)));
@@ -1608,9 +1645,8 @@ export class GitGlowStore {
     }
 
     this.bumpUser(user);
-    this.persist();
 
-    return {
+    const receipt = {
       gameId: validGameId,
       score,
       awardedPoints,
@@ -1620,8 +1656,11 @@ export class GitGlowStore {
       isNewBest,
       clearedGameIds: [...mg.clearedGameIds],
       prismCatAwarded,
-      user,
     };
+    this.data.users[run.owner] = user;
+    run.receipt = receipt;
+    this.persist();
+    return {...receipt,user};
   }
 
   getRankings(type: "WEEKLY_USER_CONTRIBUTIONS" | "WEEKLY_GUILD_CONTRIBUTIONS") {

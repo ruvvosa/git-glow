@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import type { Play as ArcadePlay } from "../../shared/arcade";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -60,6 +61,7 @@ interface GameSettlement {
   isNewBest: boolean;
   prismCatAwarded: boolean;
   isGuest: boolean;
+  failed?: boolean;
 }
 
 const PODIUM_RINGS = ["#FFEAE9", "#FFF1E8", "#FFE4E5", "#FFF7F5"];
@@ -93,7 +95,9 @@ export function ArcadeRankQuizSection({
   );
   const [rankTab, setRankTab] = useState<"PEOPLE" | "GUILD">("PEOPLE");
   const [activeGameId, setActiveGameId] = useState<MinigameId | null>(null);
-  const [runSeed, setRunSeed] = useState(1);
+  const generation = useRef(0);
+  useEffect(() => () => { ++generation.current; }, []);
+  const [run,setRun] = useState<(ArcadePlay & {runId:string; generation:number}) | null>(null);
   const [selectedCatId, setSelectedCatId] = useState<string>("");
   const [settling, setSettling] = useState(false);
   const [settlement, setSettlement] = useState<GameSettlement | null>(null);
@@ -133,13 +137,27 @@ export function ArcadeRankQuizSection({
     return "CHEESE_CAT";
   }, [selectedCatId, user, playerCatOptions]);
 
-  function startGame(gameId: MinigameId) {
+  async function startGame(gameId: MinigameId) {
+    const id = ++generation.current;
+    setSettling(false);
     setSettlement(null);
-    setActiveGameId(gameId);
-    setRunSeed((prev) => prev + 1);
+    setActiveGameId(null);
+    try {
+      const ticket = user ? await apiFetch<{seed:number; runId:string}>("/api/minigames/start",{
+        method:"POST",body:JSON.stringify({username:user.username,gameId}),
+      }) : {seed: Math.random()*2**32, runId:"guest"};
+      if (id !== generation.current) return;
+      setRun({...ticket,inputs:[],generation:id});
+      setActiveGameId(gameId);
+    } catch(err) {
+      if (id === generation.current) onNotify?.(err instanceof Error ? err.message : "게임 시작 실패","error");
+    }
   }
 
   function backToLobby() {
+    ++generation.current;
+    setSettling(false);
+    setRun(null);
     setActiveGameId(null);
     setSettlement(null);
   }
@@ -149,6 +167,8 @@ export function ArcadeRankQuizSection({
     rawScore: number,
     summary: string
   ) {
+    if (!run || run.generation !== generation.current) return;
+    const current = () => run.generation === generation.current;
     const meta = MINIGAME_BY_ID[gameId];
     const clampedScore = Math.max(0, Math.min(meta.maxScore, Math.round(rawScore)));
 
@@ -177,12 +197,12 @@ export function ArcadeRankQuizSection({
           body: JSON.stringify({
             username: user.username,
             gameId,
-            score: clampedScore,
+            runId: run.runId, inputs: run.inputs,
           }),
         }
       );
 
-      setSettlement({
+      if (current()) setSettlement({
         gameId,
         score: res.score,
         summary,
@@ -209,6 +229,7 @@ export function ArcadeRankQuizSection({
         onUserUpdated(res.user);
       }
     } catch (err) {
+      if (!current()) return;
       onNotify?.(
         err instanceof Error ? err.message : "미니게임 보상 정산 오류",
         "error"
@@ -220,13 +241,14 @@ export function ArcadeRankQuizSection({
         awardedPoints: 0,
         dailyPointsEarned,
         dailyCap: MINIGAME_DAILY_POINT_CAP,
-        bestScore: Math.max(clampedScore, bestScores[gameId] ?? 0),
-        isNewBest: clampedScore > (bestScores[gameId] ?? 0),
+        bestScore: bestScores[gameId] ?? 0,
+        isNewBest: false,
+        failed: true,
         prismCatAwarded: false,
         isGuest: false,
       });
     } finally {
-      setSettling(false);
+      if (current()) setSettling(false);
     }
   }
 
@@ -252,14 +274,14 @@ export function ArcadeRankQuizSection({
           <button
             type="button"
             className={`gp-seg-btn ${subView === "RANK" ? "active" : ""}`}
-            onClick={() => setSubView("RANK")}
+            onClick={() => { backToLobby(); setSubView("RANK"); }}
           >
             <Trophy size={14} /> 주간 전체 랭킹
           </button>
           <button
             type="button"
             className={`gp-seg-btn ${subView === "GUILD" ? "active" : ""}`}
-            onClick={() => setSubView("GUILD")}
+            onClick={() => { backToLobby(); setSubView("GUILD"); }}
           >
             <Shield size={14} /> 고양이 길드 ({guilds.length})
           </button>
@@ -603,11 +625,12 @@ export function ArcadeRankQuizSection({
             </span>
           </div>
 
-          {!settlement && !settling && (
+          {run && !settlement && !settling && (
             <>
               {activeMeta.id === "LOAF_BAKE" && (
                 <LoafBakeGame
-                  key={`bake_${runSeed}`}
+                  key={run.generation}
+                  play={run}
                   playerCatType={activePlayerCatType}
                   onFinish={(sc, sum) =>
                     handleGameFinished("LOAF_BAKE", sc, sum)
@@ -616,7 +639,8 @@ export function ArcadeRankQuizSection({
               )}
               {activeMeta.id === "CHURU_CATCH" && (
                 <ChuruCatchGame
-                  key={`catch_${runSeed}`}
+                  key={run.generation}
+                  play={run}
                   playerCatType={activePlayerCatType}
                   onFinish={(sc, sum) =>
                     handleGameFinished("CHURU_CATCH", sc, sum)
@@ -625,7 +649,8 @@ export function ArcadeRankQuizSection({
               )}
               {activeMeta.id === "TOWER_PET" && (
                 <TowerPetGame
-                  key={`tower_${runSeed}`}
+                  key={run.generation}
+                  play={run}
                   catalogCats={catalogCats}
                   onFinish={(sc, sum) =>
                     handleGameFinished("TOWER_PET", sc, sum)
@@ -634,7 +659,8 @@ export function ArcadeRankQuizSection({
               )}
               {activeMeta.id === "CARD_MATCH" && (
                 <CardMatchGame
-                  key={`card_${runSeed}`}
+                  key={run.generation}
+                  play={run}
                   catalogCats={catalogCats}
                   onFinish={(sc, sum) =>
                     handleGameFinished("CARD_MATCH", sc, sum)
@@ -689,7 +715,9 @@ export function ArcadeRankQuizSection({
                 </div>
               )}
 
-              {settlement.isGuest ? (
+              {settlement.failed ? (
+                <div role="alert">정산을 확인하지 못했습니다. <button type="button" onClick={() => handleGameFinished(settlement.gameId,settlement.score,settlement.summary)}>정산 다시 시도</button></div>
+              ) : settlement.isGuest ? (
                 <div className="arcade-reward-pill is-guest">
                   <span>GitHub 로그인 후 플레이하면 판당 최대 300P가 적립됩니다!</span>
                   <button

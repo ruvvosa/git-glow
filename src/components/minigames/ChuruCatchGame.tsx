@@ -1,8 +1,10 @@
+import { catchFrame, snacks, type Play } from "../../../shared/arcade";
 import React, { useEffect, useRef, useState } from "react";
 import { Timer } from "lucide-react";
 import { CatAvatar } from "../CatAvatar";
 
 interface Props {
+  play: Play;
   playerCatType: string;
   onFinish: (score: number, summary: string) => void;
 }
@@ -36,7 +38,7 @@ const ITEM_META: Record<
   BUG: { emoji: "🐞", label: "프로덕션 버그", delta: -95 },
 };
 
-export function ChuruCatchGame({ playerCatType, onFinish }: Props) {
+export function ChuruCatchGame({ play, playerCatType, onFinish }: Props) {
   const [catX, setCatX] = useState(50);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -52,7 +54,6 @@ export function ChuruCatchGame({ playerCatType, onFinish }: Props) {
   const comboRef = useRef(0);
   const caughtRef = useRef(0);
   const bugRef = useRef(0);
-  const itemsRef = useRef<FallingItem[]>([]);
   const keysRef = useRef<{ left: boolean; right: boolean }>({
     left: false,
     right: false,
@@ -77,9 +78,12 @@ export function ChuruCatchGame({ playerCatType, onFinish }: Props) {
         keysRef.current.right = false;
       }
     };
+    const blur = () => { keysRef.current = {left:false,right:false}; };
+    window.addEventListener("blur",blur);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => {
+      window.removeEventListener("blur",blur);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
@@ -89,7 +93,8 @@ export function ChuruCatchGame({ playerCatType, onFinish }: Props) {
     let raf = 0;
     const startTs = performance.now();
     let lastTs = startTs;
-    let spawnTimer = 0.25;
+    const drops = snacks(play.seed), caught = new Set<number>();
+    let tick = 0;
 
     const pushFloat = (x: number, text: string, positive: boolean) => {
       const fid = nextIdRef.current++;
@@ -108,16 +113,6 @@ export function ChuruCatchGame({ playerCatType, onFinish }: Props) {
       const remain = Math.max(0, GAME_SECONDS - elapsed);
       setTimeLeft(Math.ceil(remain));
 
-      if (remain <= 0) {
-        finishedRef.current = true;
-        const finalScore = Math.min(1600, Math.max(0, scoreRef.current));
-        onFinishRef.current(
-          finalScore,
-          `간식 ${caughtRef.current}개 캐치 · 버그 충돌 ${bugRef.current}회`
-        );
-        return;
-      }
-
       // Keyboard movement
       if (keysRef.current.left !== keysRef.current.right) {
         const dir = keysRef.current.left ? -1 : 1;
@@ -126,39 +121,13 @@ export function ChuruCatchGame({ playerCatType, onFinish }: Props) {
         setCatX(nx);
       }
 
-      // Spawn falling snacks & bugs
-      spawnTimer -= dt;
-      if (spawnTimer <= 0) {
-        const difficulty = 1 + elapsed / 24;
-        spawnTimer = Math.max(0.24, (0.48 - elapsed * 0.006) * (0.85 + Math.random() * 0.3));
-
-        const r = Math.random();
-        const kind: DropKind =
-          r < 0.22
-            ? "BUG"
-            : r < 0.34
-            ? "GOLD_CAN"
-            : r < 0.62
-            ? "SALMON"
-            : "CHURU";
-
-        itemsRef.current.push({
-          id: nextIdRef.current++,
-          kind,
-          x: 9 + Math.random() * 82,
-          y: -4,
-          speed: (36 + Math.random() * 20) * difficulty,
-        });
-      }
-
-      // Update positions & check catch hitbox
-      const survivor: FallingItem[] = [];
-      for (const item of itemsRef.current) {
-        const ny = item.y + item.speed * dt;
-        const inCatchBand = ny >= 75 && ny <= 92;
-        const hitX = Math.abs(item.x - catXRef.current) <= 12.5;
-
-        if (inCatchBand && hitX) {
+      while (tick < 30000 && tick <= elapsed*1000) {
+        play.inputs.push([tick,catXRef.current]);
+        const {visible,hits} = catchFrame(drops,caught,tick,catXRef.current);
+        tick+=50;
+        setItems(visible as FallingItem[]);
+        for (const hit of hits) {
+          const item = {...hit,kind:hit.kind as DropKind};
           const meta = ITEM_META[item.kind];
           if (item.kind === "BUG") {
             comboRef.current = 0;
@@ -179,16 +148,18 @@ export function ChuruCatchGame({ playerCatType, onFinish }: Props) {
             setScore(scoreRef.current);
             pushFloat(item.x, `+${gained}`, true);
           }
-          continue;
-        }
-
-        if (ny <= 102) {
-          survivor.push({ ...item, y: ny });
         }
       }
+      if (remain <= 0) {
+        finishedRef.current = true;
+        const finalScore = Math.min(1600, Math.max(0, scoreRef.current));
+        onFinishRef.current(
+          finalScore,
+          `간식 ${caughtRef.current}개 캐치 · 버그 충돌 ${bugRef.current}회`
+        );
+        return;
+      }
 
-      itemsRef.current = survivor;
-      setItems(survivor);
       raf = requestAnimationFrame(loop);
     };
 

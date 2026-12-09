@@ -115,6 +115,7 @@ const TYPE_TO_INDEX: Record<string, number> = Object.fromEntries(
 type CompactCatTuple = [string, number | string, number, number, number, number];
 
 interface CompactMinigamePayload {
+  t?: number;
   d: string;
   e: number;
   p: number;
@@ -168,6 +169,7 @@ function packProfile(
           d: user.minigame.dailyDate,
           e: user.minigame.dailyPointsEarned,
           p: user.minigame.dailyPlays,
+          t: user.minigame.lastPlayedAtMs,
           c: user.minigame.clearedGameIds,
           b: minimalText ? {} : user.minigame.bestScores,
         }
@@ -362,8 +364,9 @@ export function decodeProfileSnapshot(
             dailyDate: typeof d.mg.d === "string" ? d.mg.d : "",
             dailyPointsEarned: Math.max(0, Number(d.mg.e) || 0),
             dailyPlays: Math.max(0, Number(d.mg.p) || 0),
+            ...(Number.isFinite(d.mg.t) ? { lastPlayedAtMs: d.mg.t } : {}),
             clearedGameIds: Array.isArray(d.mg.c)
-              ? d.mg.c.filter((id): id is MinigameId => id in MINIGAME_BY_ID)
+              ? d.mg.c.filter((id): id is MinigameId => Object.hasOwn(MINIGAME_BY_ID, id))
               : [],
             bestScores:
               d.mg.b && typeof d.mg.b === "object" ? { ...d.mg.b } : {},

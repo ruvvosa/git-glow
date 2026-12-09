@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import express from "express";
 import cors from "cors";
 import crypto from "node:crypto";
@@ -27,8 +28,15 @@ import {
   renderStandaloneCatSvg,
 } from "../shared/catSvg.js";
 
-export function createApp(store: GitGlowStore, distDir?: string) {
+export function createApp(rootStore: GitGlowStore, distDir?: string) {
   const app = express();
+  const scope = new AsyncLocalStorage<GitGlowStore>();
+  const store = () => scope.getStore() ?? rootStore;
+  app.use((req, _res, next) => {
+    const fork = req.path.startsWith("/api/") && rootStore.forkRemoteRequest();
+    if (fork) scope.run(fork, next);
+    else next();
+  });
   app.use(cors());
   app.use(express.json());
 
@@ -39,9 +47,13 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       !req.path.startsWith("/api/render/persona/")
     ) {
       try {
-        await store.syncFromRemote(req.method !== "GET");
+        await store().syncFromRemote(req.method !== "GET");
       } catch {
-        // Continue with local/cookie snapshot fallback if remote KV is unreachable
+        // Reads can still use the signed profile and local fallback.
+        if (req.method !== "GET") {
+          res.status(503).json({error:"원격 저장소를 읽을 수 없습니다."});
+          return;
+        }
       }
     }
 
@@ -54,14 +66,14 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         session &&
         profileSnap.username.toLowerCase() === session.username.toLowerCase();
       if (isSessionMatch) {
-        store.restoreUserSnapshot(profileSnap);
+        store().restoreUserSnapshot(profileSnap);
       }
     }
 
     const origJson = res.json.bind(res);
     res.json = ((body: unknown) => {
       if (!res.headersSent && req.path !== "/api/auth/logout" && session) {
-        const currentUser = store.getUser(session.username);
+        const currentUser = store().getUser(session.username);
         if (currentUser) {
           const snapToken = encodeProfileSnapshot(currentUser);
           if (snapToken) {
@@ -123,7 +135,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     res: express.Response,
     payload: unknown
   ): Promise<void> {
-    await store.flushRemote();
+    await store().flushRemote();
     res.json(payload);
   }
 
@@ -224,7 +236,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
       // Pull latest remote KV state before merging cookie snapshot so multi-device login never lags behind
       try {
-        await store.syncFromRemote(true);
+        await store().syncFromRemote(true);
       } catch {
         // Fallback to local/cookie snapshot if remote KV is temporarily unreachable
       }
@@ -234,18 +246,18 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         priorSnap &&
         priorSnap.username.toLowerCase() === ghUser.login.toLowerCase()
       ) {
-        store.restoreUserSnapshot(priorSnap);
+        store().restoreUserSnapshot(priorSnap);
       }
 
-      const syncRes = await store.syncGitHubUser(ghUser.login, {
+      const syncRes = await store().syncGitHubUser(ghUser.login, {
         accessToken,
         avatarUrl: ghUser.avatar_url,
         bio: ghUser.bio ?? undefined,
       });
       if (isAdminUsername(ghUser.login)) {
-        store.ensureAdminExclusiveCat(ghUser.login);
+        store().ensureAdminExclusiveCat(ghUser.login);
       }
-      await store.flushRemote();
+      await store().flushRemote();
 
       const sessionToken = createSessionToken({
         username: ghUser.login,
@@ -274,10 +286,10 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
     if (session && isAdminUsername(session.username)) {
-      store.ensureAdminExclusiveCat(session.username);
+      store().ensureAdminExclusiveCat(session.username);
     }
-    await store.flushRemote();
-    const user = session ? store.getUser(session.username) : null;
+    await store().flushRemote();
+    const user = session ? store().getUser(session.username) : null;
     res.json({
       authenticated: Boolean(session),
       isAdmin: Boolean(session && isAdminUsername(session.username)),
@@ -302,20 +314,20 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     const cookies = parseCookies(req);
     const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
     if (session && isAdminUsername(session.username)) {
-      store.ensureAdminExclusiveCat(session.username);
+      store().ensureAdminExclusiveCat(session.username);
     }
     // Persist any authenticated cookie snapshot or admin exclusive cat into remote KV
-    await store.flushRemote();
+    await store().flushRemote();
     const queryUsername = typeof req.query.username === "string" ? req.query.username : "";
     const resolvedUsername = session?.username || queryUsername;
-    const user = resolvedUsername ? store.getUser(resolvedUsername) : null;
+    const user = resolvedUsername ? store().getUser(resolvedUsername) : null;
     res.json({
-      statistics: store.getStatistics(),
-      catalog: store.getCatalogBundle(),
-      rankingsUser: store.getRankings("WEEKLY_USER_CONTRIBUTIONS"),
-      rankingsGuild: store.getRankings("WEEKLY_GUILD_CONTRIBUTIONS"),
-      guilds: store.getGuilds(),
-      auctions: store.getAuctions({ state: "ON_SALE" }),
+      statistics: store().getStatistics(),
+      catalog: store().getCatalogBundle(),
+      rankingsUser: store().getRankings("WEEKLY_USER_CONTRIBUTIONS"),
+      rankingsGuild: store().getRankings("WEEKLY_GUILD_CONTRIBUTIONS"),
+      guilds: store().getGuilds(),
+      auctions: store().getAuctions({ state: "ON_SALE" }),
       user,
       authenticated: Boolean(session),
       isAdmin: Boolean(session && isAdminUsername(session.username)),
@@ -335,15 +347,15 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       return;
     }
     try {
-      await store.syncFromRemote(true);
+      await store().syncFromRemote(true);
     } catch {
       // Fall back to current in-memory store if remote KV read fails
     }
-    res.json(store.getAdminOverview());
+    res.json(store().getAdminOverview());
   });
 
   app.get("/api/users/:username", (req, res) => {
-    const user = store.getUser(req.params.username);
+    const user = store().getUser(req.params.username);
     if (!user) {
       res.status(404).json({ error: "유저를 찾을 수 없습니다." });
       return;
@@ -368,7 +380,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
       const allowDemoSync =
         !isProdRuntime || process.env.ALLOW_DEMO_SYNC === "true";
-      const result = await store.syncGitHubUser(targetUsername, {
+      const result = await store().syncGitHubUser(targetUsername, {
         simulateCommitsDelta:
           allowDemoSync && typeof simulateCommitsDelta === "number"
             ? simulateCommitsDelta
@@ -378,7 +390,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       });
       await replyMutation(res, {
         ...result,
-        statistics: store.getStatistics(),
+        statistics: store().getStatistics(),
       });
     } catch (err) {
       res.status(400).json({
@@ -394,10 +406,10 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
       const pullCount = count === 5 ? 5 : 1;
-      const result = store.pullGacha(actor, pullCount);
+      const result = store().pullGacha(actor, pullCount);
       await replyMutation(res, {
         ...result,
-        statistics: store.getStatistics(),
+        statistics: store().getStatistics(),
       });
     } catch (err) {
       res.status(400).json({
@@ -410,7 +422,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const actor = resolveActorOrReject(req, res, req.body?.username);
       if (actor === null) return;
-      const user = store.toggleCatVisibility(actor, req.params.catId);
+      const user = store().toggleCatVisibility(actor, req.params.catId);
       await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
@@ -423,7 +435,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const actor = resolveActorOrReject(req, res, req.body?.username);
       if (actor === null) return;
-      const user = store.groomCat(actor, req.params.catId);
+      const user = store().groomCat(actor, req.params.catId);
       await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
@@ -437,7 +449,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const { username, increasePersonaId, deletePersonaIds } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const result = store.mergeCats(
+      const result = store().mergeCats(
         actor,
         String(increasePersonaId ?? ""),
         Array.isArray(deletePersonaIds) ? deletePersonaIds.map(String) : []
@@ -454,7 +466,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const actor = resolveActorOrReject(req, res, req.body?.username);
       if (actor === null) return;
-      const result = store.evolveCat(actor, req.params.catId);
+      const result = store().evolveCat(actor, req.params.catId);
       await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
@@ -467,7 +479,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const actor = resolveActorOrReject(req, res, req.body?.username);
       if (actor === null) return;
-      const result = store.claimLongCatEasterEgg(actor);
+      const result = store().claimLongCatEasterEgg(actor);
       await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
@@ -482,7 +494,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const { username, backgroundId } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const user = store.buyBackground(actor, String(backgroundId ?? ""));
+      const user = store().buyBackground(actor, String(backgroundId ?? ""));
       await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
@@ -496,7 +508,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const { username, backgroundId } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const user = store.equipBackground(actor, String(backgroundId ?? ""));
+      const user = store().equipBackground(actor, String(backgroundId ?? ""));
       await replyMutation(res, { user });
     } catch (err) {
       res.status(400).json({
@@ -510,7 +522,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const { username, itemId, targetCatId } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const result = store.buyShopItem(
+      const result = store().buyShopItem(
         actor,
         String(itemId ?? ""),
         targetCatId ? String(targetCatId) : undefined
@@ -527,7 +539,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const actor = resolveActorOrReject(req, res, req.body?.username);
       if (actor === null) return;
-      const result = store.dropCatForPoints(actor, req.params.catId);
+      const result = store().dropCatForPoints(actor, req.params.catId);
       await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
@@ -553,7 +565,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       typeof req.query.personaType === "string" ? req.query.personaType : "ALL";
 
     res.json({
-      products: store.getAuctions({
+      products: store().getAuctions({
         state,
         personaType,
         orderType,
@@ -567,7 +579,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const { username, catId, price } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const result = store.listCatOnAuction(
+      const result = store().listCatOnAuction(
         actor,
         String(catId ?? ""),
         Number(price)
@@ -584,7 +596,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const actor = resolveActorOrReject(req, res, req.body?.username);
       if (actor === null) return;
-      const result = store.buyAuctionProduct(actor, req.params.productId);
+      const result = store().buyAuctionProduct(actor, req.params.productId);
       await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
@@ -601,7 +613,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
           : String(req.body?.username ?? "");
       const actor = resolveActorOrReject(req, res, fallback);
       if (actor === null) return;
-      const result = store.cancelAuctionProduct(actor, req.params.productId);
+      const result = store().cancelAuctionProduct(actor, req.params.productId);
       await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
@@ -612,7 +624,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
 
   // 6. Cat Guilds
   app.get("/api/guilds", (_req, res) => {
-    res.json({ guilds: store.getGuilds() });
+    res.json({ guilds: store().getGuilds() });
   });
 
   app.post("/api/guilds", async (req, res) => {
@@ -621,7 +633,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const result = store.createGuild({
+      const result = store().createGuild({
         username: actor,
         title: String(title ?? ""),
         body: String(body ?? ""),
@@ -629,7 +641,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
         farmType: String(farmType ?? "TWILIGHT_CLOUD"),
         catId: String(catId ?? ""),
       });
-      await replyMutation(res, { ...result, guilds: store.getGuilds() });
+      await replyMutation(res, { ...result, guilds: store().getGuilds() });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "길드 창설에 실패했습니다.",
@@ -642,12 +654,12 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       const { username, catId } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
-      const result = store.joinGuild(
+      const result = store().joinGuild(
         actor,
         req.params.guildId,
         String(catId ?? "")
       );
-      await replyMutation(res, { ...result, guilds: store.getGuilds() });
+      await replyMutation(res, { ...result, guilds: store().getGuilds() });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "길드 가입에 실패했습니다.",
@@ -659,8 +671,8 @@ export function createApp(store: GitGlowStore, distDir?: string) {
     try {
       const actor = resolveActorOrReject(req, res, req.body?.username);
       if (actor === null) return;
-      const user = store.leaveGuild(actor);
-      await replyMutation(res, { user, guilds: store.getGuilds() });
+      const user = store().leaveGuild(actor);
+      await replyMutation(res, { user, guilds: store().getGuilds() });
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : "길드 탈퇴에 실패했습니다.",
@@ -669,21 +681,25 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   // 7. Minigame Arcade Rewards & Rankings
+  app.post("/api/minigames/start", async (req,res) => {
+    const actor = resolveActorOrReject(req,res,req.body?.username);
+    if (actor === null) return;
+    try {
+      await replyMutation(res,store().startMinigame(actor,req.body?.gameId));
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : "게임 시작 실패"});
+    }
+  });
   app.post("/api/minigames/reward", async (req, res) => {
     try {
-      const { username, gameId, score } = req.body ?? {};
+      const { username, gameId, runId, inputs } = req.body ?? {};
       const actor = resolveActorOrReject(req, res, username);
       if (actor === null) return;
       if (typeof gameId !== "string" || !gameId.trim()) {
         res.status(400).json({ error: "게임을 선택해 주세요." });
         return;
       }
-      const numericScore = Number(score);
-      if (!Number.isFinite(numericScore)) {
-        res.status(400).json({ error: "올바른 점수를 전달해 주세요." });
-        return;
-      }
-      const result = store.submitMinigameResult(actor, gameId.trim(), numericScore);
+      const result = store().submitMinigameResult(actor, gameId.trim(), runId, inputs);
       await replyMutation(res, result);
     } catch (err) {
       res.status(400).json({
@@ -697,7 +713,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       req.query.type === "WEEKLY_GUILD_CONTRIBUTIONS"
         ? "WEEKLY_GUILD_CONTRIBUTIONS"
         : "WEEKLY_USER_CONTRIBUTIONS";
-    res.json(store.getRankings(type));
+    res.json(store().getRankings(type));
   });
 
   // 8. Dynamic GitHub README Animated SVG Badge Renderers (Line Mode, Farm Mode, Guild Mode, Solo Sprite)
@@ -716,7 +732,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   async function pickRenderUser(req: express.Request, rawUsername: string) {
-    const storeUser = store.getUser(rawUsername);
+    const storeUser = store().getUser(rawUsername);
     const normalizedReq = rawUsername.trim().replace(/^@/, "").toLowerCase();
     const urlSnap =
       typeof req.query.s === "string"
@@ -736,7 +752,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
       }
     }
     if (best) return best;
-    return await store.resolveRenderUser(rawUsername);
+    return await store().resolveRenderUser(rawUsername);
   }
 
   app.get("/api/render/line/:username", async (req, res) => {
@@ -794,7 +810,7 @@ export function createApp(store: GitGlowStore, distDir?: string) {
   });
 
   app.get("/api/render/guild/:guildId", (req, res) => {
-    const guild = store.getGuildById(req.params.guildId);
+    const guild = store().getGuildById(req.params.guildId);
     if (!guild) {
       res.status(404).send("Guild not found");
       return;

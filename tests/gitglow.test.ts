@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { catchFrame, deck, ovenPosition, snacks, towerBoard, type Input } from "../shared/arcade.js";
+import { type MinigameId } from "../shared/cats.js";
 import request from "supertest";
 import { GitGlowStore } from "../server/store.js";
 import { createApp } from "../server/app.js";
@@ -203,33 +205,66 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     const guildId = guildRes.body.guild.id;
 
     // Minigame reward settlement check (300P max per play, 900P daily cap, 4-game all-clear Prism unlock)
-    const mg1 = await request(app)
-      .post("/api/minigames/reward")
-      .send({ username: "alice-cat", gameId: "LOAF_BAKE", score: 1500 });
+    const reward = (data: object) => request(app).post("/api/minigames/reward")
+      .send({ username:"alice-cat", ...data });
+    expect((await reward({gameId:"LOAF_BAKE",score:1500})).status).toBe(400);
+    expect((await reward({gameId:"constructor",score:1500})).status).toBe(400);
+    let elapsed = 76000;
+    const settle = async (gameId:MinigameId, finalTime=10000) => {
+      const started=await request(app).post("/api/minigames/start").send({username:"alice-cat",gameId});
+      expect(started.status).toBe(200);
+      const {seed,runId}=started.body;
+      const inputs:Input[]=[];
+      if(gameId==="LOAF_BAKE") {
+        let t=0;
+        for(let round=1;round<=12;round++) {
+          let dt=220;
+          while(Math.abs(ovenPosition(round,round-1,dt)-50)>5) dt++;
+          inputs.push([t+=dt,0]);
+        }
+      } else if(gameId==="CARD_MATCH") {
+        const cards=deck(seed);
+        for(let n=0;n<8;n++) inputs.push([finalTime-1,cards.indexOf(n)],[finalTime-1,cards.lastIndexOf(n)]);
+      } else if(gameId==="TOWER_PET") {
+        for(const a of towerBoard(seed)) if(a.kind!=="BUG") inputs.push([a.t,a.hole]);
+      } else {
+        const drops=snacks(seed), caught=new Set<number>();
+        for(let t=0;t<30000;t+=50) {
+          const target=drops.find(d=>!caught.has(d.id) && d.kind!=="BUG" &&
+            (t-d.t)*d.speed/1000>=79 && (t-d.t)*d.speed/1000<=96);
+          const x=target?.x ?? 50;
+          catchFrame(drops,caught,t,x);
+          inputs.push([t,x]);
+        }
+      }
+      const now=Date.now();
+      const clock=vi.spyOn(Date,"now").mockReturnValue(now+(elapsed+=4000));
+      try {
+        const result=await reward({gameId,runId,inputs,score:99999});
+        const retry=await reward({gameId,runId,inputs});
+        expect(retry.body).toEqual(result.body);
+        return result;
+      } finally {clock.mockRestore();}
+    };
+    const mg1 = await settle("LOAF_BAKE");
     expect(mg1.status).toBe(200);
     expect(mg1.body.awardedPoints).toBe(300);
     expect(mg1.body.isNewBest).toBe(true);
     expect(mg1.body.prismCatAwarded).toBeNull();
 
     // Over-max score is clamped to 300P
-    const mg2 = await request(app)
-      .post("/api/minigames/reward")
-      .send({ username: "alice-cat", gameId: "CHURU_CATCH", score: 99999 });
+    const mg2 = await settle("CHURU_CATCH");
     expect(mg2.status).toBe(200);
     expect(mg2.body.score).toBe(1600);
     expect(mg2.body.awardedPoints).toBe(300);
 
-    const mg3 = await request(app)
-      .post("/api/minigames/reward")
-      .send({ username: "alice-cat", gameId: "TOWER_PET", score: 1600 });
+    const mg3 = await settle("TOWER_PET");
     expect(mg3.status).toBe(200);
     expect(mg3.body.awardedPoints).toBe(300);
     expect(mg3.body.dailyPointsEarned).toBe(900);
 
     // 4th distinct game hits daily cap (0P payout) AND unlocks NYAN_PRISM_CAT once
-    const mg4 = await request(app)
-      .post("/api/minigames/reward")
-      .send({ username: "alice-cat", gameId: "CARD_MATCH", score: 920 });
+    const mg4 = await settle("CARD_MATCH", 26001);
     expect(mg4.status).toBe(200);
     expect(mg4.body.awardedPoints).toBe(0);
     expect(mg4.body.dailyPointsEarned).toBe(900);
@@ -237,12 +272,10 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
     expect(mg4.body.prismCatAwarded?.type).toBe("NYAN_PRISM_CAT");
 
     // Re-clearing does not duplicate NYAN_PRISM_CAT
-    const mg5 = await request(app)
-      .post("/api/minigames/reward")
-      .send({ username: "alice-cat", gameId: "CARD_MATCH", score: 980 });
+    const mg5 = await settle("CARD_MATCH", 12001);
     expect(mg5.status).toBe(200);
     expect(mg5.body.prismCatAwarded).toBeNull();
-    expect(mg5.body.bestScore).toBe(980);
+    expect(mg5.body.bestScore).toBe(984);
     expect(
       mg5.body.user.cats.filter((c: { type: string }) => c.type === "NYAN_PRISM_CAT")
     ).toHaveLength(1);
@@ -644,16 +677,12 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
           raw += chunk;
         });
         req.on("end", () => {
-          try {
-            const parsed = JSON.parse(raw) as [string, string, string];
-            if (Array.isArray(parsed) && parsed[0] === "SET") {
-              kvValue = parsed[2];
-            }
-          } catch {
-            // ignore
-          }
+          const [op, , keyCount, , expected, next] = JSON.parse(raw);
+          const revision = kvValue ? JSON.parse(kvValue).storageRevision ?? "legacy" : "missing";
+          const accepted = op === "EVAL" && keyCount === 1 && expected === revision;
+          if (accepted) kvValue = next;
           res.writeHead(200, { "Content-Type": "application/json" });
-          res.end(JSON.stringify({ result: "OK" }));
+          res.end(JSON.stringify({ result: Number(accepted) }));
         });
         return;
       }
@@ -695,6 +724,17 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       expect(kvValue).toBeTruthy();
       expect(JSON.parse(kvValue!).users["visitor-cat"]).toBeDefined();
 
+      // Both writers load the same DB; the loser must discard its uncommitted run.
+      const first = new GitGlowStore(dbFile), second = new GitGlowStore(dbFile);
+      await Promise.all([first.syncFromRemote(),second.syncFromRemote()]);
+      const winner = first.startMinigame("visitor-cat","LOAF_BAKE");
+      const loser = second.startMinigame("visitor-cat","CARD_MATCH");
+      await first.flushRemote();
+      await expect(second.flushRemote()).rejects.toThrow();
+      expect(JSON.parse(kvValue!).runs).toHaveProperty(winner.runId);
+      expect(JSON.parse(kvValue!).runs).not.toHaveProperty(loser.runId);
+      expect(() => second.submitMinigameResult("visitor-cat","CARD_MATCH",loser.runId,[])).toThrow();
+
       // Unauthenticated and non-admin requests to /api/admin/users must be rejected
       const noAuthAdmin = await request(coldKvApp).get("/api/admin/users");
       expect(noAuthAdmin.status).toBe(401);
@@ -727,7 +767,9 @@ describe("GitGlow Cat Sanctuary — Core Mechanics & SVG Renderer", () => {
       // while non-admin users never roll it in normal or rare-only gacha and cannot sell/merge it.
       await coldKvApp; // keep store in scope
       const adminStore = new GitGlowStore(dbFile);
+      await adminStore.syncFromRemote();
       await adminStore.syncGitHubUser("ruvvosa", { overrideContributions: 90, skipNetwork: true });
+      await adminStore.flushRemote();
       const adminOnlyApp = createApp(adminStore);
 
       const adminFirstBoot = await request(adminOnlyApp)
